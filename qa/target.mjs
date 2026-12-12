@@ -42,7 +42,7 @@ export async function verifyTargetCompression(page, url, engine, evidence, audit
   ];
   await picker.setInputFiles(smallFiles.map(s => fixture(s.file)));
   await page.waitForFunction(() => document.querySelectorAll('#queue-tabs .q-tab').length === 3);
-  await page.getByRole('button', { name: '100 КиБ' }).click();
+  await page.getByRole('button', { name: '100 КБ' }).click();
   assert.equal(await page.locator('#target-size').inputValue(), '100');
   await start.click();
   await page.waitForFunction(() => /Готово 3 из 3/.test(document.querySelector('#compression-state').textContent), null, { timeout: 30000 });
@@ -69,7 +69,7 @@ export async function verifyTargetCompression(page, url, engine, evidence, audit
   await page.goto(url + '/compress-target/');
   await picker.setInputFiles(Array.from({ length: 8 }, (_, i) => fixture(`exif-${i + 1}.jpg`)));
   await page.waitForFunction(() => document.querySelectorAll('#queue-tabs .q-tab').length === 8);
-  await page.getByRole('button', { name: '50 КиБ' }).click();
+  await page.getByRole('button', { name: '50 КБ' }).click();
   assert.equal(await page.locator('#allow-resize').isChecked(), false);
   await start.click();
   await page.waitForFunction(() => /Готово 8 из 8/.test(document.querySelector('#compression-state').textContent), null, { timeout: 30000 });
@@ -89,7 +89,7 @@ export async function verifyTargetCompression(page, url, engine, evidence, audit
   await page.goto(url + '/compress-target/');
   await picker.setInputFiles(fixture('24mp.jpg'));
   await start.waitFor();
-  await page.getByRole('button', { name: '500 КиБ' }).click();
+  await page.getByRole('button', { name: '500 КБ' }).click();
   await start.click();
   await page.waitForFunction(() => /Готово 1 из 1/.test(document.querySelector('#compression-state').textContent), null, { timeout: 30000 });
   await page.locator('#preview-image img').waitFor();
@@ -98,7 +98,7 @@ export async function verifyTargetCompression(page, url, engine, evidence, audit
   await page.goto(url + '/compress-target/');
   await picker.setInputFiles(fixture('24mp.jpg'));
   await start.waitFor();
-  await page.getByRole('button', { name: '100 КиБ' }).click();
+  await page.getByRole('button', { name: '100 КБ' }).click();
   await start.click();
   await error.waitFor();
   assert.match(await error.innerText(), /Разрешите уменьшение/);
@@ -119,7 +119,7 @@ export async function verifyTargetCompression(page, url, engine, evidence, audit
     await page.goto(url + '/compress-target/');
     await picker.setInputFiles(fixture('12mp.jpg'));
     await start.waitFor();
-    await page.getByRole('button', { name: '100 КиБ' }).click();
+    await page.getByRole('button', { name: '100 КБ' }).click();
     await start.click();
     await error.waitFor();
     assert.match(await error.innerText(), /Разрешите уменьшение/);

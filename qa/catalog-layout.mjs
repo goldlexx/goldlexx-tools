@@ -48,15 +48,11 @@ async function catalogLayout(page, url, direction, theme) {
   assert.equal(layout.buttons.length, 6);
   assert.deepEqual(layout.intro.structure, [['DIV', 'action-ribbon__intro'], ['H1', 'utility-h1'], ['P', 'utility-sub']]);
   const { width } = page.viewportSize();
-  const columns = width < 768 ? 3 : 6;
   for (const [index, cell] of layout.buttons.entries()) {
-    assert.equal(cell.x, layout.buttons[index % columns].x);
-    assert.equal(cell.width, layout.buttons[index % columns].width);
-    assert.equal(cell.y, layout.buttons[Math.floor(index / columns) * columns].y);
+    assert.equal(cell.y, layout.buttons[0].y, `${url} at ${width}px, category ${index + 1} must stay on one row`);
     assert.ok(cell.height >= 44, `${url} at ${width}px, category ${index + 1}: ${cell.height}px`);
-    if (index % columns) assert.ok(cell.x > layout.buttons[index - 1].x + layout.buttons[index - 1].width);
+    if (index) assert.ok(cell.x > layout.buttons[index - 1].x + layout.buttons[index - 1].width);
   }
-  if (columns === 3) assert.ok(layout.buttons[3].y >= layout.buttons[0].bottom);
   if (width <= 560) {
     for (const [index, card] of layout.cards.entries()) {
       assert.equal(card.x, layout.cards[0].x);
@@ -80,7 +76,7 @@ export async function verifyCatalogLayout(browser, url, png) {
             widths: parts.map(part => [part.x, part.width]),
             gaps: parts.slice(1).map((part, i) => part.y - parts[i].bottom),
             headerHeight: parts[0].height,
-            filters: buttons.map(button => [button.x, button.y - buttons[0].y, button.width, button.height]),
+            filters: buttons.map(button => [button.y - buttons[0].y, button.height]),
             intro, headingGap, cardStyle, supportOffset,
             firstRow: cards.filter(card => card.y === cards[0].y).map(({x,y,width}) => [x,y,width]),
           });

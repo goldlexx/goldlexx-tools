@@ -202,9 +202,9 @@ button { cursor: pointer; }
   gap: 12px; flex-wrap: wrap;
 }
 
-.cat-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: min(100%, 36rem); }
+.cat-tabs { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: min(100%, 48rem); max-width: 100%; overflow-x: auto; overflow-y: hidden; white-space: nowrap; overscroll-behavior-x: contain; }
 .cat-tab {
-  min-width: 0; min-height: 44px; padding: 4px; border-radius: var(--radius-sm);
+  flex: 0 0 auto; min-width: max-content; white-space: nowrap; min-height: 44px; padding: 4px 10px; border-radius: var(--radius-sm);
   border: 1px solid var(--border); background: var(--bg-surface);
   color: var(--ink-secondary); font-size: 0.75rem; font-weight: 600; line-height: 1.25;
 }
@@ -956,10 +956,12 @@ html[data-theme="dark"] .u-alert--warn { background: #2b1e08; color: #fde68a; bo
 @media (max-width: 767px) {
   .document-search { display: block; max-width: none; }
   .utility-home .cat-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: nowrap;
     width: calc(100% + 6px);
     max-width: none;
-    overflow: visible;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
   .utility-home .cat-tab {
     font-size: clamp(.75rem, 3.5vw, .8125rem);

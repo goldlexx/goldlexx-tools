@@ -24,6 +24,14 @@ let passed=0;
 function pass(name){passed++;console.log('PASS D6.2 '+name);}
 for(const b of ['/','/image-tools/'])for(const lang of ['ru','en']){
  const docs=documentCatalogItems(lang,b),photos=photoCatalogItems(lang,b),featured=docs.filter(x=>x.featured),compact=docs.filter(x=>!x.featured);
+ assert.equal(photos.find(x=>x.id==='remove-exif')?.meta,'EXIF · XMP · IPTC');
+ assert.equal(photos.find(x=>x.id==='remove-exif')?.description,lang==='ru'?'Удалите геолокацию, дату съёмки, модель камеры и скрытые данные. Качество фото в большинстве случаев сохраняется.':'Remove location, capture date, camera model, and hidden data. Photo quality is usually preserved.');
+ assert.equal(photos.find(x=>x.id==='resize')?.title,lang==='ru'?'Изменение размера фото':'Resize Photos');
+ assert.equal(photos.find(x=>x.id==='collage')?.title,lang==='ru'?'Объединение фото в коллаж':'Photo Collage Maker');
+ assert.equal(docs.find(x=>x.id==='pdf-protect')?.meta,lang==='ru'?'Отдельный пароль владельца':'Separate owner password');
+ assert.equal(docs.find(x=>x.id==='pdf-unlock')?.meta,lang==='ru'?'Подбор пароля не выполняется':'No password guessing');
+ assert.equal(getLocale(lang).units.KiB,lang==='ru'?'КБ':'KB');
+ assert.equal(getLocale(lang).units.MiB,lang==='ru'?'МБ':'MB');
  assert.deepEqual(featured.map(x=>x.id),expected);assert.equal(compact.length,10);assert.equal(compact[0].id,'pdf-to-images');assert(compact.some(x=>x.id==='pdf-protect'));assert.equal(new Set(docs.map(x=>x.href)).size,14);
  assert.equal(photos.length,12);assert.equal(photos.filter(x=>x.featured).length,4);
  assert.equal(docs.find(x=>x.id==='photo-to-pdf').href,b.slice(0,-1)+localizedToolPath('photo-to-pdf',lang));

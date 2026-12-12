@@ -11,11 +11,11 @@ const photoDetails = {
   crop: ['1:1 · 4:3 · 16:9 · 9:16', '1:1 · 4:3 · 16:9 · 9:16'],
   resize: ['Пресеты размеров', 'Size presets'],
   convert: ['', ''],
-  'compress-target': ['Пресеты 50–500 КиБ', '50–500 KiB presets'],
+  'compress-target': ['Пресеты 50–500 КБ', '50–500 KB presets'],
   'heic-to-jpg': ['Качество 15–100%', 'Quality 15–100%'],
   rotate: ['90° · 180° · 270°', '90° · 180° · 270°'],
   watermark: ['Прозрачность · Угол', 'Opacity · Angle'],
-  'remove-exif': ['', ''],
+  'remove-exif': ['EXIF · XMP · IPTC', 'EXIF · XMP · IPTC'],
   adjust: ['Сравнение до/после', 'Before/after comparison'],
   collage: ['Пропорции · Заполнение', 'Aspect ratio · Fit'],
 } satisfies Record<Exclude<CatalogTool['id'], 'photo-to-pdf'>, readonly [string, string]>;

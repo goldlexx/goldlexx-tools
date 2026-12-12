@@ -99,12 +99,9 @@ function applyLocaleToShell(html, lang, tool, isNotFound = false) {
   out = replaceElementInnerById(out, 'skip-link', escapeHtml(t.skipLink));
   const privateView=tool?.id==='photo-to-pdf';
   if(privateView)out=out.replace('data-direction="images"','data-direction="documents"');
-  out=replaceSlot(out,'shared-header-slot',renderHeader(lang,base,'images',tool?.id,!tool&&!isNotFound));
+  out=replaceSlot(out,'shared-header-slot',renderHeader(lang,base,'images',tool?.id));
 
   out = replaceSlot(out, 'catalog-intro-slot', catalogIntro(t.homeH1, t.homeSub));
-  out = setAttrById(out, 'home-drop-btn', 'title', t.dropTitle);
-  out = replaceElementInnerById(out, 'home-drop-sub', escapeHtml(t.dropSubtitle));
-  out = replaceElementInnerById(out, 'home-drop-btn', escapeHtml(t.dropButton));
   out = setAttrById(out, 'u-cat-tabs', 'aria-label', t.catTabsAria);
   out = replaceElementInnerById(out, 'privacy-strong', escapeHtml(t.privacyStrong));
   out = replaceElementInnerById(out, 'privacy-body', escapeHtml(t.privacyBody));

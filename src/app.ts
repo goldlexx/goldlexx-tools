@@ -55,7 +55,6 @@ const notFound = required('view-not-found');
 const drawer = required('mobile-drawer');
 const menu = required<HTMLButtonElement>('mobile-menu-toggle');
 const theme = required<HTMLButtonElement>('theme-toggle');
-const homeFiles = required<HTMLInputElement>('home-file-input');
 const privacyDialog = document.getElementById('privacy-dialog') as HTMLDialogElement | null;
 
 let currentView = '';
@@ -176,13 +175,6 @@ function applyShellLocale(lang: Lang, tool: Tool | undefined, viewKey: string) {
   required('utility-title').textContent = t.homeH1;
   required('utility-sub').textContent = t.homeSub;
 
-  required('home-drop-sub').textContent = t.dropSubtitle;
-  const desktopPicker = required('home-drop-btn');
-  desktopPicker.textContent = t.dropButton;
-  desktopPicker.title = t.dropTitle;
-  const mobilePicker = required('mobile-choose-photo');
-  mobilePicker.textContent = t.dropButton;
-  mobilePicker.hidden = viewKey !== 'home';
   required('u-cat-tabs').setAttribute('aria-label', t.catTabsAria);
   required('u-featured-heading').textContent = lang==='ru'?'Все инструменты':'All tools';
   required('u-empty-text').textContent = t.emptySearch;
@@ -403,13 +395,6 @@ async function openQuickStart(files: File[]) {
   void current?.add(files);
 }
 
-homeFiles.addEventListener('change', () => {
-  const picked = Array.from(homeFiles.files ?? []);
-  homeFiles.value = '';
-  void openQuickStart(picked);
-});
-required('home-drop-btn').addEventListener('click', () => homeFiles.click());
-required('mobile-choose-photo').addEventListener('click', () => homeFiles.click());
 bindDrop(home, files => { void openQuickStart(files); });
 
 void render();

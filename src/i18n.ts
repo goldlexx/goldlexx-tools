@@ -509,10 +509,10 @@ export const locales: Record<Lang, LocalePack> = {
     categories: {
       all: 'Все',
       optimize: 'Оптимизация',
-      geometry: 'Кадр и размер',
+      geometry: 'Размеры и кадр',
       convert: 'Конвертация',
-      protect: 'PDF',
-      color: 'Редактирование',
+      protect: 'PDF и защита',
+      color: 'Цвет и коллаж',
     },
     tools: {
       compress: {
@@ -1199,10 +1199,10 @@ export const locales: Record<Lang, LocalePack> = {
     categories: {
       all: 'All',
       optimize: 'Optimize',
-      geometry: 'Crop & Size',
+      geometry: 'Size & Frame',
       convert: 'Convert',
-      protect: 'PDF',
-      color: 'Editing',
+      protect: 'PDF & Security',
+      color: 'Color & Collage',
     },
     tools: {
       compress: {

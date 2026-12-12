@@ -11,6 +11,7 @@ import './collage-geometry.mjs';
 import { verifyAvif } from './avif.mjs';
 import { verifyCompression } from './compression.mjs';
 import { verifyD11Ux } from './d11-ux.mjs';
+import { verifyMobileCatalogs } from './mobile-catalogs.mjs';
 import { verifyHeif } from './heif.mjs';
 import { verifyI18nInteractive, verifySeoArtifacts, portalSeoExpected } from './i18n-seo.mjs';
 import { verifyRegression } from './regression.mjs';
@@ -148,6 +149,8 @@ try {
 
   const chrome = await chromium.launch();
   browsers.push(chrome);
+  await verifyMobileCatalogs(chrome, url, png);
+  report.flows.push('PHOTO and DOCUMENTS mobile catalog parity in RU/EN and both themes, PHOTO chooser and drag-and-drop');
   const d11 = await chrome.newPage({serviceWorkers:'block'});
   observe(d11);
   await verifyD11Ux(d11, url);

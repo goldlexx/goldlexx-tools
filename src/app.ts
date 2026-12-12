@@ -171,6 +171,12 @@ function applyShellLocale(lang: Lang, tool: Tool | undefined, viewKey: string) {
   required('utility-title').textContent = t.homeH1;
   required('utility-sub').textContent = t.homeSub;
 
+  required('home-drop-title').textContent = t.dropTitle;
+  required('home-drop-sub').textContent = t.dropSubtitle;
+  required('home-drop-btn').textContent = t.dropButton;
+  const mobilePicker = required('mobile-choose-photo');
+  mobilePicker.textContent = t.dropButton;
+  mobilePicker.hidden = viewKey !== 'home';
   required('u-cat-tabs').setAttribute('aria-label', t.catTabsAria);
   required('u-featured-heading').textContent = lang==='ru'?'Все инструменты':'All tools';
   required('u-empty-text').textContent = t.emptySearch;
@@ -396,6 +402,8 @@ homeFiles.addEventListener('change', () => {
   homeFiles.value = '';
   void openQuickStart(picked);
 });
+required('home-drop-btn').addEventListener('click', () => homeFiles.click());
+required('mobile-choose-photo').addEventListener('click', () => homeFiles.click());
 bindDrop(home, files => { void openQuickStart(files); });
 
 void render();

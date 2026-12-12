@@ -99,7 +99,7 @@ function applyLocaleToShell(html, lang, tool, isNotFound = false) {
   out = replaceElementInnerById(out, 'skip-link', escapeHtml(t.skipLink));
   const privateView=tool?.id==='photo-to-pdf';
   if(privateView)out=out.replace('data-direction="images"','data-direction="documents"');
-  out=replaceSlot(out,'shared-header-slot',renderHeader(lang,base,'images',tool?.id));
+  out=replaceSlot(out,'shared-header-slot',renderHeader(lang,base,'images',tool?.id,!tool&&!isNotFound));
 
   out = replaceElementInnerById(out, 'utility-title', escapeHtml(t.homeH1));
   out = replaceElementInnerById(out, 'utility-sub', escapeHtml(t.homeSub));

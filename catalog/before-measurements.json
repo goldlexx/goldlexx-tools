@@ -1,0 +1,626 @@
+[
+  {
+    "phase": "before",
+    "width": 390,
+    "lang": "ru",
+    "theme": "light",
+    "module": "photo",
+    "viewport": 390,
+    "documentWidth": 390,
+    "intro": {
+      "x": 14,
+      "y": 77,
+      "width": 362,
+      "height": 349.21875
+    },
+    "title": {
+      "x": 33,
+      "y": 96,
+      "width": 324,
+      "height": 60
+    },
+    "description": {
+      "x": 33,
+      "y": 160,
+      "width": 324,
+      "height": 40.59375
+    },
+    "filters": {
+      "x": 14,
+      "y": 444.21875,
+      "width": 362,
+      "height": 194
+    },
+    "firstCard": {
+      "x": 14,
+      "y": 688.71875,
+      "width": 362,
+      "height": 120.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 390,
+    "lang": "ru",
+    "theme": "light",
+    "module": "documents",
+    "viewport": 390,
+    "documentWidth": 390,
+    "intro": {
+      "x": 14,
+      "y": 77,
+      "width": 362,
+      "height": 154.59375
+    },
+    "title": {
+      "x": 33,
+      "y": 96,
+      "width": 324,
+      "height": 60
+    },
+    "description": {
+      "x": 33,
+      "y": 160,
+      "width": 324,
+      "height": 40.59375
+    },
+    "filters": {
+      "x": 14,
+      "y": 249.59375,
+      "width": 362,
+      "height": 94
+    },
+    "firstCard": {
+      "x": 14,
+      "y": 394.09375,
+      "width": 362,
+      "height": 120.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 390,
+    "lang": "en",
+    "theme": "light",
+    "module": "photo",
+    "viewport": 390,
+    "documentWidth": 390,
+    "intro": {
+      "x": 14,
+      "y": 77,
+      "width": 362,
+      "height": 349.21875
+    },
+    "title": {
+      "x": 33,
+      "y": 96,
+      "width": 324,
+      "height": 60
+    },
+    "description": {
+      "x": 33,
+      "y": 160,
+      "width": 324,
+      "height": 40.59375
+    },
+    "filters": {
+      "x": 14,
+      "y": 444.21875,
+      "width": 362,
+      "height": 144
+    },
+    "firstCard": {
+      "x": 14,
+      "y": 638.71875,
+      "width": 362,
+      "height": 120.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 390,
+    "lang": "en",
+    "theme": "light",
+    "module": "documents",
+    "viewport": 390,
+    "documentWidth": 390,
+    "intro": {
+      "x": 14,
+      "y": 77,
+      "width": 362,
+      "height": 154.59375
+    },
+    "title": {
+      "x": 33,
+      "y": 96,
+      "width": 324,
+      "height": 60
+    },
+    "description": {
+      "x": 33,
+      "y": 160,
+      "width": 324,
+      "height": 40.59375
+    },
+    "filters": {
+      "x": 14,
+      "y": 249.59375,
+      "width": 362,
+      "height": 94
+    },
+    "firstCard": {
+      "x": 14,
+      "y": 394.09375,
+      "width": 362,
+      "height": 120.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 390,
+    "lang": "ru",
+    "theme": "dark",
+    "module": "photo",
+    "viewport": 390,
+    "documentWidth": 390,
+    "intro": {
+      "x": 14,
+      "y": 77,
+      "width": 362,
+      "height": 349.21875
+    },
+    "title": {
+      "x": 33,
+      "y": 96,
+      "width": 324,
+      "height": 60
+    },
+    "description": {
+      "x": 33,
+      "y": 160,
+      "width": 324,
+      "height": 40.59375
+    },
+    "filters": {
+      "x": 14,
+      "y": 444.21875,
+      "width": 362,
+      "height": 194
+    },
+    "firstCard": {
+      "x": 14,
+      "y": 688.71875,
+      "width": 362,
+      "height": 120.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 390,
+    "lang": "ru",
+    "theme": "dark",
+    "module": "documents",
+    "viewport": 390,
+    "documentWidth": 390,
+    "intro": {
+      "x": 14,
+      "y": 77,
+      "width": 362,
+      "height": 154.59375
+    },
+    "title": {
+      "x": 33,
+      "y": 96,
+      "width": 324,
+      "height": 60
+    },
+    "description": {
+      "x": 33,
+      "y": 160,
+      "width": 324,
+      "height": 40.59375
+    },
+    "filters": {
+      "x": 14,
+      "y": 249.59375,
+      "width": 362,
+      "height": 94
+    },
+    "firstCard": {
+      "x": 14,
+      "y": 394.09375,
+      "width": 362,
+      "height": 120.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 390,
+    "lang": "en",
+    "theme": "dark",
+    "module": "photo",
+    "viewport": 390,
+    "documentWidth": 390,
+    "intro": {
+      "x": 14,
+      "y": 77,
+      "width": 362,
+      "height": 349.21875
+    },
+    "title": {
+      "x": 33,
+      "y": 96,
+      "width": 324,
+      "height": 60
+    },
+    "description": {
+      "x": 33,
+      "y": 160,
+      "width": 324,
+      "height": 40.59375
+    },
+    "filters": {
+      "x": 14,
+      "y": 444.21875,
+      "width": 362,
+      "height": 144
+    },
+    "firstCard": {
+      "x": 14,
+      "y": 638.71875,
+      "width": 362,
+      "height": 120.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 390,
+    "lang": "en",
+    "theme": "dark",
+    "module": "documents",
+    "viewport": 390,
+    "documentWidth": 390,
+    "intro": {
+      "x": 14,
+      "y": 77,
+      "width": 362,
+      "height": 154.59375
+    },
+    "title": {
+      "x": 33,
+      "y": 96,
+      "width": 324,
+      "height": 60
+    },
+    "description": {
+      "x": 33,
+      "y": 160,
+      "width": 324,
+      "height": 40.59375
+    },
+    "filters": {
+      "x": 14,
+      "y": 249.59375,
+      "width": 362,
+      "height": 94
+    },
+    "firstCard": {
+      "x": 14,
+      "y": 394.09375,
+      "width": 362,
+      "height": 120.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 1440,
+    "lang": "ru",
+    "theme": "light",
+    "module": "photo",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "intro": {
+      "x": 54,
+      "y": 83,
+      "width": 1332,
+      "height": 109.625
+    },
+    "title": {
+      "x": 73,
+      "y": 102.15625,
+      "width": 755.171875,
+      "height": 35
+    },
+    "description": {
+      "x": 73,
+      "y": 141.15625,
+      "width": 755.171875,
+      "height": 20.296875
+    },
+    "filters": {
+      "x": 54,
+      "y": 210.625,
+      "width": 1332,
+      "height": 34
+    },
+    "firstCard": {
+      "x": 54,
+      "y": 295.125,
+      "width": 324,
+      "height": 166.1875
+    }
+  },
+  {
+    "phase": "before",
+    "width": 1440,
+    "lang": "ru",
+    "theme": "light",
+    "module": "documents",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "intro": {
+      "x": 54,
+      "y": 83,
+      "width": 1332,
+      "height": 109.296875
+    },
+    "title": {
+      "x": 73,
+      "y": 102,
+      "width": 1294,
+      "height": 35
+    },
+    "description": {
+      "x": 73,
+      "y": 141,
+      "width": 1294,
+      "height": 20.296875
+    },
+    "filters": {
+      "x": 54,
+      "y": 210.296875,
+      "width": 1332,
+      "height": 34
+    },
+    "firstCard": {
+      "x": 54,
+      "y": 294.796875,
+      "width": 324,
+      "height": 149.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 1440,
+    "lang": "en",
+    "theme": "light",
+    "module": "photo",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "intro": {
+      "x": 54,
+      "y": 83,
+      "width": 1332,
+      "height": 109.625
+    },
+    "title": {
+      "x": 73,
+      "y": 102.15625,
+      "width": 755.171875,
+      "height": 35
+    },
+    "description": {
+      "x": 73,
+      "y": 141.15625,
+      "width": 755.171875,
+      "height": 20.296875
+    },
+    "filters": {
+      "x": 54,
+      "y": 210.625,
+      "width": 1332,
+      "height": 34
+    },
+    "firstCard": {
+      "x": 54,
+      "y": 295.125,
+      "width": 324,
+      "height": 149.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 1440,
+    "lang": "en",
+    "theme": "light",
+    "module": "documents",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "intro": {
+      "x": 54,
+      "y": 83,
+      "width": 1332,
+      "height": 109.296875
+    },
+    "title": {
+      "x": 73,
+      "y": 102,
+      "width": 1294,
+      "height": 35
+    },
+    "description": {
+      "x": 73,
+      "y": 141,
+      "width": 1294,
+      "height": 20.296875
+    },
+    "filters": {
+      "x": 54,
+      "y": 210.296875,
+      "width": 1332,
+      "height": 34
+    },
+    "firstCard": {
+      "x": 54,
+      "y": 294.796875,
+      "width": 324,
+      "height": 149.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 1440,
+    "lang": "ru",
+    "theme": "dark",
+    "module": "photo",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "intro": {
+      "x": 54,
+      "y": 83,
+      "width": 1332,
+      "height": 109.625
+    },
+    "title": {
+      "x": 73,
+      "y": 102.15625,
+      "width": 755.171875,
+      "height": 35
+    },
+    "description": {
+      "x": 73,
+      "y": 141.15625,
+      "width": 755.171875,
+      "height": 20.296875
+    },
+    "filters": {
+      "x": 54,
+      "y": 210.625,
+      "width": 1332,
+      "height": 34
+    },
+    "firstCard": {
+      "x": 54,
+      "y": 295.125,
+      "width": 324,
+      "height": 166.1875
+    }
+  },
+  {
+    "phase": "before",
+    "width": 1440,
+    "lang": "ru",
+    "theme": "dark",
+    "module": "documents",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "intro": {
+      "x": 54,
+      "y": 83,
+      "width": 1332,
+      "height": 109.296875
+    },
+    "title": {
+      "x": 73,
+      "y": 102,
+      "width": 1294,
+      "height": 35
+    },
+    "description": {
+      "x": 73,
+      "y": 141,
+      "width": 1294,
+      "height": 20.296875
+    },
+    "filters": {
+      "x": 54,
+      "y": 210.296875,
+      "width": 1332,
+      "height": 34
+    },
+    "firstCard": {
+      "x": 54,
+      "y": 294.796875,
+      "width": 324,
+      "height": 149.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 1440,
+    "lang": "en",
+    "theme": "dark",
+    "module": "photo",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "intro": {
+      "x": 54,
+      "y": 83,
+      "width": 1332,
+      "height": 109.625
+    },
+    "title": {
+      "x": 73,
+      "y": 102.15625,
+      "width": 755.171875,
+      "height": 35
+    },
+    "description": {
+      "x": 73,
+      "y": 141.15625,
+      "width": 755.171875,
+      "height": 20.296875
+    },
+    "filters": {
+      "x": 54,
+      "y": 210.625,
+      "width": 1332,
+      "height": 34
+    },
+    "firstCard": {
+      "x": 54,
+      "y": 295.125,
+      "width": 324,
+      "height": 149.140625
+    }
+  },
+  {
+    "phase": "before",
+    "width": 1440,
+    "lang": "en",
+    "theme": "dark",
+    "module": "documents",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "intro": {
+      "x": 54,
+      "y": 83,
+      "width": 1332,
+      "height": 109.296875
+    },
+    "title": {
+      "x": 73,
+      "y": 102,
+      "width": 1294,
+      "height": 35
+    },
+    "description": {
+      "x": 73,
+      "y": 141,
+      "width": 1294,
+      "height": 20.296875
+    },
+    "filters": {
+      "x": 54,
+      "y": 210.296875,
+      "width": 1332,
+      "height": 34
+    },
+    "firstCard": {
+      "x": 54,
+      "y": 294.796875,
+      "width": 324,
+      "height": 149.140625
+    }
+  }
+]

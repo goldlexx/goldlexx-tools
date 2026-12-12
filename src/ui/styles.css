@@ -988,9 +988,9 @@ html[data-theme="dark"] .u-alert--warn { background: #2b1e08; color: #fde68a; bo
   .utility-home .cat-tab {
     min-width: 0;
     padding: 4px;
+    font-size: clamp(.75rem, 3.5vw, .8125rem);
     line-height: 1.25;
     white-space: normal;
-    overflow-wrap: anywhere;
   }
 }
 .footer-directions { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }

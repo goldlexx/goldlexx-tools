@@ -19,16 +19,15 @@ function localized(dir:Direction,lang:Lang,base:string,tool?:string){
 const langSwitch=(lang:Lang,base:string,dir:Direction,tool?:string,mobile=false)=>
   '<nav class="lang-switch"'+(mobile?'':' id="lang-switch"')+' aria-label="'+esc(getLocale(lang).langSwitchAria)+'">'+(['ru','en'] as const).map(l=>'<a class="lang-switch__btn" href="'+esc(localized(dir,l,base,tool))+'" data-lang-switch="'+l+'"'+(l===lang?' aria-current="true"':'')+'>'+l.toUpperCase()+'</a>').join('')+'</nav>';
 const themeButton=(lang:Lang,compact=false)=>'<button type="button" class="icon-btn'+(compact?' mobile-theme':' desktop-theme')+'" '+(compact?'data-mobile-theme':'id="theme-toggle"')+' aria-label="'+esc(getLocale(lang).themeToDark)+'" title="'+esc(getLocale(lang).themeTitle)+'">'+(compact?icon('moon'):'<span id="theme-icon">'+icon('moon')+'</span>')+'</button>';
-export function renderHeader(lang:Lang,base:string,dir:Direction,tool?:string,photoHome=false) {
+export function renderHeader(lang:Lang,base:string,dir:Direction,tool?:string) {
   const t=getLocale(lang),active=activeDirection(dir,tool);
-  const photoPicker=dir==='images'?'<button type="button" class="btn btn--primary" id="mobile-choose-photo"'+(photoHome?'':' hidden')+'>'+esc(t.dropButton)+'</button>':'';
   const links=(mobile:boolean)=>catalogDirections.map(d=>'<a class="'+(mobile?'mobile-nav-item':'qnav-btn')+'" id="'+(mobile?'mobile-section-':'section-')+d.id+'" href="'+esc(homeHref(d.id,lang,base))+'"'+current(active===d.id)+'>'+d[lang]+'</a>').join('');
   return '<header class="site-header ecosystem-header"><div class="container site-header__inner"><a href="'+esc(homeHref('portal',lang,base))+'" class="brand" id="brand-link"><span class="brand__symbol">'+icon('layers',20)+'</span><span class="brand__name">GOLDLEXX TOOLS</span></a>'+
     '<nav class="quick-header-nav" id="quick-header-nav" aria-label="'+esc(t.navAria)+'">'+links(false)+'</nav><div class="header-right">'+
     '<button type="button" class="icon-btn" id="tool-search-toggle" aria-haspopup="dialog" aria-label="'+esc(t.searchLabel)+'" title="'+esc(t.searchLabel)+'">'+icon('search')+'</button>'+
     '<div class="desktop-settings">'+langSwitch(lang,base,dir,tool)+themeButton(lang)+'</div>'+
     '<button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="'+esc(t.menuLabel)+'"><span id="menu-icon">'+icon('menu',20)+'</span></button></div></div>'+
-    '<div class="mobile-drawer" id="mobile-drawer" hidden><div class="container mobile-drawer__inner">'+links(true)+photoPicker+langSwitch(lang,base,dir,tool,true)+themeButton(lang,true)+'</div></div></header>';
+    '<div class="mobile-drawer" id="mobile-drawer" hidden><div class="container mobile-drawer__inner">'+links(true)+langSwitch(lang,base,dir,tool,true)+themeButton(lang,true)+'</div></div></header>';
 }
 export function syncHeaderLocale(lang:Lang,base:string,dir:Direction,tool?:string) {
   const t=getLocale(lang),active=activeDirection(dir,tool);

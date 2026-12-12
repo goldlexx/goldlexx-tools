@@ -17,25 +17,14 @@
   <main id="main-content" class="main-shell" tabindex="-1">
     <!-- ==================== HOME VIEW ==================== -->
     <section id="view-home" class="view-section" aria-labelledby="utility-title">
-      <div class="container utility-home">
-        <!-- Верхняя компактная панель быстрого старта (без раздутого Hero) -->
+      <div class="container utility-home images-home">
         <div class="action-ribbon">
           <div class="action-ribbon__intro">
             <h1 id="utility-title" class="utility-h1" tabindex="-1">Инструменты для фото в браузере</h1>
             <p class="utility-sub" id="utility-sub">Бесплатно, без регистрации. Фото остаются на вашем устройстве.</p>
           </div>
-
-          <!-- Встроенная компактная Drop-зона на первом экране -->
-          <div class="ribbon-drop" id="home-dropzone">
-            <div class="ribbon-drop__icon" data-icon="upload"></div>
-            <div class="ribbon-drop__copy">
-              <strong id="home-drop-title">Быстрый старт с файлом</strong>
-              <span id="home-drop-sub">Перетащите фото сюда или выберите с устройства.</span>
-            </div>
-            <button type="button" class="btn btn--primary btn--sm" id="home-drop-btn" data-choose="home-file-input">Выбрать фото</button>
-            <input id="home-file-input" type="file" accept="image/*" multiple hidden>
-          </div>
         </div>
+        <input id="home-file-input" type="file" accept="image/*" multiple hidden>
 
         <!-- Панель фильтрации и масштабирования -->
         <div id="catalog-search" class="directory-toolbar">

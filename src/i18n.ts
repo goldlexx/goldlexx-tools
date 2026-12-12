@@ -507,12 +507,12 @@ export const locales: Record<Lang, LocalePack> = {
     relatedToolsTitle: 'Другие инструменты',
     toolFaqTitle: 'Вопросы об инструменте',
     categories: {
-      all: 'Все инструменты',
+      all: 'Все',
       optimize: 'Оптимизация',
-      geometry: 'Размеры и кадр',
+      geometry: 'Кадр и размер',
       convert: 'Конвертация',
-      protect: 'PDF и защита',
-      color: 'Коррекция и коллаж',
+      protect: 'PDF',
+      color: 'Редактирование',
     },
     tools: {
       compress: {
@@ -1197,12 +1197,12 @@ export const locales: Record<Lang, LocalePack> = {
     relatedToolsTitle: 'Other tools',
     toolFaqTitle: 'Tool FAQ',
     categories: {
-      all: 'All tools',
+      all: 'All',
       optimize: 'Optimize',
-      geometry: 'Size & Frame',
+      geometry: 'Crop & Size',
       convert: 'Convert',
-      protect: 'PDF & Security',
-      color: 'Color & Collage',
+      protect: 'PDF',
+      color: 'Editing',
     },
     tools: {
       compress: {

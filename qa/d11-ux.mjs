@@ -34,7 +34,7 @@ export async function verifyD11Ux(page, url) {
     await page.locator('#u-cat-tabs button').first().waitFor();
     assert.equal(await page.locator('#home-dropzone').count(), 0, 'PHOTO must not render a separate quick-start panel');
     const photoHomeLayout = await page.locator('.action-ribbon').evaluate(el => ({
-      columns: getComputedStyle(el).gridTemplateColumns.trim().split(/\\s+/).length,
+      columns: getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,
       children: el.children.length,
       categoryRows: new Set([...document.querySelectorAll('#u-cat-tabs button')].map(button => Math.round(button.getBoundingClientRect().top))).size,
     }));
@@ -43,7 +43,7 @@ export async function verifyD11Ux(page, url) {
     await page.goto(url + prefix + '/documents/');
     await page.locator('#document-categories button').first().waitFor();
     const documentHomeLayout = await page.locator('.action-ribbon').evaluate(el => ({
-      columns: getComputedStyle(el).gridTemplateColumns.trim().split(/\\s+/).length,
+      columns: getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,
       categoryRows: new Set([...document.querySelectorAll('#document-categories button')].map(button => Math.round(button.getBoundingClientRect().top))).size,
     }));
     assert.equal(photoHomeLayout.columns, documentHomeLayout.columns);

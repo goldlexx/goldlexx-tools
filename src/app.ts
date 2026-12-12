@@ -25,7 +25,7 @@ import { isDocumentPath, needsDocumentNavigation } from './documents/privacy.ts'
 import { applyHeaderTheme, bindHeaderMenu, setHeaderMenu, renderHeader, renderFooter, syncHeaderLocale, bindPrivatePrivacy } from './ui/shell.ts';
 import { bindToolSearch } from './ui/tool-search.ts';
 import { directionPath } from './directions.ts';
-import { faqBody } from './ui/catalog-components.ts';
+import { catalogIntro, faqBody } from './ui/catalog-components.ts';
 import { base, route } from './ui/routes.ts';
 
 declare const __GOLDLEXX_SITE_ORIGIN__: string;
@@ -43,6 +43,11 @@ const headerSlot=document.getElementById('shared-header-slot');
 if(headerSlot)headerSlot.outerHTML=renderHeader(initialLang,base,'images',initialTool?.id);
 const footerSlot=document.getElementById('shared-footer-slot');
 if(footerSlot)footerSlot.outerHTML=renderFooter(initialLang,base,initialPrivate);
+const introSlot=document.getElementById('catalog-intro-slot');
+if(introSlot) {
+  const { homeH1, homeSub } = getLocale(initialLang);
+  introSlot.outerHTML = catalogIntro(homeH1, homeSub);
+}
 
 const home = required('view-home');
 const workspace = required('view-tool');
@@ -171,9 +176,10 @@ function applyShellLocale(lang: Lang, tool: Tool | undefined, viewKey: string) {
   required('utility-title').textContent = t.homeH1;
   required('utility-sub').textContent = t.homeSub;
 
-  required('home-drop-title').textContent = t.dropTitle;
   required('home-drop-sub').textContent = t.dropSubtitle;
-  required('home-drop-btn').textContent = t.dropButton;
+  const desktopPicker = required('home-drop-btn');
+  desktopPicker.textContent = t.dropButton;
+  desktopPicker.title = t.dropTitle;
   const mobilePicker = required('mobile-choose-photo');
   mobilePicker.textContent = t.dropButton;
   mobilePicker.hidden = viewKey !== 'home';

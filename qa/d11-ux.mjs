@@ -31,6 +31,23 @@ export async function verifyD11Ux(page, url) {
     await page.goto(url + prefix + '/photo/');
     assert.match(await page.locator('#privacy-strong').innerText(), prefix ? /never uploaded/ : /не отправляются на сервер/);
     assert.match(await page.locator('#privacy-body').innerText(), prefix ? /^Photo tools work offline/ : /^Фотоинструменты работают без интернета/);
+    await page.locator('#u-cat-tabs button').first().waitFor();
+    assert.equal(await page.locator('#home-dropzone').count(), 0, 'PHOTO must not render a separate quick-start panel');
+    const photoHomeLayout = await page.locator('.action-ribbon').evaluate(el => ({
+      columns: getComputedStyle(el).gridTemplateColumns.trim().split(/\\s+/).length,
+      children: el.children.length,
+      categoryRows: new Set([...document.querySelectorAll('#u-cat-tabs button')].map(button => Math.round(button.getBoundingClientRect().top))).size,
+    }));
+    assert.equal(photoHomeLayout.columns, 1, 'PHOTO intro must use the full-width DOCUMENTS layout');
+    assert.equal(photoHomeLayout.children, 1, 'PHOTO intro must contain only the heading and description');
+    await page.goto(url + prefix + '/documents/');
+    await page.locator('#document-categories button').first().waitFor();
+    const documentHomeLayout = await page.locator('.action-ribbon').evaluate(el => ({
+      columns: getComputedStyle(el).gridTemplateColumns.trim().split(/\\s+/).length,
+      categoryRows: new Set([...document.querySelectorAll('#document-categories button')].map(button => Math.round(button.getBoundingClientRect().top))).size,
+    }));
+    assert.equal(photoHomeLayout.columns, documentHomeLayout.columns);
+    assert.equal(photoHomeLayout.categoryRows, documentHomeLayout.categoryRows, 'PHOTO and DOCUMENTS category filters must use the same number of rows');
     await page.goto(url + prefix + '/compress/');
     const status = '#photo-intake-status';
     const input = page.locator('#tool-file-input');

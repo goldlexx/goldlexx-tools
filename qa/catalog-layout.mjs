@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 async function catalogLayout(page, url, direction, theme) {
   await page.goto(url);
   await page.locator('.cat-tab').first().waitFor();
+  assert.equal(await page.locator('.catalog-picker, #mobile-choose-photo, #home-file-input').count(), 0, url);
   await page.waitForFunction(mode => document.documentElement.dataset.theme === mode, theme);
   await page.evaluate(() => document.fonts.ready);
   const layout = await page.evaluate(() => {
@@ -28,7 +29,6 @@ async function catalogLayout(page, url, direction, theme) {
     const ribbon = document.querySelector('.action-ribbon');
     const title = ribbon.querySelector('.utility-h1');
     const description = ribbon.querySelector('.utility-sub');
-    const picker = document.querySelector('.catalog-picker');
     return {
       parts, cards, buttons, clipped, overflow: document.documentElement.scrollWidth > innerWidth,
       intro: {
@@ -36,7 +36,6 @@ async function catalogLayout(page, url, direction, theme) {
         padding: getComputedStyle(ribbon).padding,
         structure: [...ribbon.querySelectorAll('*')].map(element => [element.tagName, element.className]),
       },
-      picker: picker?.getClientRects().length ? box(picker) : null,
       headingGap: cards[0].y - heading.bottom,
       cardStyle: [style.padding, style.borderRadius, body.x - cards[0].x, body.y - cards[0].y],
       supportOffset: [support.x - parts[6].x, support.y - parts[6].y, support.width, support.height],
@@ -64,14 +63,6 @@ async function catalogLayout(page, url, direction, theme) {
       if (index) assert.equal(card.y - layout.cards[index - 1].bottom, 12);
     }
   }
-  if (direction === 'photo' && width >= 768) {
-    const picker = layout.picker;
-    assert.ok(picker, url);
-    assert.ok(picker.y >= layout.intro.card.bottom && picker.bottom <= layout.parts[2].bottom, url);
-    assert.ok(picker.x > layout.buttons.at(-1).x + layout.buttons.at(-1).width, url);
-  } else {
-    assert.equal(layout.picker, null, url);
-  }
   return layout;
 }
 
@@ -96,21 +87,6 @@ export async function verifyCatalogLayout(browser, url, png) {
           assert.deepEqual(signature(photo), signature(docs), scenario);
           assert.notEqual(photo.accent, docs.accent, scenario);
         }
-      }
-
-      const image = { name: 'catalog.png', mimeType: 'image/png', buffer: png };
-      for (const [width, prefix, label] of [[390, '/en', 'Choose photo'], [1440, '', 'Выбрать фото']]) {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto(url + prefix + '/photo/');
-        if (width < 768) await page.locator('#mobile-menu-toggle').click();
-        const chooser = page.waitForEvent('filechooser');
-        await page.getByRole('button', { name: label, exact: true }).click();
-        await (await chooser).setFiles(image);
-        await page.waitForURL(url + prefix + '/compress/');
-        await page.waitForFunction(name => document.querySelector('#photo-name')?.textContent === name, image.name);
-        if (width < 768) await page.locator('#mobile-menu-toggle').click();
-        assert.ok(await page.locator('#mobile-choose-photo').isHidden());
-        assert.ok(await page.locator('#home-drop-btn').isHidden());
       }
 
       await page.goto(url + '/photo/');

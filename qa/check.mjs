@@ -72,7 +72,10 @@ function observe(page) {
     if (address.origin !== origin || !address.pathname.startsWith(base) || request.method() !== 'GET') report.issues.push(request.method() + ' ' + request.url());
   });
   page.on('requestfailed', request => {
-    if (request.failure()?.errorText !== 'net::ERR_ABORTED') report.issues.push(request.url() + ' ' + request.failure()?.errorText);
+    const error = request.failure()?.errorText;
+    // Cancelling a preview terminates its worker and can abort a codec fetch.
+    if (error === 'net::ERR_ABORTED' || error === 'NS_BINDING_ABORTED') return;
+    report.issues.push(request.url() + ' ' + error);
   });
 }
 

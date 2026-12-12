@@ -171,9 +171,6 @@ function applyShellLocale(lang: Lang, tool: Tool | undefined, viewKey: string) {
   required('utility-title').textContent = t.homeH1;
   required('utility-sub').textContent = t.homeSub;
 
-  required('home-drop-title').textContent = t.dropTitle;
-  required('home-drop-sub').textContent = t.dropSubtitle;
-  required('home-drop-btn').textContent = t.dropButton;
   required('u-cat-tabs').setAttribute('aria-label', t.catTabsAria);
   required('u-featured-heading').textContent = lang==='ru'?'Все инструменты':'All tools';
   required('u-empty-text').textContent = t.emptySearch;
@@ -399,8 +396,7 @@ homeFiles.addEventListener('change', () => {
   homeFiles.value = '';
   void openQuickStart(picked);
 });
-required('home-dropzone').querySelector('button')?.addEventListener('click', () => homeFiles.click());
-bindDrop(required('home-dropzone'), files => { void openQuickStart(files); });
+bindDrop(home, files => { void openQuickStart(files); });
 
 void render();
 

@@ -3,6 +3,13 @@ import type { UnifiedTool } from '../tools.ts';
 
 export const escapeCatalogText = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
+export function catalogIntro(title: string, description: string) {
+  return `<div class="action-ribbon"><div class="action-ribbon__intro">
+    <h1 class="utility-h1" id="utility-title" tabindex="-1">${escapeCatalogText(title)}</h1>
+    <p class="utility-sub" id="utility-sub">${escapeCatalogText(description)}</p>
+  </div></div>`;
+}
+
 type CatalogCard = {
   href: string;
   nav?: string;

@@ -163,10 +163,10 @@ export async function verifyTargetCompression(page, url, engine, evidence, audit
   await start.waitFor();
   await page.locator('#target-unit').selectOption('MiB');
   for (const [val, valid, goalRe] of [
-    ['0.5', true, /512 КиБ/],
-    ['1', true, /1 МиБ/],
-    ['2', true, /2 МиБ/],
-    ['50', true, /50 МиБ/],
+    ['0.5', true, /512 КБ/],
+    ['1', true, /1 МБ/],
+    ['2', true, /2 МБ/],
+    ['50', true, /50 МБ/],
     ['0.005', false, /—/],
     ['50.01', false, /—/],
   ]) {
@@ -180,7 +180,7 @@ export async function verifyTargetCompression(page, url, engine, evidence, audit
     await page.waitForFunction(() => document.querySelectorAll('#queue-tabs .q-tab').length === 10);
     await page.locator('#target-unit').selectOption('MiB');
     await page.locator('#target-size').fill('0.5');
-    assert.match(await page.locator('#target-goal').innerText(), /512 КиБ/);
+    assert.match(await page.locator('#target-goal').innerText(), /512 КБ/);
     await start.click();
     await page.waitForFunction(() => /^[1-9] из 10 завершено/.test(document.querySelector('#compression-state').textContent), null, { timeout: 15000 });
     await page.locator('#compress-cancel').click();

@@ -11,6 +11,7 @@ import './collage-geometry.mjs';
 import { verifyAvif } from './avif.mjs';
 import { verifyCompression } from './compression.mjs';
 import { verifyD11Ux } from './d11-ux.mjs';
+import { verifyCatalogLayout } from './catalog-layout.mjs';
 import { verifyHeif } from './heif.mjs';
 import { verifyI18nInteractive, verifySeoArtifacts, portalSeoExpected } from './i18n-seo.mjs';
 import { verifyRegression } from './regression.mjs';
@@ -71,7 +72,10 @@ function observe(page) {
     if (address.origin !== origin || !address.pathname.startsWith(base) || request.method() !== 'GET') report.issues.push(request.method() + ' ' + request.url());
   });
   page.on('requestfailed', request => {
-    if (request.failure()?.errorText !== 'net::ERR_ABORTED') report.issues.push(request.url() + ' ' + request.failure()?.errorText);
+    const error = request.failure()?.errorText;
+    // Cancelling a preview terminates its worker and can abort a codec fetch.
+    if (error === 'net::ERR_ABORTED' || error === 'NS_BINDING_ABORTED') return;
+    report.issues.push(request.url() + ' ' + error);
   });
 }
 
@@ -148,6 +152,8 @@ try {
 
   const chrome = await chromium.launch();
   browsers.push(chrome);
+  await verifyCatalogLayout(chrome, url, png);
+  report.flows.push('PHOTO and DOCUMENTS catalog parity on mobile, tablet and desktop in RU/EN and both themes, catalog drag-and-drop and tool-level file upload');
   const d11 = await chrome.newPage({serviceWorkers:'block'});
   observe(d11);
   await verifyD11Ux(d11, url);
@@ -215,8 +221,8 @@ try {
   await page.getByRole('button', { name: 'Конвертация (2)' }).click();
   assert.equal(await page.locator('#u-compact-grid a').count(), 2);
 
-  await page.locator('#home-file-input').setInputFiles([photo, { ...photo, name: '<img src=x>.png' }]);
-  await page.waitForURL('**/compress/');
+  await page.goto(url + '/compress/');
+  await page.locator('#tool-file-input').setInputFiles([photo, { ...photo, name: '<img src=x>.png' }]);
   await page.getByRole('img', { name: 'Оригинал выбранного фото' }).waitFor();
   assert.equal(await page.locator('#photo-dimensions').innerText(), '1 × 1 px');
   assert.equal(await page.locator('.u-tag').evaluate(node => getComputedStyle(node).position), 'absolute');

@@ -70,9 +70,6 @@ export interface LocalePack {
   chipCrop: string;
   chipTarget: string;
   chipConvert: string;
-  dropTitle: string;
-  dropSubtitle: string;
-  dropButton: string;
   catTabsAria: string;
   featuredTitle: string;
   allTitle: string;
@@ -467,9 +464,6 @@ export const locales: Record<Lang, LocalePack> = {
     chipCrop: 'Обрезать кадр',
     chipTarget: 'Сжать до размера',
     chipConvert: 'Конвертация',
-    dropTitle: 'Быстрый старт с файлом',
-    dropSubtitle: 'Перетащите фото сюда или выберите с устройства (JPG, PNG, WebP, AVIF, HEIC).',
-    dropButton: 'Выбрать фото',
     catTabsAria: 'Категории инструментов',
     featuredTitle: 'Востребованные задачи',
     allTitle: 'Все инструменты каталога',
@@ -507,12 +501,12 @@ export const locales: Record<Lang, LocalePack> = {
     relatedToolsTitle: 'Другие инструменты',
     toolFaqTitle: 'Вопросы об инструменте',
     categories: {
-      all: 'Все инструменты',
+      all: 'Все',
       optimize: 'Оптимизация',
       geometry: 'Размеры и кадр',
       convert: 'Конвертация',
       protect: 'PDF и защита',
-      color: 'Коррекция и коллаж',
+      color: 'Цвет и коллаж',
     },
     tools: {
       compress: {
@@ -1157,9 +1151,6 @@ export const locales: Record<Lang, LocalePack> = {
     chipCrop: 'Crop frame',
     chipTarget: 'Compress to target size',
     chipConvert: 'Convert format',
-    dropTitle: 'Quick start with a file',
-    dropSubtitle: 'Drop a photo here or pick from your device (JPG, PNG, WebP, AVIF, HEIC).',
-    dropButton: 'Choose photo',
     catTabsAria: 'Tool categories',
     featuredTitle: 'Popular workflows',
     allTitle: 'All catalog tools',
@@ -1197,7 +1188,7 @@ export const locales: Record<Lang, LocalePack> = {
     relatedToolsTitle: 'Other tools',
     toolFaqTitle: 'Tool FAQ',
     categories: {
-      all: 'All tools',
+      all: 'All',
       optimize: 'Optimize',
       geometry: 'Size & Frame',
       convert: 'Convert',

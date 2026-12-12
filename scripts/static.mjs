@@ -7,7 +7,7 @@ import { getLocale, localizedToolPath } from '../src/i18n.ts';
 import { tools } from '../src/tools.ts';
 import { icon } from '../src/ui/icons.ts';
 import { renderPhotoCatalogSections, renderCategoryTabsHtml } from '../src/ui/catalog.ts';
-import { faqBody } from '../src/ui/catalog-components.ts';
+import { catalogIntro, faqBody } from '../src/ui/catalog-components.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../src/ui/shell.ts';
 import { renderCropSsr, renderToolSeoSection } from '../src/ui/workspace.ts';
 import { base, includeDocuments, includePhotos, includePortal, outDir, siteOrigin as origin } from './base.mjs';
@@ -101,12 +101,7 @@ function applyLocaleToShell(html, lang, tool, isNotFound = false) {
   if(privateView)out=out.replace('data-direction="images"','data-direction="documents"');
   out=replaceSlot(out,'shared-header-slot',renderHeader(lang,base,'images',tool?.id));
 
-  out = replaceElementInnerById(out, 'utility-title', escapeHtml(t.homeH1));
-  out = replaceElementInnerById(out, 'utility-sub', escapeHtml(t.homeSub));
-
-  out = replaceElementInnerById(out, 'home-drop-title', escapeHtml(t.dropTitle));
-  out = replaceElementInnerById(out, 'home-drop-sub', escapeHtml(t.dropSubtitle));
-  out = replaceElementInnerById(out, 'home-drop-btn', escapeHtml(t.dropButton));
+  out = replaceSlot(out, 'catalog-intro-slot', catalogIntro(t.homeH1, t.homeSub));
   out = setAttrById(out, 'u-cat-tabs', 'aria-label', t.catTabsAria);
   out = replaceElementInnerById(out, 'privacy-strong', escapeHtml(t.privacyStrong));
   out = replaceElementInnerById(out, 'privacy-body', escapeHtml(t.privacyBody));

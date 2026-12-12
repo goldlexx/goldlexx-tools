@@ -2,7 +2,7 @@ import { directionHref, directionPath } from '../directions.ts';
 import { allTools } from '../tools.ts';
 import { getLocale, localizedToolPath, type Lang } from '../i18n.ts';
 import { icon } from '../ui/icons.ts';
-import { catalogTabs, catalogSections, documentCatalogIds, faqBody, relatedLinks, escapeCatalogText as esc, type CatalogItem } from '../ui/catalog-components.ts';
+import { catalogIntro, catalogTabs, catalogSections, documentCatalogIds, faqBody, relatedLinks, escapeCatalogText as esc, type CatalogItem } from '../ui/catalog-components.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { documentToolPath, isActiveDocumentId, type ActiveDocumentId } from './registry.ts';
 import { basicCopy, toolWarning } from './basic-copy.ts';
@@ -109,7 +109,7 @@ export const documentFaq = {
 } as const;
 export function catalogContent(lang:Lang,base:string){
   const t=documentCopy[lang],locale=getLocale(lang),items=documentCatalogItems(lang,base);
-  return '<div class="container utility-home documents-home" id="documents-catalog"><div class="action-ribbon"><div class="action-ribbon__intro"><h1 class="utility-h1">'+esc(t.title)+'</h1><p class="utility-sub">'+esc(t.description)+'</p></div></div>'+
+  return '<div class="container utility-home documents-home" id="documents-catalog">'+catalogIntro(t.title,t.description)+
     '<div class="directory-toolbar"><div class="cat-tabs" id="document-categories" role="group" aria-label="'+esc(locale.catTabsAria)+'">'+catalogTabs(items,documentCatalogGroups(lang))+'</div></div>'+
     catalogSections(items,documentCatalogIds,documentCatalogLabels(lang))+
     '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div><section class="u-faq home-faq" id="home-faq" aria-labelledby="home-faq-title">'+faqBody(locale.faqTitle,documentFaq[lang],'home-faq-title')+'</section></div>';

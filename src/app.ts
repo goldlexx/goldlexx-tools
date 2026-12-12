@@ -25,7 +25,7 @@ import { isDocumentPath, needsDocumentNavigation } from './documents/privacy.ts'
 import { applyHeaderTheme, bindHeaderMenu, setHeaderMenu, renderHeader, renderFooter, syncHeaderLocale, bindPrivatePrivacy } from './ui/shell.ts';
 import { bindToolSearch } from './ui/tool-search.ts';
 import { directionPath } from './directions.ts';
-import { faqBody } from './ui/catalog-components.ts';
+import { catalogIntro, faqBody } from './ui/catalog-components.ts';
 import { base, route } from './ui/routes.ts';
 
 declare const __GOLDLEXX_SITE_ORIGIN__: string;
@@ -43,6 +43,11 @@ const headerSlot=document.getElementById('shared-header-slot');
 if(headerSlot)headerSlot.outerHTML=renderHeader(initialLang,base,'images',initialTool?.id);
 const footerSlot=document.getElementById('shared-footer-slot');
 if(footerSlot)footerSlot.outerHTML=renderFooter(initialLang,base,initialPrivate);
+const introSlot=document.getElementById('catalog-intro-slot');
+if(introSlot) {
+  const { homeH1, homeSub } = getLocale(initialLang);
+  introSlot.outerHTML = catalogIntro(homeH1, homeSub);
+}
 
 const home = required('view-home');
 const workspace = required('view-tool');
@@ -50,7 +55,6 @@ const notFound = required('view-not-found');
 const drawer = required('mobile-drawer');
 const menu = required<HTMLButtonElement>('mobile-menu-toggle');
 const theme = required<HTMLButtonElement>('theme-toggle');
-const homeFiles = required<HTMLInputElement>('home-file-input');
 const privacyDialog = document.getElementById('privacy-dialog') as HTMLDialogElement | null;
 
 let currentView = '';
@@ -171,9 +175,6 @@ function applyShellLocale(lang: Lang, tool: Tool | undefined, viewKey: string) {
   required('utility-title').textContent = t.homeH1;
   required('utility-sub').textContent = t.homeSub;
 
-  required('home-drop-title').textContent = t.dropTitle;
-  required('home-drop-sub').textContent = t.dropSubtitle;
-  required('home-drop-btn').textContent = t.dropButton;
   required('u-cat-tabs').setAttribute('aria-label', t.catTabsAria);
   required('u-featured-heading').textContent = lang==='ru'?'Все инструменты':'All tools';
   required('u-empty-text').textContent = t.emptySearch;
@@ -394,13 +395,7 @@ async function openQuickStart(files: File[]) {
   void current?.add(files);
 }
 
-homeFiles.addEventListener('change', () => {
-  const picked = Array.from(homeFiles.files ?? []);
-  homeFiles.value = '';
-  void openQuickStart(picked);
-});
-required('home-dropzone').querySelector('button')?.addEventListener('click', () => homeFiles.click());
-bindDrop(required('home-dropzone'), files => { void openQuickStart(files); });
+bindDrop(home, files => { void openQuickStart(files); });
 
 void render();
 

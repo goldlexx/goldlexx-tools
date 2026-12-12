@@ -1,5 +1,7 @@
 name: GitHub Pages
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -13,24 +15,37 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       pages: read
       actions: read
     steps:
-      - name: Require successful CI for this commit
+      - name: Wait for successful CI on this commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
-          conclusion=$(gh api --method GET "repos/$REPOSITORY/actions/workflows/ci.yml/runs" \
-            -f branch=main -f event=push -f head_sha="$RELEASE_SHA" -F per_page=1 \
-            --jq '.workflow_runs[0].conclusion // "missing"')
-          if [ "$conclusion" != success ]; then
-            echo "::error::CI for $RELEASE_SHA must succeed before publishing (conclusion: $conclusion)."
-            exit 1
-          fi
+          for attempt in $(seq 1 90); do
+            state=$(gh api --method GET "repos/$REPOSITORY/actions/workflows/ci.yml/runs" \
+              -f branch=main -f event=push -f head_sha="$RELEASE_SHA" -F per_page=1 \
+              --jq '.workflow_runs[0].conclusion // .workflow_runs[0].status // "missing"')
+            if [ "$state" = success ]; then
+              echo "CI for $RELEASE_SHA succeeded."
+              exit 0
+            fi
+            case "$state" in
+              failure|cancelled|timed_out|action_required|startup_failure|stale|neutral|skipped)
+                echo "::error::CI for $RELEASE_SHA did not succeed (state: $state)."
+                exit 1
+                ;;
+            esac
+            echo "Waiting for CI for $RELEASE_SHA (state: $state, attempt: $attempt/90)."
+            sleep 10
+          done
+          echo "::error::Timed out waiting for CI for $RELEASE_SHA."
+          exit 1
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}

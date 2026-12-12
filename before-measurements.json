@@ -1,0 +1,222 @@
+[
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "photo",
+    "width": 320,
+    "viewport": 320,
+    "documentWidth": 320,
+    "hero": 367.59375,
+    "rows": 5,
+    "catalogTop": 724.59375
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "photo",
+    "width": 360,
+    "viewport": 360,
+    "documentWidth": 360,
+    "hero": 349.21875,
+    "rows": 4,
+    "catalogTop": 656.21875
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "photo",
+    "width": 375,
+    "viewport": 375,
+    "documentWidth": 375,
+    "hero": 349.21875,
+    "rows": 4,
+    "catalogTop": 656.21875
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "photo",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "hero": 349.21875,
+    "rows": 4,
+    "catalogTop": 656.21875
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "photo",
+    "width": 430,
+    "viewport": 430,
+    "documentWidth": 430,
+    "hero": 349.21875,
+    "rows": 3,
+    "catalogTop": 606.21875
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "documents",
+    "width": 320,
+    "viewport": 320,
+    "documentWidth": 320,
+    "hero": 204.890625,
+    "rows": 3,
+    "catalogTop": 461.890625
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "documents",
+    "width": 360,
+    "viewport": 360,
+    "documentWidth": 360,
+    "hero": 174.890625,
+    "rows": 3,
+    "catalogTop": 431.890625
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "documents",
+    "width": 375,
+    "viewport": 375,
+    "documentWidth": 375,
+    "hero": 174.890625,
+    "rows": 2,
+    "catalogTop": 381.890625
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "documents",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "hero": 154.59375,
+    "rows": 2,
+    "catalogTop": 361.59375
+  },
+  {
+    "phase": "before",
+    "theme": "light",
+    "direction": "documents",
+    "width": 430,
+    "viewport": 430,
+    "documentWidth": 430,
+    "hero": 154.59375,
+    "rows": 2,
+    "catalogTop": 361.59375
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "photo",
+    "width": 320,
+    "viewport": 320,
+    "documentWidth": 320,
+    "hero": 367.59375,
+    "rows": 5,
+    "catalogTop": 724.59375
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "photo",
+    "width": 360,
+    "viewport": 360,
+    "documentWidth": 360,
+    "hero": 349.21875,
+    "rows": 4,
+    "catalogTop": 656.21875
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "photo",
+    "width": 375,
+    "viewport": 375,
+    "documentWidth": 375,
+    "hero": 349.21875,
+    "rows": 4,
+    "catalogTop": 656.21875
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "photo",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "hero": 349.21875,
+    "rows": 4,
+    "catalogTop": 656.21875
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "photo",
+    "width": 430,
+    "viewport": 430,
+    "documentWidth": 430,
+    "hero": 349.21875,
+    "rows": 3,
+    "catalogTop": 606.21875
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "documents",
+    "width": 320,
+    "viewport": 320,
+    "documentWidth": 320,
+    "hero": 204.890625,
+    "rows": 3,
+    "catalogTop": 461.890625
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "documents",
+    "width": 360,
+    "viewport": 360,
+    "documentWidth": 360,
+    "hero": 174.890625,
+    "rows": 3,
+    "catalogTop": 431.890625
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "documents",
+    "width": 375,
+    "viewport": 375,
+    "documentWidth": 375,
+    "hero": 174.890625,
+    "rows": 2,
+    "catalogTop": 381.890625
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "documents",
+    "width": 390,
+    "viewport": 390,
+    "documentWidth": 390,
+    "hero": 154.59375,
+    "rows": 2,
+    "catalogTop": 361.59375
+  },
+  {
+    "phase": "before",
+    "theme": "dark",
+    "direction": "documents",
+    "width": 430,
+    "viewport": 430,
+    "documentWidth": 430,
+    "hero": 154.59375,
+    "rows": 2,
+    "catalogTop": 361.59375
+  }
+]

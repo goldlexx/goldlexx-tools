@@ -9,7 +9,7 @@
 ![Web Workers](https://img.shields.io/badge/Web%20Workers-Local%20processing-45566B)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-WASM-654FF0?logo=webassembly&logoColor=white)
 
-[Главный портал](https://tools.goldlexx.ru/) · [PHOTO](https://photo.goldlexx.ru/) · [DOCUMENTS](https://docs.goldlexx.ru/)
+[Главный портал](https://tools.goldlexx.ru/) · [PHOTO](https://photo.goldlexx.ru/) · [DOCUMENTS](https://docs.goldlexx.ru/) · [AUDIO](https://audio.goldlexx.ru/)
 
 </div>
 
@@ -25,10 +25,10 @@ Goldlexx Tools — единая платформа бесплатных брау
 | --- | --- | --- | --- |
 | **PHOTO** | [photo.goldlexx.ru](https://photo.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **DOCUMENTS** | [docs.goldlexx.ru](https://docs.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
-| **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | В разработке и приёмке | Ветки `audio/*`; [PR A7](https://github.com/goldlexx/goldlexx-tools/pull/30) ещё не влит в `main` |
+| **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | Production: опубликован проверенный SHA `5ff0875` из `audio/a7` | Ветки `audio/*`; [PR A7](https://github.com/goldlexx/goldlexx-tools/pull/30) остаётся draft и не влит в `main` |
 | **VIDEO** | Будущий раздел | Планируется | Разработка ещё не начата |
 
-PHOTO и DOCUMENTS уже входят в production-сборку основной ветки. AUDIO развивается в том же исходном проекте, но его текущая ветка и PR не означают, что A7 уже принят в `main` или опубликован. VIDEO — направление дорожной карты, а не готовая функция.
+PHOTO и DOCUMENTS собираются из production-кода основной ветки. AUDIO уже опубликован на отдельном домене из проверенного commit `5ff08751e4023b109fd5974e740e43120e56f0b1` ветки `audio/a7`; workflow проверки production readiness завершился успешно. При этом PR A7 остаётся открытым черновиком с базовой веткой `audio/a6` и ещё не интегрирован в `main`. VIDEO — направление дорожной карты, а не готовая функция.
 
 ## PHOTO · инструменты для изображений
 
@@ -142,4 +142,4 @@ npm run qa:d4
 
 ## Статус
 
-Основная ветка содержит production-код PHOTO и DOCUMENTS. AUDIO разрабатывается в этом же monorepo в ветках `audio/*`; PR A7 ожидает приёмки. VIDEO пока находится на уровне планирования. Репозиторий ранее назывался `image-tools`; после расширения платформы он переименован в `goldlexx-tools`. Историческое имя больше не используется в адресах и настройках публикации.
+Основная ветка содержит production-код PHOTO и DOCUMENTS. AUDIO опубликован из проверенного commit ветки `audio/a7`, но PR A7 ещё не влит в `main`. VIDEO пока находится на уровне планирования. Репозиторий ранее назывался `image-tools`; после расширения платформы он переименован в `goldlexx-tools`. Историческое имя больше не используется в адресах и настройках публикации.

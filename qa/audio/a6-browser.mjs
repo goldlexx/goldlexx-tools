@@ -19,6 +19,7 @@ try{
   assert.ok(ready,'AUDIO preview did not start');
   browser=await chromium.launch({headless:true,args:['--no-sandbox']});
   const page=await browser.newPage();
+  await page.setBypassCSP(true); // test-only injection for axe-core; production pages retain their strict CSP.
   const external=[],nonGet=[];
   page.on('request',request=>{
     if(new URL(request.url()).origin!==origin)external.push(request.url());
@@ -72,8 +73,7 @@ try{
   }
   await page.goto(origin+'/',{waitUntil:'networkidle'});
   await page.setViewportSize({width:1280,height:900});
-  await page.route('**/__test__/axe.min.js',route=>route.fulfill({path:resolve('node_modules/axe-core/axe.min.js'),contentType:'text/javascript'}));
-  await page.addScriptTag({url:origin+'/__test__/axe.min.js'});
+  await page.addScriptTag({path:resolve('node_modules/axe-core/axe.min.js')});
   const axeTags={type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']};
   const summarize=results=>results.violations.filter(item=>['critical','serious'].includes(item.impact))
     .map(item=>({id:item.id,impact:item.impact,nodes:item.nodes.map(node=>node.target)}));

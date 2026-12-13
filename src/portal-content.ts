@@ -11,13 +11,13 @@ const copy = {
   ru:{title:'GOLDLEXX TOOLS — бесплатные инструменты для фото, PDF и аудио онлайн',heading:'Инструменты для фото, PDF и аудио онлайн',description:'Бесплатные инструменты для фото, PDF и аудио: сжатие, обрезка и конвертация изображений, объединение, разделение и защита PDF, обработка аудиозаписей. Без регистрации; файлы остаются на устройстве.',
     ogImageAlt:'GOLDLEXX TOOLS — бесплатные инструменты для фото, PDF и аудио в браузере',
     groups:'Инструменты по направлениям', common:'Популярные операции', planned:'Видео появится позже.', count:(n:number)=>`${n} инструментов`,
-    images:'Сжатие, обрезка, изменение размера и конвертация фото.', documents:'Объединение, сжатие, разделение и защита PDF.', audio:'Конвертация, обрезка, объединение, громкость и скорость аудио.'
+    images:'Сжатие, обрезка, изменение размера и конвертация фото.', documents:'Объединение, сжатие, разделение и защита PDF.', audio:'Конвертация, обрезка, объединение, громкость и скорость аудио.',
     benefits:['Файлы остаются на устройстве','Бесплатно, без регистрации','Офлайн после загрузки компонентов'],
     faq:[['Файлы загружаются на сервер?','Нет. Сайт обрабатывает файлы в вашем браузере.'],['Нужна ли регистрация?','Нет. Все доступные инструменты бесплатны и открываются сразу.'],['Можно ли работать без интернета?','Да, после первой загрузки сайта. Для PDF заранее нажмите «Подготовить офлайн» в рабочей области.']]},
   en:{title:'GOLDLEXX TOOLS — free online image, PDF and audio tools',heading:'Online image, PDF and audio tools',description:'Free tools for images, PDFs and audio: compress, crop and convert images, merge, split and protect PDFs, and process audio recordings. No account needed. Files stay on your device.',
     ogImageAlt:'GOLDLEXX TOOLS — free online image, PDF and audio tools in your browser',
     groups:'Explore by file type', common:'Popular tools', planned:'Video tools are planned.', count:(n:number)=>`${n} tools`,
-    images:'Compress, crop, resize, and convert images.', documents:'Merge, compress, split, and protect PDFs.', audio:'Convert, trim, merge, adjust volume and change audio speed.'
+    images:'Compress, crop, resize, and convert images.', documents:'Merge, compress, split, and protect PDFs.', audio:'Convert, trim, merge, adjust volume and change audio speed.',
     benefits:['Files stay on your device','Free, no account needed','Offline once components are saved'],
     faq:[['Are files uploaded to a server?','No. The tools process files in your browser.'],['Do I need an account?','No. Every available tool is free and ready to use.'],['Can I work offline?','Yes, once the site has loaded. For PDF tools, select Prepare offline while you are still connected.']]},
 } as const;

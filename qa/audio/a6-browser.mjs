@@ -56,13 +56,13 @@ try{
       assert.equal(await page.locator('.audio-home__trust').count(),0,'redundant trust strip removed');
       assert.equal(await page.locator('.audio-preview-note').count(),0,'redundant intro note removed');
       assert.equal(await page.locator('.audio-active-card').count(),5,'five active tools remain');
-      await page.locator('#audio-search').fill('скорость');
-      assert.equal(await page.locator('.audio-active-card:visible').count(),1,'catalog search should isolate speed tool');
-      assert.match(await page.locator('.audio-active-card:visible').getAttribute('href'),/speed/);
-      await page.locator('#audio-search').fill('no-such-audio-tool');
-      assert.equal(await page.locator('#audio-empty').isVisible(),true,'empty search should offer a reset');
-      await page.locator('#audio-reset-filters').click();
-      assert.equal(await page.locator('.audio-active-card:visible').count(),5,'reset should restore all active tools');
+      assert.equal(await page.locator('#audio-search, .audio-home .directory-toolbar .cmd-search').count(),0,'catalog has no extra inline search field');
+      await page.locator('#audio-categories [data-cat="edit"]').click();
+      assert.equal(await page.locator('.audio-active-card:visible').count(),4,'edit category shows four active tools');
+      await page.locator('#audio-categories [data-cat="format"]').click();
+      assert.equal(await page.locator('.audio-active-card:visible').count(),1,'format category shows one active tool');
+      await page.locator('#audio-categories [data-cat="all"]').click();
+      assert.equal(await page.locator('.audio-active-card:visible').count(),5,'all category restores all active tools');
     }
     if(route==='/speed/'){
       assert.equal(await page.locator('.subbar').count(),1,'audio workspace uses shared heading');
@@ -106,7 +106,7 @@ try{
   assert.ok(await page.locator('.search-result[data-tool-kind="audio"]').count()>=1);
   assert.deepEqual(external,[],'AUDIO pages must not contact external origins');
   assert.deepEqual(nonGet,[],'AUDIO pages must not upload user files');
-  console.log('AUDIO A6 responsive, shared navigation, search and accessibility browser checks passed');
+  console.log('AUDIO A6 responsive, shared navigation, catalog categories, global search and accessibility browser checks passed');
 }finally{
   await browser?.close();
   server.kill('SIGTERM');

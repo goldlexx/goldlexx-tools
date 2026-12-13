@@ -23,7 +23,7 @@ toggle.addEventListener('click',()=>{
 bindHeaderMenu(required<HTMLButtonElement>('mobile-menu-toggle'),required('mobile-drawer'));
 bindToolSearch(()=>lang,import.meta.env.BASE_URL,()=>'audio');
 bindPrivatePrivacy(()=>lang,'audio');
-bindAudioCatalog(lang);
+bindAudioCatalog();
 bindAudioConverter(lang);
 bindAudioTrimmer(lang);
 bindAudioMerger(lang);

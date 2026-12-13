@@ -28,7 +28,7 @@ try{
     await page.goto(origin+route,{waitUntil:'networkidle'});
     assert.equal(await page.locator('.site-header').count(),1,'shared header missing on '+route);
     assert.equal(await page.locator('.site-footer').count(),1,'shared footer missing on '+route);
-    const slug=route.match(/(?:^|\\/)(convert|trim|merge|volume|speed)\\/$/)?.[1];
+    const slug=['convert','trim','merge','volume','speed'].find(value=>route.endsWith('/'+value+'/'));
     const expectedEn=(route.startsWith('/en/')?'/':'/en/')+(slug?slug+'/':'');
     const target=await page.locator('a[data-lang-switch="'+(route.startsWith('/en/')?'ru':'en')+'"]').first().getAttribute('href');
     assert.equal(target,expectedEn,'language switch must preserve tool route '+route);

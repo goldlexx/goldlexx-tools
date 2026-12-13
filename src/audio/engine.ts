@@ -354,6 +354,7 @@ export async function convertToWav(
     if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
     throw new AudioEngineError('processing');
   } finally { input.dispose(); }
+}
 
 export async function mergeToWav(
   files: File[], jobId: string, signal: AbortSignal,
@@ -462,7 +463,6 @@ export async function mergeToWav(
           } finally { sample.close(); }
         }
         for (const block of resampler.finish()) await addOutputBlock(block);
-        input.dispose();
       } catch (error) {
         if (error instanceof AudioEngineError) throw error;
         if (signal.aborted) throw new AudioEngineError('cancelled');
@@ -498,4 +498,3 @@ export async function mergeToWav(
   }
 }
 
-}

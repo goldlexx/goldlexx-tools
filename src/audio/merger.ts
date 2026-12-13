@@ -136,7 +136,8 @@ export function bindAudioMerger(lang:'ru'|'en') {
   const removeItem=(index:number)=>{
     if(busy)return;
     clearResult();items.splice(index,1);renderList();
-    setStatus(items.length<2?t.atLeast:t.ready,items.length<2);
+    const invalid=items.some(item=>!item.profile||Boolean(item.error));
+    setStatus(invalid?t.someInvalid:items.length<2?t.atLeast:t.ready,invalid||items.length<2);
   };
   const onProgress=(value:AudioProgress)=>{
     progress.hidden=false;
@@ -173,6 +174,7 @@ export function bindAudioMerger(lang:'ru'|'en') {
     }
     if(current===generation){
       setBusy(false);controller=undefined;
+      if(controller?.signal.aborted){setStatus(t.cancelled,true);return;}
       const invalid=items.some(item=>!item.profile||Boolean(item.error));
       if(invalid)setStatus(t.someInvalid,true);
       else if(items.length<2)setStatus(t.atLeast,true);

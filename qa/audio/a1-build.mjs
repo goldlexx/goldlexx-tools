@@ -7,7 +7,7 @@ for(const [file,lang] of [['index.html','ru'],['en/index.html','en']]){
   assert.match(html,/noindex,nofollow/);
   assert.match(html,/Content-Security-Policy/);
   assert.equal((html.match(/data-audio-category=/g)||[]).length,6);
-  assert.doesNotMatch(html,/data-document-tool=|metrika|mc\.yandex|<a[^>]*class="[^"]*audio-planned-card/);
+  assert.doesNotMatch(html,/data-document-tool=|metrika|mc\.yandex|<a(?=\s|>)[^>]*class="[^"]*audio-planned-card/);
   assert.match(html,/id="theme-toggle"/);
   assert.match(html,/id="audio-search"/);
 }

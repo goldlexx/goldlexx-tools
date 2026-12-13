@@ -75,12 +75,14 @@ try{
   await page.setViewportSize({width:1280,height:900});
   const axeTags={type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']};
   const summarize=results=>results.violations.filter(item=>['critical','serious'].includes(item.impact))
-    .map(item=>({id:item.id,impact:item.impact,nodes:item.nodes.map(node=>node.target)}));
+    .map(item=>({id:item.id,impact:item.impact,nodes:item.nodes.map(node=>({target:node.target,failureSummary:node.failureSummary,checks:node.any.map(check=>check.data)}))}));
   const axeLight=await page.evaluate(async tags=>await window.axe.run(document,{runOnly:tags}),axeTags);
   assert.deepEqual(summarize(axeLight),[],'AUDIO home light-theme accessibility violations');
   const lightTheme=await page.locator('html').getAttribute('data-theme');
   await page.locator('#theme-toggle').click();
   assert.notEqual(await page.locator('html').getAttribute('data-theme'),lightTheme,'desktop theme toggle should work');
+  const darkMetrics=await page.evaluate(()=>{const card=document.querySelector('.audio-active-card'),title=card?.querySelector('h3'),description=card?.querySelector('p');return {theme:document.documentElement.dataset.theme,cardBackground:card?getComputedStyle(card).backgroundColor:null,titleColor:title?getComputedStyle(title).color:null,descriptionColor:description?getComputedStyle(description).color:null,rootInk:getComputedStyle(document.documentElement).getPropertyValue('--ink-primary').trim(),rootSurface:getComputedStyle(document.documentElement).getPropertyValue('--bg-surface').trim()};});
+  console.log('AUDIO A6 dark theme computed styles',JSON.stringify(darkMetrics));
   const axeDark=await page.evaluate(async tags=>await window.axe.run(document,{runOnly:tags}),axeTags);
   assert.deepEqual(summarize(axeDark),[],'AUDIO home dark-theme accessibility violations');
   await page.locator('#theme-toggle').click();

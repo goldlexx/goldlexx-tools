@@ -6,7 +6,9 @@ type FrameBufferState = {
 };
 class InterleavedFrameBuffer {
   private state: FrameBufferState;
-  constructor(private readonly channels: number) {
+  private readonly channels: number;
+  constructor(channels: number) {
+    this.channels = channels;
     this.state = { data: new Float32Array(8192 * channels), head: 0, frames: 0, baseFrame: 0 };
   }
   get endFrame() { return this.state.baseFrame + this.state.frames; }
@@ -56,6 +58,9 @@ export class StreamingWsola {
   private readonly analysisHop: number;
   private readonly searchRadius: number;
   private readonly buffer: InterleavedFrameBuffer;
+  private readonly sampleRate: number;
+  private readonly channels: number;
+  private readonly speed: number;
   private targetFrames: number;
   private previousTail?: Float32Array;
   private expectedStart = 0;

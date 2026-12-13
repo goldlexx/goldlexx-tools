@@ -173,8 +173,9 @@ export function bindAudioMerger(lang:'ru'|'en') {
       renderList();
     }
     if(current===generation){
+      const wasCancelled=controller?.signal.aborted??false;
       setBusy(false);controller=undefined;
-      if(controller?.signal.aborted){setStatus(t.cancelled,true);return;}
+      if(wasCancelled){setStatus(t.cancelled,true);return;}
       const invalid=items.some(item=>!item.profile||Boolean(item.error));
       if(invalid)setStatus(t.someInvalid,true);
       else if(items.length<2)setStatus(t.atLeast,true);

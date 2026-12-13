@@ -2,11 +2,11 @@ import type { Lang } from '../i18n.ts';
 import { catalogIntro, catalogSearchText, catalogTab, escapeCatalogText as esc, faqBody, searchField } from '../ui/catalog-components.ts';
 import { icon } from '../ui/icons.ts';
 import { renderHeader, renderFooter } from '../ui/shell.ts';
-import { audioCategories, audioTools } from './registry.ts';
+import { audioCategories, audioTools, audioToolPath, type AudioRoute } from './registry.ts';
 
 const copy = {
   ru: { title: 'Инструменты для аудио в браузере', description: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
-    preview: 'Уже доступны конвертация в WAV, обрезка, объединение, регулировка громкости и изменение скорости аудио. Остальные инструменты готовятся.', tools: 'Аудиоинструменты',
+    preview: 'Пять аудиоинструментов уже доступны. Обработка выполняется прямо в браузере, без загрузки файлов на сервер.', availableCount: '5 инструментов доступны', localProcessing: 'Файлы остаются на устройстве', free: 'Бесплатно', planned: 'В разработке', reset: 'Сбросить фильтры', tools: 'Аудиоинструменты',
     search: 'Поиск по инструментам', placeholder: 'Название инструмента', filters: 'Категории инструментов',
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
@@ -25,7 +25,7 @@ const copy = {
     backToCatalog: 'Все инструменты', speedTitle: 'Скорость аудио', speedDescription: 'Ускоряйте и замедляйте запись, сохраняя высоту голоса и музыки.', speedValue: 'Скорость воспроизведения', speedHelp: 'Выберите значение от 0,5× до 2×. Высота тона сохраняется.', speedRun: 'Изменить скорость', speedWorking: 'Меняем скорость с сохранением высоты тона…', speedProcessing: 'Обрабатываем аудио в браузере…', speedFinalizing: 'Сохраняем WAV…', speedDone: 'Запись с новой скоростью готова.', speedSource: 'Исходная длительность', speedResult: 'Длительность результата', speedPitch: 'Высота тона сохраняется', speedEstimate: 'Новая длительность', volumeTitle: 'Громкость аудио', volumeDescription: 'Измените уровень громкости или нормализуйте пики записи.', volumeGain: 'Изменение громкости', volumeGainHelp: 'Сдвиньте ползунок, чтобы увеличить или уменьшить уровень.', volumeGainValue: 'Усиление', volumeModeGain: 'Изменить громкость вручную', volumeModeNormalize: 'Пиковая нормализация', volumeTarget: 'Целевой пик, dBFS', volumeTargetHelp: 'Пиковый уровень готовой записи. Например, −1 dBFS оставляет небольшой запас до цифрового максимума.', volumeProtect: 'Защита от клиппинга', volumeProtectHelp: 'Если усиление перегружает сигнал, автоматически снизить его до безопасного пикового уровня.', volumeRun: 'Обработать аудио', volumeAnalyzing: 'Анализируем пиковый уровень…', volumeApplying: 'Применяем настройки громкости…', volumeFinalizing: 'Сохраняем WAV…', volumeDone: 'Обработанная запись готова.', volumeSourcePeak: 'Пик исходника', volumeOutputPeak: 'Пик результата', volumeAppliedGain: 'Фактическое усиление', volumeClippingPrevented: 'Клиппинг предотвращён: усиление автоматически снижено.', volumeSilent: 'В исходной записи цифровая тишина.', volumePeak: 'Пиковый уровень', volumeManual: 'Ручное усиление', volumeNormalization: 'Пиковая нормализация', volumeNoClip: 'Защита от клиппинга выключена.', mergeTitle: 'Объединение аудио', mergeDescription: 'Соедините несколько аудиофайлов в одну запись и задайте их порядок.', mergeFileLabel: 'Выберите аудиофайлы', mergeFileHint: 'От 2 до 20 файлов · общий размер до 128 МБ · WAV, MP3, FLAC, OGG, Opus, M4A — в зависимости от браузера', mergeOrder: 'Порядок объединения', mergeAtLeast: 'Выберите не менее двух аудиофайлов.', mergeTooMany: 'Можно объединить не более 20 файлов за один раз.', mergeTooLarge: 'Общий размер выбранных файлов не должен превышать 128 МБ.', mergeReady: 'Файлы готовы к объединению.', mergeSomeInvalid: 'Некоторые файлы не удалось прочитать. Удалите их или выберите другие.', mergeWorking: 'Объединяем записи в браузере…', mergeRun: 'Объединить файлы', mergeDone: 'Объединённая запись готова к скачиванию.', mergeUp: 'Вверх', mergeDown: 'Вниз', mergeRemove: 'Удалить', mergeSummary: 'Файлов: {count} · Общий размер: {size} · Длительность: {duration}', mergeChecking: 'Проверяем файл {index} из {total}…', mergeOutput: 'Результат: WAV · PCM 16-bit · 48 кГц · стерео', trimTitle: 'Обрезка аудио', trimDescription: 'Выберите начало и конец фрагмента, который нужно сохранить.', trimStart: 'Начало, сек.', trimEnd: 'Конец, сек.', trimRun: 'Обрезать аудио', trimRangeInvalid: 'Укажите корректный диапазон внутри длительности записи.', trimSource: 'Исходная запись', trimDone: 'Фрагмент готов к скачиванию.', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
     mono: 'моно', stereo: 'стерео', unknown: 'неизвестно', bytes: 'Размер' },
   en: { title: 'Audio tools in your browser', description: 'Free, no sign-up. Files stay on your device.',
-    preview: 'WAV conversion, trimming, merging, volume adjustment and pitch-preserving speed control are available. More tools are in development.', tools: 'Audio tools',
+    preview: 'Five audio tools are ready. Processing runs in your browser without uploading files to a server.', availableCount: '5 tools available', localProcessing: 'Files stay on your device', free: 'Free', planned: 'In development', reset: 'Reset filters', tools: 'Audio tools',
     search: 'Search tools', placeholder: 'Tool name', filters: 'Tool categories',
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
@@ -58,33 +58,41 @@ const faq = {
 } as const;
 export function audioCatalogContent(lang: Lang, base: string) {
   const t = copy[lang];
-  const cards = audioTools.map((tool, index) => {
+  const cards = audioTools.map(tool => {
     const [title, description, meta] = tool[lang];
     const search = [...tool.ru, ...tool.en].join(' ');
     const attrs = ' data-audio-category="'+tool.category+'" data-audio-search="'+esc(search)+'"';
+    const footer = '<div class="audio-tool-card__footer"><small>'+esc(meta)+'</small>'+
+      (tool.route ? '' : '<span class="audio-tool-status">'+esc(t.planned)+'</span>')+'</div>';
     const body = '<span class="tool-card__icon">'+icon(tool.icon,24)+'</span><div class="tool-card__body"><h3 class="compact-tile__title">'+esc(title)+'</h3>'+
-      '<p>'+esc(description)+'</p><small>'+esc(meta)+'</small></div>';
-    const route = tool.id === 'audio-convert' ? 'convert/' : tool.id === 'audio-trim' ? 'trim/' : tool.id === 'audio-merge' ? 'merge/' : tool.id === 'audio-volume' ? 'volume/' : tool.id === 'audio-speed' ? 'speed/' : '';
-    return route
-      ? '<a class="tool-card compact-tile audio-active-card" href="'+esc(base+(lang==='en'?'en/':'')+route)+'"'+attrs+'>'+body+'</a>'
+      '<p>'+esc(description)+'</p>'+footer+'</div>';
+    return tool.route
+      ? '<a class="tool-card compact-tile audio-active-card" href="'+esc(base.slice(0,-1)+audioToolPath(tool.route,lang))+'"'+attrs+'>'+body+'</a>'
       : '<article class="tool-card compact-tile audio-planned-card"'+attrs+'>'+body+'</article>';
   }).join('');
   const tabs = Object.entries(audioCategories).map(([id, names]) => catalogTab(id,names[lang],id==='all'?audioTools.length:audioTools.filter(tool=>tool.category===id).length,id==='all')).join('');
   return '<div class="container utility-home audio-home" id="audio-catalog">'+catalogIntro(t.title,t.description)+
+    '<div class="audio-home__trust" aria-label="'+esc(t.title)+'"><span class="audio-home__trust-item">'+icon('check-circle',16)+esc(t.availableCount)+'</span><span class="audio-home__trust-item">'+icon('shield',16)+esc(t.localProcessing)+'</span><span class="audio-home__trust-item">'+icon('heart',16)+esc(t.free)+'</span></div>'+
     '<p class="audio-preview-note" role="note">'+esc(t.preview)+'</p>'+
     '<div class="directory-toolbar"><div class="cat-tabs" id="audio-categories" role="group" aria-label="'+esc(t.filters)+'">'+tabs+'</div>'+
     searchField('audio-search',t.search,t.placeholder)+'</div>'+
     '<section class="u-section" aria-labelledby="audio-tools-heading"><h2 class="u-section-title" id="audio-tools-heading">'+esc(t.tools)+'</h2>'+
-    '<div class="compact-grid audio-grid">'+cards+'</div><p id="audio-empty" class="u-empty" hidden aria-live="polite">'+esc(t.empty)+'</p></section>'+
+    '<div class="compact-grid audio-grid">'+cards+'</div><div id="audio-empty" class="u-empty" hidden aria-live="polite"><p>'+esc(t.empty)+'</p><button type="button" class="btn btn--secondary" id="audio-reset-filters">'+esc(t.reset)+'</button></div></section>'+
     '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div>'+
     '<section class="u-faq home-faq" aria-labelledby="home-faq-title">'+faqBody(t.faq,faq[lang],'home-faq-title')+'</section></div>';
 }
+function audioWorkspaceShell(lang: Lang, base: string, tool: AudioRoute, title: string, description: string, content: string) {
+  const t=copy[lang];
+  return '<div class="container ws-body audio-workspace" data-audio-tool="'+tool+'">'+
+    '<nav class="audio-breadcrumb" aria-label="'+(lang==='ru'?'Навигация инструмента':'Tool navigation')+'">'+
+    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">'+icon('arrowLeft',16)+esc(t.backToCatalog)+'</a></nav>'+
+    '<div class="audio-workspace__heading"><h1 id="tool-title">'+esc(title)+'</h1><p>'+esc(description)+'</p></div>'+
+    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+content+'</section>'+
+    '<p class="audio-local-note"><span class="audio-local-note__icon">'+icon('shield',16)+'</span><span>'+esc(t.privacy)+'</span></p></div>';
+}
 export function audioConverterContent(lang: Lang, base: string) {
   const t=copy[lang];
-  return '<div class="container ws-body audio-workspace" data-audio-tool="convert">'+
-    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">← '+esc(t.backToCatalog)+'</a>'+
-    '<div class="audio-workspace__heading"><h1>'+esc(t.convertTitle)+'</h1><p>'+esc(t.convertDescription)+'</p></div>'+
-    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+
+  return audioWorkspaceShell(lang,base,'convert',t.convertTitle,t.convertDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
     '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
@@ -103,14 +111,11 @@ export function audioConverterContent(lang: Lang, base: string) {
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.outputReady)+'</p>'+
     '<audio id="audio-preview" controls preload="none"></audio>'+
     '<button type="button" class="btn btn--primary" id="audio-download">'+esc(t.download)+'</button></section>'+
-    '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
+    );
 }
 export function audioTrimmerContent(lang: Lang, base: string) {
   const t=copy[lang];
-  return '<div class="container ws-body audio-workspace" data-audio-tool="trim">'+
-    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">← '+esc(t.backToCatalog)+'</a>'+
-    '<div class="audio-workspace__heading"><h1>'+esc(t.trimTitle)+'</h1><p>'+esc(t.trimDescription)+'</p></div>'+
-    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+
+  return audioWorkspaceShell(lang,base,'trim',t.trimTitle,t.trimDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
     '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
@@ -135,15 +140,12 @@ export function audioTrimmerContent(lang: Lang, base: string) {
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.trimDone)+'</p>'+
     '<audio id="audio-trim-preview" controls preload="none"></audio>'+
     '<button type="button" class="btn btn--primary" id="audio-trim-download">'+esc(t.download)+'</button></section>'+
-    '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
+    );
 }
 
 export function audioMergerContent(lang: Lang, base: string) {
   const t=copy[lang];
-  return '<div class="container ws-body audio-workspace" data-audio-tool="merge">'+
-    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">← '+esc(t.backToCatalog)+'</a>'+
-    '<div class="audio-workspace__heading"><h1>'+esc(t.mergeTitle)+'</h1><p>'+esc(t.mergeDescription)+'</p></div>'+
-    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+
+  return audioWorkspaceShell(lang,base,'merge',t.mergeTitle,t.mergeDescription,
     '<h2 id="audio-file-heading">'+esc(t.mergeFileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-files"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
     '<span>'+esc(t.mergeFileLabel)+'</span><small>'+esc(t.mergeFileHint)+'</small>'+
@@ -159,15 +161,12 @@ export function audioMergerContent(lang: Lang, base: string) {
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.mergeOutput)+'</p>'+
     '<audio id="audio-merge-preview" controls preload="none"></audio>'+
     '<button type="button" class="btn btn--primary" id="audio-merge-download">'+esc(t.download)+'</button></section>'+
-    '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
+    );
 }
 
 export function audioVolumeContent(lang: Lang, base: string) {
   const t=copy[lang];
-  return '<div class="container ws-body audio-workspace" data-audio-tool="volume">'+
-    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">← '+esc(t.backToCatalog)+'</a>'+
-    '<div class="audio-workspace__heading"><h1>'+esc(t.volumeTitle)+'</h1><p>'+esc(t.volumeDescription)+'</p></div>'+
-    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+
+  return audioWorkspaceShell(lang,base,'volume',t.volumeTitle,t.volumeDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
     '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
@@ -197,16 +196,13 @@ export function audioVolumeContent(lang: Lang, base: string) {
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-volume-result-details">'+esc(t.volumeDone)+'</p>'+
     '<audio id="audio-volume-preview" controls preload="none"></audio>'+
     '<button type="button" class="btn btn--primary" id="audio-volume-download">'+esc(t.download)+'</button></section>'+
-    '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
+    );
 }
 
 export function audioSpeedContent(lang: Lang, base: string) {
   const t=copy[lang];
   const presets=['0.5','0.75','1','1.25','1.5','2'];
-  return '<div class="container ws-body audio-workspace" data-audio-tool="speed">'+
-    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">← '+esc(t.backToCatalog)+'</a>'+
-    '<div class="audio-workspace__heading"><h1>'+esc(t.speedTitle)+'</h1><p>'+esc(t.speedDescription)+'</p></div>'+
-    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+
+  return audioWorkspaceShell(lang,base,'speed',t.speedTitle,t.speedDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
     '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
@@ -234,9 +230,9 @@ export function audioSpeedContent(lang: Lang, base: string) {
     '<h2 id="audio-speed-result-heading">'+esc(t.output)+'</h2><p id="audio-speed-result-details">'+esc(t.speedDone)+'</p>'+
     '<audio id="audio-speed-preview" controls preload="none"></audio>'+
     '<button type="button" class="btn btn--primary" id="audio-speed-download">'+esc(t.download)+'</button></section>'+
-    '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
+    );
 }
-export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: 'convert' | 'trim' | 'merge' | 'volume' | 'speed') {
+export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: AudioRoute) {
   const t=copy[lang];
   const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='trim'?t.trimTitle:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
   const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
@@ -248,7 +244,7 @@ export function renderAudioHtml(template: string, lang: Lang, base: string, miss
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))
-    .replace('<div id="shared-header-slot"></div>',()=>renderHeader(lang,base,'audio'))
+    .replace('<div id="shared-header-slot"></div>',()=>renderHeader(lang,base,'audio',tool))
     .replace('<div id="shared-footer-slot"></div>',()=>renderFooter(lang,base,true,'audio'))
     .replace('<!--AUDIO_CONTENT-->',()=>content);
 }
@@ -258,6 +254,8 @@ export function bindAudioCatalog(lang: Lang) {
   const input=catalog.querySelector<HTMLInputElement>('#audio-search')!;
   const tabs=catalog.querySelector<HTMLElement>('#audio-categories')!;
   const cards=[...catalog.querySelectorAll<HTMLElement>('[data-audio-category]')];
+  const empty=catalog.querySelector<HTMLElement>('#audio-empty')!;
+  const reset=catalog.querySelector<HTMLButtonElement>('#audio-reset-filters')!;
   let category='all';
   function update(){
     const query=catalogSearchText(input.value,lang);
@@ -266,7 +264,7 @@ export function bindAudioCatalog(lang: Lang) {
       const matches=(category==='all'||category===card.dataset.audioCategory)&&catalogSearchText(card.dataset.audioSearch??'',lang).includes(query);
       card.hidden=!matches;if(matches)count++;
     }
-    catalog!.querySelector<HTMLElement>('#audio-empty')!.hidden=count>0;
+    empty.hidden=count>0;
     tabs.querySelectorAll<HTMLButtonElement>('[data-cat]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.cat===category)));
   }
   input.addEventListener('input',update);
@@ -274,6 +272,9 @@ export function bindAudioCatalog(lang: Lang) {
     const button=(event.target as Element).closest<HTMLButtonElement>('button[data-cat]');
     if(!button?.dataset.cat)return;
     category=button.dataset.cat;update();
+  });
+  reset.addEventListener('click',()=>{
+    category='all';input.value='';update();input.focus();
   });
   update();
 }

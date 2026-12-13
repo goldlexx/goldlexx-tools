@@ -7,13 +7,25 @@ for(const [file,lang] of [['index.html','ru'],['en/index.html','en']]){
   assert.match(html,/noindex,nofollow/);
   assert.match(html,/Content-Security-Policy/);
   assert.equal((html.match(/data-audio-category=/g)||[]).length,6);
-  assert.doesNotMatch(html,/data-document-tool=|metrika|mc\.yandex|<a(?=\s|>)[^>]*class="[^"]*audio-planned-card/);
+  assert.match(html,/audio-active-card/);
+  assert.doesNotMatch(html,/data-document-tool=|metrika|mc\.yandex/);
   assert.match(html,/id="theme-toggle"/);
   assert.match(html,/id="audio-search"/);
+}
+for(const [file,lang] of [['convert/index.html','ru'],['en/convert/index.html','en']]){
+  const html=await readFile(new URL(file,dir),'utf8');
+  assert.match(html,new RegExp('<html lang="'+lang+'"[^>]*data-direction="audio"'));
+  assert.match(html,/noindex,nofollow/);
+  assert.match(html,/Content-Security-Policy/);
+  assert.match(html,/data-audio-tool="convert"/);
+  assert.match(html,/id="audio-file"/);
+  assert.match(html,/id="audio-convert-run"/);
+  assert.doesNotMatch(html,/metrika|mc\.yandex|data-document-tool=/);
 }
 assert.match(await readFile(new URL('robots.txt',dir),'utf8'),/Disallow: \//);
 for(const path of ['audio.html','pdf-engines','sw.js','sitemap.xml'])await assert.rejects(access(new URL(path,dir)));
 const assets=await readdir(new URL('assets/',dir));
 assert.ok(assets.some(name=>name.endsWith('.js')));
-assert.ok(!assets.some(name=>/\.wasm$|mediabunny|lame|flac-encoder|pdfjs|qpdf|libheif/i.test(name)));
-console.log('Independent AUDIO preview output checks passed');
+assert.ok(assets.some(name=>/mediabunny/i.test(name)),'Mediabunny must be split into a lazy worker chunk');
+assert.ok(!assets.some(name=>/\.wasm$|lame|flac-encoder|pdfjs|qpdf|libheif/i.test(name)));
+console.log('AUDIO A1 production-build structure checks passed');

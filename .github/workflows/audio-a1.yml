@@ -24,3 +24,5 @@ jobs:
       - run: node qa/audio/a1-unit.mjs
       - run: npm run build
       - run: node qa/audio/a1-build.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/audio/a1-browser.mjs

@@ -30,26 +30,35 @@ workerScope.addEventListener('message', event => {
   const progress = (value: AudioProgress) => {
     emit({ type: 'progress', jobId: request.jobId, progress: value });
   };
+  const emitComplete = (result: {
+    fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
+    output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string };
+  }, extras?: { appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean }) => {
+    if (signal.aborted) return;
+    emit({
+      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: 'audio/wav',
+      bytes: result.bytes, durationSeconds: result.durationSeconds, sampleRate: result.sampleRate,
+      channels: result.channels, output: result.output, ...extras,
+    });
+  };
   void (async () => {
     try {
       if (request.type === 'probe') {
         const profile = await probeAudio(request.file, signal, progress, request.purpose ?? 'convert');
         if (!signal.aborted) emit({ type: 'probe-complete', jobId: request.jobId, profile, canConvertToWav: true });
+      } else if (request.type === 'volume-wav') {
+        const result = await volumeToWav(request.file, request.jobId, signal, progress, request);
+        emitComplete(result, {
+          appliedGainDb: result.appliedGainDb, sourcePeakDb: result.sourcePeakDb,
+          outputPeakDb: result.outputPeakDb, clippingPrevented: result.clippingPrevented,
+        });
       } else {
-        const result = request.type === 'volume-wav'
-          ? await volumeToWav(request.file, request.jobId, signal, progress, request)
-          : request.type === 'merge-wav'
-            ? await mergeToWav(request.files, request.jobId, signal, progress)
-            : request.type === 'trim-wav'
+        const result = request.type === 'merge-wav'
+          ? await mergeToWav(request.files, request.jobId, signal, progress)
+          : request.type === 'trim-wav'
             ? await convertToWav(request.file, request.jobId, signal, progress, { startSeconds: request.startSeconds, endSeconds: request.endSeconds })
             : await convertToWav(request.file, request.jobId, signal, progress);
-        if (!signal.aborted) emit({
-          type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: 'audio/wav',
-          bytes: result.bytes, durationSeconds: result.durationSeconds, sampleRate: result.sampleRate,
-          channels: result.channels, output: result.output,
-          ...('appliedGainDb' in result ? { appliedGainDb: result.appliedGainDb, sourcePeakDb: result.sourcePeakDb,
-            outputPeakDb: result.outputPeakDb, clippingPrevented: result.clippingPrevented } : {}),
-        });
+        emitComplete(result);
       }
     } catch (error) {
       emit({ type: 'failed', jobId: request.jobId, code: errorCode(error, signal) });

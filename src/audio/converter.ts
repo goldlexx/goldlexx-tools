@@ -63,6 +63,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
   let controller:AbortController|undefined, objectUrl:string|undefined, generation=0;
   const setStatus=(value:string,error=false)=>{status.textContent=value;status.dataset.state=error?'error':'info';};
   const clearResult=()=>{
+    void result?.cleanup?.();
     if(objectUrl)URL.revokeObjectURL(objectUrl);
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
@@ -121,5 +122,5 @@ export function bindAudioConverter(lang:'ru'|'en') {
     const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=result.fileName;
     document.body.append(anchor);anchor.click();anchor.remove();
   });
-  window.addEventListener('pagehide',()=>{controller?.abort();dispatcher.dispose();if(objectUrl)URL.revokeObjectURL(objectUrl);},{once:true});
+  window.addEventListener('pagehide',()=>{controller?.abort();dispatcher.dispose();void result?.cleanup?.();if(objectUrl)URL.revokeObjectURL(objectUrl);},{once:true});
 }

@@ -35,4 +35,5 @@ export type AudioResult = {
   sampleRate: number;
   channels: number;
   storage: AudioStorage;
+  cleanup?: () => Promise<void>;
 };

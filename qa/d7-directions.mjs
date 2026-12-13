@@ -71,7 +71,7 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
         assert.ok(html.includes('class="direction-card" data-palette="violet" href="' + docsHome + '"'));
         assert.ok(html.includes('class="direction-card" data-palette="teal" href="' + audioHome + '"'));
         assert.ok(html.includes('class="direction-card direction-card--planned" data-palette="orange"'));
-        assert.ok(html.includes(lang==='ru'?'6 инструментов в каталоге':'6 tools in catalog'));
+        assert.ok(html.includes(lang==='ru'?'14 инструментов в плане':'14 tools planned'));
         assert.equal((html.match(/class="direction-card(?: direction-card--planned)?"/g)||[]).length,4);
         assert.ok(html.includes('rel="canonical" href="' + portal + path + '"'));
       }
@@ -172,7 +172,7 @@ if (process.argv.includes('--artifacts')) {
         assert.ok(html.includes(`class="direction-card" data-palette="violet" href="${docs}"`), mode + ' DOCUMENTS card');
         if (ready.includes('audio')) {
           assert.ok(html.includes(`class="direction-card" data-palette="teal" href="${audio}"`), mode + ' AUDIO card');
-          assert.ok(html.includes(prefix?'6 tools in catalog':'6 инструментов в каталоге'));
+          assert.ok(html.includes(prefix?'14 tools planned':'14 инструментов в плане'));
           assert.equal((html.match(/class="direction-card(?: direction-card--planned)?"/g)||[]).length,4);
         }
         assert.ok(html.includes('class="direction-card direction-card--planned" data-palette="orange"'));

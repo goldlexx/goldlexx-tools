@@ -15,7 +15,7 @@ const messages = {
     failed:'Не удалось обработать файл. Попробуйте другую запись.',cancelled:'Обработка отменена.',
     sourcePeak:'Пик исходника',outputPeak:'Пик результата',appliedGain:'Фактическое усиление',
     clippingPrevented:'Клиппинг предотвращён: усиление автоматически снижено.',
-    silent:'В исходной записи цифровая тишина.',opfs:'локальный временный файл',buffer:'память браузера',
+    silent:'В исходной записи цифровая тишина.',noClip:'Защита от клиппинга выключена.',opfs:'локальный временный файл',buffer:'память браузера',
     mono:'моно',stereo:'стерео',dBFS:'dBFS',dB:'dB',
   },
   en: {
@@ -30,7 +30,7 @@ const messages = {
     failed:'Could not process this file. Try another recording.',cancelled:'Processing cancelled.',
     sourcePeak:'Source peak',outputPeak:'Output peak',appliedGain:'Applied gain',
     clippingPrevented:'Clipping prevented: gain was automatically reduced.',
-    silent:'The source recording is digital silence.',opfs:'local temporary file',buffer:'browser memory',
+    silent:'The source recording is digital silence.',noClip:'Clipping protection is off.',opfs:'local temporary file',buffer:'browser memory',
     mono:'mono',stereo:'stereo',dBFS:'dBFS',dB:'dB',
   },
 } as const;

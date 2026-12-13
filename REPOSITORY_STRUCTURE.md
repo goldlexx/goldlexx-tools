@@ -68,7 +68,7 @@ Deployment workflow получает полный commit SHA исходного 
 
 Репозиторий уже переименован в `goldlexx-tools`. История Git, идентификатор репозитория и основная ветка `main` сохранены. Миграция не требует разделять код на четыре репозитория.
 
-После переименования обновлены ссылки в README и явные поля `repository:` в workflow репозиториев PHOTO, DOCUMENTS и AUDIO; также обновлена ссылка на исходный проект в `static-tools`. Имена npm-пакета и lock-файла приведены к `goldlexx-tools`. Осталось подтвердить прохождение CI и фактическую публикацию на доменах.
+После переименования обновлены ссылки в README и явные поля `repository:` в workflow репозиториев PHOTO, DOCUMENTS и AUDIO; также обновлена ссылка на исходный проект в `static-tools`. Имена npm-пакета и lock-файла приведены к `goldlexx-tools`. CI и публикационные workflow запущены; их итог проверяется отдельно.
 
 
 GitHub перенаправляет старые URL репозитория и Git-операции на новое имя, но локальные Git-клоны следует переключить на `https://github.com/goldlexx/goldlexx-tools.git`. URL GitHub Pages для project sites — исключение. У Goldlexx Tools используется собственный домен `tools.goldlexx.ru`; после переименования следует проверить Settings → Pages и production-публикацию. Явные ссылки `repository: goldlexx/goldlexx-tools` в deployment workflow уже обновлены — на автоматический redirect в CI полагаться не нужно.

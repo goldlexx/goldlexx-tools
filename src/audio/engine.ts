@@ -79,32 +79,40 @@ function makeBufferWriter(): OutputWriter {
 }
 async function makeOpfsWriter(jobId: string): Promise<OutputWriter> {
   const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
-  const root = await storage.getDirectory();
-  const directory = await root.getDirectoryHandle(TEMP_DIRECTORY, { create: true });
+  let directory: any, access: SyncHandle | undefined;
   const key = 'job-' + jobId + '.wav';
-  const file = await directory.getFileHandle(key, { create: true });
-  const access = await file.createSyncAccessHandle() as SyncHandle;
-  access.truncate(0);
-  let closed = false;
-  return {
-    storage: 'opfs',
-    write(data, position) {
-      if (closed) throw new AudioEngineError('processing');
-      if (!Number.isSafeInteger(position) || position < 0 || position + data.byteLength > audioLimits.opfsBytes) throw new AudioEngineError('limits');
-      const written = access.write(data, { at: position });
-      if (written !== data.byteLength) throw new AudioEngineError('processing');
-    },
-    async finish() {
-      access.flush();
-      const bytes = access.getSize();
-      access.close(); closed = true;
-      return { bytes, output: { kind: 'opfs', key } };
-    },
-    async abort() {
-      if (!closed) { try { access.close(); } catch {} closed = true; }
-      await directory.removeEntry(key).catch(() => {});
-    },
-  };
+  try {
+    const root = await storage.getDirectory();
+    directory = await root.getDirectoryHandle(TEMP_DIRECTORY, { create: true });
+    const file = await directory.getFileHandle(key, { create: true });
+    access = await file.createSyncAccessHandle() as SyncHandle;
+    access.truncate(0);
+    let closed = false;
+    return {
+      storage: 'opfs',
+      write(data, position) {
+        if (closed || !access) throw new AudioEngineError('processing');
+        if (!Number.isSafeInteger(position) || position < 0 || position + data.byteLength > audioLimits.opfsBytes) throw new AudioEngineError('limits');
+        const written = access.write(data, { at: position });
+        if (written !== data.byteLength) throw new AudioEngineError('processing');
+      },
+      async finish() {
+        if (!access) throw new AudioEngineError('processing');
+        access.flush();
+        const bytes = access.getSize();
+        access.close(); access = undefined; closed = true;
+        return { bytes, output: { kind: 'opfs', key } };
+      },
+      async abort() {
+        if (!closed) { try { access?.close(); } catch {} access = undefined; closed = true; }
+        await directory.removeEntry(key).catch(() => {});
+      },
+    };
+  } catch (error) {
+    try { access?.close(); } catch {}
+    if (directory) await directory.removeEntry(key).catch(() => {});
+    throw error;
+  }
 }
 async function makeWriter(jobId: string): Promise<OutputWriter> {
   try { return await makeOpfsWriter(jobId); }
@@ -196,10 +204,12 @@ export async function convertToWav(
     const totalFrames = Math.max(1, Math.ceil(durationSeconds * sampleRate));
     for await (const sample of sink.samples()) {
       throwIfAborted(signal);
-      const frames = sample.numberOfFrames;
+      const frameOffset = Math.max(0, Math.round(-sample.timestamp * sampleRate));
+      const frames = sample.numberOfFrames - frameOffset;
+      if (frames <= 0) { sample.close(); continue; }
       const data = new Float32Array(frames * channels);
       try {
-        sample.copyTo(data, { format: 'f32', planeIndex: 0 });
+        sample.copyTo(data, { format: 'f32', planeIndex: 0, frameOffset, frameCount: frames });
         const block = new media.AudioSample({
           data, format: 'f32', numberOfChannels: channels, sampleRate,
           timestamp: processedFrames / sampleRate,

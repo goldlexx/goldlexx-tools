@@ -55,6 +55,8 @@ try{
       await page.locator('#audio-search').fill('скорость');
       assert.equal(await page.locator('.audio-active-card:visible').count(),1,'catalog search should isolate speed tool');
       assert.match(await page.locator('.audio-active-card:visible').getAttribute('href'),/speed/);
+      await page.locator('#audio-search').fill('no-such-audio-tool');
+      assert.equal(await page.locator('#audio-empty').isVisible(),true,'empty search should offer a reset');
       await page.locator('#audio-reset-filters').click();
       assert.equal(await page.locator('.audio-active-card:visible').count(),5,'reset should restore all active tools');
     }

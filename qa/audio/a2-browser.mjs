@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -91,12 +92,11 @@ try{
   assert.deepEqual(chunks.map(x=>x.length),[144000,144000,96000]);
   assert.deepEqual(Buffer.concat(chunks),dataChunk(input),'split must preserve all PCM samples without gaps or overlaps');
   assert.equal(await page.locator('#audio-split-list a[download]').count(),3);
-  await page.evaluate(()=>{window.__zipDownload=null;HTMLAnchorElement.prototype.click=function(){window.__zipDownload={href:this.href,name:this.download};};});
+  const zipPromise=page.waitForEvent('download');
   await page.locator('#audio-split-zip').click();
-  await page.waitForFunction(()=>window.__zipDownload!==null);
-  const zip=await page.evaluate(async()=>({name:window.__zipDownload.name,bytes:Array.from(new Uint8Array(await (await fetch(window.__zipDownload.href)).arrayBuffer()))}));
-  assert.equal(zip.name,'split-fixture-parts.zip');
-  const zb=Buffer.from(zip.bytes);
+  const zip=await zipPromise;
+  assert.equal(zip.suggestedFilename(),'split-fixture-parts.zip');
+  const zb=await readFile(await zip.path());
   let offset=0;
   for(let i=0;i<parts.length;i++){
     assert.equal(zb.readUInt32LE(offset),0x04034b50);

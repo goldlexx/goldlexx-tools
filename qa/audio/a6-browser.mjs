@@ -80,6 +80,7 @@ try{
   assert.deepEqual(summarize(axeLight),[],'AUDIO home light-theme accessibility violations');
   const lightTheme=await page.locator('html').getAttribute('data-theme');
   await page.locator('#theme-toggle').click();
+  await page.waitForTimeout(180);
   assert.notEqual(await page.locator('html').getAttribute('data-theme'),lightTheme,'desktop theme toggle should work');
   const darkMetrics=await page.evaluate(()=>{const card=document.querySelector('.audio-active-card'),title=card?.querySelector('h3'),description=card?.querySelector('p'),style=card?getComputedStyle(card):null;let matching=[];for(const sheet of document.styleSheets){try{for(const rule of sheet.cssRules){if(rule.selectorText?.includes('compact-tile')&&rule.style?.background)matching.push({selector:rule.selectorText,background:rule.style.background});}}catch{}}return {theme:document.documentElement.dataset.theme,cardClass:card?.className,parentClass:card?.parentElement?.className,matches:card?.matches('.audio-home .audio-grid .tool-card.compact-tile'),cardBackground:style?.backgroundColor,cardSurface:style?.getPropertyValue('--bg-surface'),titleColor:title?getComputedStyle(title).color:null,descriptionColor:description?getComputedStyle(description).color:null,rootInk:getComputedStyle(document.documentElement).getPropertyValue('--ink-primary').trim(),rootSurface:getComputedStyle(document.documentElement).getPropertyValue('--bg-surface').trim(),styleSheets:Array.from(document.styleSheets).map(sheet=>sheet.href),matchingRules:matching};});
   console.log('AUDIO A6 dark theme computed styles',JSON.stringify(darkMetrics));
@@ -91,6 +92,7 @@ try{
   const beforeMobileTheme=await page.locator('html').getAttribute('data-theme');
   await page.locator('#mobile-menu-toggle').click();
   await page.locator('[data-mobile-theme]').click();
+  await page.waitForTimeout(180);
   assert.notEqual(await page.locator('html').getAttribute('data-theme'),beforeMobileTheme,'mobile theme toggle should work');
   await page.keyboard.press('Escape');
   const axeMobile=await page.evaluate(async tags=>await window.axe.run(document,{runOnly:tags}),axeTags);

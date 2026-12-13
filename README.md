@@ -25,7 +25,7 @@ Goldlexx Tools — единая платформа бесплатных брау
 | --- | --- | --- | --- |
 | **PHOTO** | [photo.goldlexx.ru](https://photo.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **DOCUMENTS** | [docs.goldlexx.ru](https://docs.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
-| **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | В разработке и приёмке | Ветки `audio/*`; [PR A7](https://github.com/goldlexx/image-tools/pull/30) ещё не влит в `main` |
+| **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | В разработке и приёмке | Ветки `audio/*`; [PR A7](https://github.com/goldlexx/goldlexx-tools/pull/30) ещё не влит в `main` |
 | **VIDEO** | Будущий раздел | Планируется | Разработка ещё не начата |
 
 PHOTO и DOCUMENTS уже входят в production-сборку основной ветки. AUDIO развивается в том же исходном проекте, но его текущая ветка и PR не означают, что A7 уже принят в `main` или опубликован. VIDEO — направление дорожной карты, а не готовая функция.
@@ -132,7 +132,7 @@ npm run qa:d4
 
 | Репозиторий | Назначение |
 | --- | --- |
-| [image-tools](https://github.com/goldlexx/image-tools) | Исходный код и сборка |
+| [goldlexx-tools](https://github.com/goldlexx/goldlexx-tools) | Исходный код и сборка |
 | [photo-tools](https://github.com/goldlexx/photo-tools) | Workflow публикации PHOTO |
 | [document-tools](https://github.com/goldlexx/document-tools) | Только workflow публикации DOCUMENTS |
 | [audio-tools](https://github.com/goldlexx/audio-tools) | Только workflow публикации AUDIO |
@@ -142,4 +142,4 @@ npm run qa:d4
 
 ## Статус
 
-Основная ветка содержит production-код PHOTO и DOCUMENTS. AUDIO разрабатывается в этом же monorepo в ветках `audio/*`; PR A7 ожидает приёмки. VIDEO пока находится на уровне планирования. Название репозитория `image-tools` исторически сложилось на этапе фотоинструментов и больше не отражает весь масштаб платформы; целевое название репозитория — `goldlexx-tools`.
+Основная ветка содержит production-код PHOTO и DOCUMENTS. AUDIO разрабатывается в этом же monorepo в ветках `audio/*`; PR A7 ожидает приёмки. VIDEO пока находится на уровне планирования. Репозиторий ранее назывался `image-tools`; после расширения платформы он переименован в `goldlexx-tools`. Историческое имя больше не используется в адресах и настройках публикации.

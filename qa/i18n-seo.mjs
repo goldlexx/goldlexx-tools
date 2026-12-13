@@ -7,8 +7,8 @@ import { tools } from '../src/tools.ts';
 import { activeDocumentIds, documentsPath, documentToolPath } from '../src/documents/registry.ts';
 
 export const portalSeoExpected = {
-  ru:{title:'GOLDLEXX TOOLS — инструменты для фото и PDF онлайн',heading:'Инструменты для фото и PDF онлайн',description:'Бесплатно сжимайте, обрезайте и конвертируйте фото, объединяйте, разделяйте и защищайте PDF. Без регистрации и загрузки файлов на сервер.'},
-  en:{title:'GOLDLEXX TOOLS — online photo and PDF tools',heading:'Online photo and PDF tools',description:'Free online tools to compress, crop and convert images, and merge, split and protect PDFs. No account needed. Files stay on your device.'},
+  ru:{title:'GOLDLEXX TOOLS — бесплатные инструменты для фото, PDF и аудио онлайн',heading:'Инструменты для фото, PDF и аудио онлайн',description:'Бесплатные инструменты для фото, PDF и аудио: сжатие, обрезка и конвертация изображений, объединение, разделение и защита PDF, обработка аудиозаписей. Без регистрации; файлы остаются на устройстве.'},
+  en:{title:'GOLDLEXX TOOLS — free online image, PDF and audio tools',heading:'Online image, PDF and audio tools',description:'Free tools for images, PDFs and audio: compress, crop and convert images, merge, split and protect PDFs, and process audio recordings. No account needed. Files stay on your device.'},
 };
 
 export async function verifySeoArtifacts(distDir, base, originUrl) {

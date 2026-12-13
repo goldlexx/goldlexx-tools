@@ -68,8 +68,6 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify A2-1 Photo to PDF
-        env:
-          VITE_YM_ID: '99999999'
         run: |
           npm run build
           node qa/legal-release.mjs --notices-only
@@ -92,8 +90,6 @@ jobs:
             dist/THIRD-PARTY-NOTICES.txt
             dist/legal-sources/
       - name: Verify DOCUMENT TOOLS
-        env:
-          VITE_YM_ID: '99999999'
         run: |
           node qa/d6-shared-ui.mjs
           node qa/d2-browser.mjs

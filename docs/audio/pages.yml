@@ -7,7 +7,7 @@ on:
         description: Full accepted commit SHA from goldlexx/image-tools
         required: true
         type: string
-        default: REPLACE_WITH_AUDIO_A7_COMMIT_SHA
+        default: 3af10a860cc4e3006fd0b3230360b1f3098dea6f
 
 permissions: {}
 

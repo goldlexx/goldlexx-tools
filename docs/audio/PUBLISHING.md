@@ -10,9 +10,9 @@
 
 ## One-time GitHub setup
 1. Create a **public, empty** repository named audio-tools under goldlexx. Do not initialize it with a README, license or .gitignore.
-2. In the new repository, open Settings → Pages and select **GitHub Actions** as the deployment source.
-3. Add docs/audio/pages.yml from this source repository as .github/workflows/pages.yml in the new repository.
-4. In Settings → Pages, set the custom domain to audio.goldlexx.ru.
+2. Add docs/audio/pages.yml from this source repository as .github/workflows/pages.yml in the new repository.
+3. In Settings → Pages, select **GitHub Actions** as the deployment source and set the custom domain to audio.goldlexx.ru.
+4. Only after saving the custom domain in GitHub, create the Cloudflare DNS record below. GitHub recommends registering the custom domain in repository settings before changing DNS to reduce subdomain-takeover risk.
 5. Dispatch the Pages workflow with the full accepted source commit SHA.
 
 ## One-time Cloudflare DNS record

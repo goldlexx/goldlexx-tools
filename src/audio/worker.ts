@@ -1,4 +1,4 @@
-import { AudioEngineError, convertToWav, mergeToWav, probeAudio, volumeToWav } from './engine.ts';
+import { AudioEngineError, convertToWav, mergeToWav, probeAudio, speedToWav, volumeToWav } from './engine.ts';
 import type { AudioErrorCode, AudioProgress, AudioWorkerRequest, AudioWorkerResponse } from './contracts.ts';
 
 type WorkerScope = {
@@ -46,6 +46,9 @@ workerScope.addEventListener('message', event => {
       if (request.type === 'probe') {
         const profile = await probeAudio(request.file, signal, progress, request.purpose ?? 'convert');
         if (!signal.aborted) emit({ type: 'probe-complete', jobId: request.jobId, profile, canConvertToWav: true });
+      } else if (request.type === 'speed-wav') {
+        const result = await speedToWav(request.file, request.jobId, signal, progress, request);
+        emitComplete(result);
       } else if (request.type === 'volume-wav') {
         const result = await volumeToWav(request.file, request.jobId, signal, progress, request);
         emitComplete(result, {

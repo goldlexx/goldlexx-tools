@@ -17,8 +17,9 @@ for(const [file,lang] of [['volume/index.html','ru'],['en/volume/index.html','en
 }
 for(const [file,lang] of [['index.html','ru'],['en/index.html','en']]){
   const html=await readFile(new URL(file,dir),'utf8');
-  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,4);
+  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,5);
   assert.match(html,lang==='ru'?/Громкость аудио/:/Audio volume/);
   assert.ok(html.includes('volume/'),'catalog must link to the volume tool route');
+  assert.ok(html.includes('speed/'),'catalog must link to the speed tool route');
 }
 console.log('AUDIO A4 static route checks passed');

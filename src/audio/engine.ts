@@ -1,6 +1,7 @@
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
 import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
+import { StreamingWsola } from './wsola.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -506,6 +507,126 @@ export type AudioVolumeOptions = {
   targetPeakDb: number;
   protectClipping: boolean;
 };
+
+export type AudioSpeedOptions = { speed: number };
+export async function speedToWav(
+  file: File, jobId: string, signal: AbortSignal,
+  progress: (value: AudioProgress) => void,
+  options: AudioSpeedOptions,
+): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
+  output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
+  const sizeError = checkInputSize(file.size);
+  if (sizeError) throw new AudioEngineError(sizeError);
+  if (!Number.isFinite(options.speed) || options.speed < 0.5 || options.speed > 2) throw new AudioEngineError('processing');
+  throwIfAborted(signal);
+  progress({ phase: 'engine', processedFrames: 0 });
+  const media = await loadMedia();
+  throwIfAborted(signal);
+  const formats = [media.WAVE, media.MP3, media.FLAC, media.OGG, media.MP4];
+  const input = new media.Input({
+    source: new media.BlobSource(file, { maxCacheSize: 4 * 1024 ** 2 }),
+    formats,
+  });
+  let output: InstanceType<typeof media.Output> | undefined;
+  let source: InstanceType<typeof media.AudioSampleSource> | undefined;
+  let writer: OutputWriter | undefined;
+  let finalized = false;
+  try {
+    progress({ phase: 'probe', processedFrames: 0 });
+    if (!await input.canRead()) throw new AudioEngineError('input-invalid');
+    const track = await input.getPrimaryAudioTrack();
+    if (!track) throw new AudioEngineError('input-invalid');
+    if (!await track.canDecode()) throw new AudioEngineError('codec-unavailable');
+    const [sampleRate, channels, metadataDuration] = await Promise.all([
+      track.getSampleRate(), track.getNumberOfChannels(), track.getDurationFromMetadata(),
+    ]);
+    const durationSeconds = metadataDuration && metadataDuration > 0 ? metadataDuration : await track.computeDuration();
+    if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) throw new AudioEngineError('input-invalid');
+    if (![44100, 48000].includes(sampleRate) || ![1, 2].includes(channels)) throw new AudioEngineError('codec-unavailable');
+    if (durationSeconds > 24 * 60 * 60) throw new AudioEngineError('limits');
+    const outputDuration = durationSeconds / options.speed;
+    const outputFramesEstimate = Math.max(1, Math.round(outputDuration * sampleRate));
+    writer = await makeWriter(jobId);
+    const profileError = checkBaselineWav({ durationSeconds: outputDuration, sampleRate, channels }, writer.storage);
+    if (profileError) throw new AudioEngineError(profileError);
+    throwIfAborted(signal);
+    output = new media.Output({
+      format: new media.WavOutputFormat(),
+      target: new media.StreamTarget(new WritableStream<{ data: Uint8Array; position: number }>({
+        write(chunk) { writer!.write(chunk.data, chunk.position); },
+      })),
+    });
+    source = new media.AudioSampleSource({ codec: 'pcm-s16' });
+    output.addAudioTrack(source);
+    await output.start();
+    const processInput = new media.Input({
+      source: new media.BlobSource(file, { maxCacheSize: 4 * 1024 ** 2 }),
+      formats,
+    });
+    let inputFrames = 0, outputFrames = 0;
+    const stretcher = options.speed === 1 ? undefined : new StreamingWsola(sampleRate, channels, options.speed, Math.max(1, Math.round(durationSeconds * sampleRate)));
+    const addOutputBlock = async (data: Float32Array) => {
+      if (!data.length) return;
+      throwIfAborted(signal);
+      const frames = data.length / channels;
+      const block = new media.AudioSample({
+        data, format: 'f32', numberOfChannels: channels, sampleRate,
+        timestamp: outputFrames / sampleRate,
+      });
+      try { await source!.add(block); }
+      finally { block.close(); }
+      outputFrames += frames;
+      progress({ phase: 'process', processedFrames: outputFrames, totalFrames: outputFramesEstimate });
+    };
+    try {
+      if (!await processInput.canRead()) throw new AudioEngineError('input-invalid');
+      const processTrack = await processInput.getPrimaryAudioTrack();
+      if (!processTrack) throw new AudioEngineError('input-invalid');
+      if (!await processTrack.canDecode()) throw new AudioEngineError('codec-unavailable');
+      const [actualRate, actualChannels] = await Promise.all([processTrack.getSampleRate(), processTrack.getNumberOfChannels()]);
+      if (actualRate !== sampleRate || actualChannels !== channels) throw new AudioEngineError('input-invalid');
+      const sink = new media.AudioSampleSink(processTrack);
+      for await (const sample of sink.samples()) {
+        throwIfAborted(signal);
+        const frames = sample.numberOfFrames;
+        const data = new Float32Array(frames * channels);
+        try {
+          sample.copyTo(data, { format: 'f32', planeIndex: 0 });
+          inputFrames += frames;
+          const chunks = stretcher ? stretcher.push(data, frames) : [data];
+          for (const chunk of chunks) await addOutputBlock(chunk);
+        } finally { sample.close(); }
+      }
+      if (stretcher) {
+        for (const chunk of stretcher.finish(inputFrames)) await addOutputBlock(chunk);
+      }
+    } finally { processInput.dispose(); }
+    throwIfAborted(signal);
+    if (inputFrames <= 0 || outputFrames <= 0) throw new AudioEngineError('input-invalid');
+    source.close();
+    progress({ phase: 'finalize', processedFrames: outputFrames, totalFrames: outputFramesEstimate });
+    await output.finalize();
+    finalized = true;
+    const result = await writer.finish();
+    const speedLabel = String(options.speed).replace('.', 'p');
+    return {
+      fileName: safeAudioBaseName(file.name) + '-speed-' + speedLabel + 'x.wav',
+      bytes: result.bytes, durationSeconds: outputFrames / sampleRate, sampleRate, channels,
+      output: result.output, storage: writer.storage,
+    };
+  } catch (error) {
+    if (output && !finalized) await output.cancel().catch(() => {});
+    await writer?.abort().catch(() => {});
+    if (error instanceof AudioEngineError) throw error;
+    if (signal.aborted) throw new AudioEngineError('cancelled');
+    const message = error instanceof Error ? error.message.toLowerCase() : '';
+    if (message.includes('quota')) throw new AudioEngineError('quota');
+    if (message.includes('limit') || message.includes('too large')) throw new AudioEngineError('limits');
+    if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
+    throw new AudioEngineError('processing');
+  } finally { input.dispose(); }
+}
+
 export async function volumeToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,

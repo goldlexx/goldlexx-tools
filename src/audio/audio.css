@@ -93,3 +93,16 @@
 .audio-volume-protect span { display: grid; gap: .2rem; }
 .audio-volume-protect strong { font-size: .92rem; }
 .audio-volume-protect small { display: block; }
+
+.audio-speed-controls { margin: 1.25rem 0; padding: 1rem; border-radius: .75rem; background: var(--surface-secondary); }
+.audio-speed-controls h3 { margin: 0 0 .75rem; font-size: 1rem; }
+.audio-speed-controls audio { display: block; width: 100%; margin: .5rem 0 1.25rem; }
+.audio-speed-value-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; font-weight: 600; }
+.audio-speed-value-row output { color: var(--accent); font-variant-numeric: tabular-nums; }
+.audio-speed-controls input[type="range"] { display: block; width: 100%; margin: .9rem 0; accent-color: var(--accent); }
+.audio-speed-presets { display: flex; flex-wrap: wrap; gap: .5rem; margin: .85rem 0; }
+.audio-speed-presets .btn { min-width: 58px; min-height: 36px; padding: .35rem .65rem; }
+.audio-speed-presets .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.audio-speed-controls p { margin: .55rem 0; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.audio-speed-controls .audio-speed-pitch { color: var(--accent); font-weight: 600; }
+.audio-speed-estimate strong { color: var(--text); font-variant-numeric: tabular-nums; }

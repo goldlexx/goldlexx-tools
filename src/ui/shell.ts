@@ -5,6 +5,7 @@ import { escapeCatalogText as esc } from './catalog-components.ts';
 import type { ToolId } from '../tools.ts';
 import { applyThemePreference } from './theme.ts';
 import { catalogDirections, directions, directionHomeHref, directionPath } from '../directions.ts';
+import { audioToolPath, type AudioRoute } from '../audio/registry.ts';
 
 export type Direction = 'portal' | 'images' | 'documents' | 'audio';
 const navigationDirections = (direction: Direction) => direction === 'audio'
@@ -15,7 +16,8 @@ const current = (active:boolean) => active ? ' aria-current="page"' : '';
 const homeHref=(direction:Direction,lang:Lang,base:string)=>directionHomeHref(direction,base,lang);
 const activeDirection=(dir:Direction,tool?:string)=>tool==='photo-to-pdf'?'documents':dir;
 function localized(dir:Direction,lang:Lang,base:string,tool?:string){
-  const path = !tool || dir === 'audio' ? directionPath(dir,lang)
+  const path = !tool ? directionPath(dir,lang)
+    : dir==='audio' ? audioToolPath(tool as AudioRoute,lang)
     : dir==='documents' ? documentToolPath(tool as ActiveDocumentId,lang) : localizedToolPath(tool as ToolId,lang);
   return base.slice(0,-1)+path;
 }

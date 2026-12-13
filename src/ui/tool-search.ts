@@ -1,5 +1,7 @@
 import { documentCatalogItems } from '../documents/catalog.ts';
 import { getLocale, type Lang } from '../i18n.ts';
+import { audioTools, audioToolPath } from '../audio/registry.ts';
+import { directionHref, isDirectionReady } from '../directions.ts';
 import { photoCatalogItems } from './catalog.ts';
 import { catalogSearchText, escapeCatalogText as esc, searchField } from './catalog-components.ts';
 import { icon } from './icons.ts';
@@ -22,12 +24,21 @@ const keywords: Record<string,string> = {
   'pdf-to-images':'сохранить страницы картинками image raster jpg jpeg png pdf',
   'pdf-protect':'зашифровать пароль encrypt password pdf',
   'pdf-unlock':'убрать пароль снять защиту decrypt password pdf',
+  'audio-convert':'аудио конвертер конвертировать преобразовать wav mp3 flac ogg opus m4a',
+  'audio-trim':'аудио обрезать вырезать фрагмент начало конец trim cut',
+  'audio-merge':'аудио объединить соединить склеить несколько записей merge join',
+  'audio-volume':'аудио громкость усилить тише громче нормализация normalize gain',
+  'audio-speed':'аудио скорость ускорить замедлить темп высота тона pitch speed',
 };
 
 export function searchTools(lang:Lang,base:string,query:string,preferred:Direction='portal') {
   const photos=photoCatalogItems(lang,base);
   const docs=documentCatalogItems(lang,base).filter(item=>item.direction==='documents');
-  const ordered=preferred==='documents'?[...docs,...photos]:[...photos,...docs];
+  const audio=(preferred==='audio'||isDirectionReady('audio'))?audioTools.flatMap(tool=>tool.route?[{
+    id:tool.id,direction:'audio' as const,href:directionHref('audio',base,audioToolPath(tool.route,lang)),
+    iconName:tool.icon,title:tool[lang][0],searchText:[...tool.ru,...tool.en].join(' '),
+  }]:[]):[];
+  const ordered=preferred==='documents'?[...docs,...photos,...audio]:preferred==='audio'?[...audio,...photos,...docs]:[...photos,...docs,...audio];
   const words=catalogSearchText(query,lang).split(/\s+/).filter(Boolean);
   return ordered.filter((item,index)=>ordered.findIndex(candidate=>candidate.id===item.id)===index&&
     words.every(word=>catalogSearchText(item.searchText+' '+item.id+' '+(keywords[item.id]??'')+
@@ -36,9 +47,9 @@ export function searchTools(lang:Lang,base:string,query:string,preferred:Directi
 
 type Result = ReturnType<typeof searchTools>[number];
 export function searchResultLink(item:Result,lang:Lang,spa=false) {
-  const label=item.direction==='documents'?(lang==='ru'?'Документы':'Documents'):(lang==='ru'?'Фото':'Images');
+  const label=item.direction==='documents'?(lang==='ru'?'Документы':'Documents'):item.direction==='audio'?(lang==='ru'?'Аудио':'Audio'):(lang==='ru'?'Фото':'Images');
   const nav=spa&&item.direction==='images'&&!item.href.startsWith('http')?' data-nav="'+esc(item.id)+'"':'';
-  const kind=item.direction==='documents'||item.id==='photo-to-pdf'?'pdf':'image';
+  const kind=item.direction==='audio'?'audio':item.direction==='documents'||item.id==='photo-to-pdf'?'pdf':'image';
   return '<a class="search-result" data-tool-kind="'+kind+'" href="'+esc(item.href)+'"'+nav+'><span class="search-result__icon">'+icon(item.iconName,20)+'</span><span>'+esc(item.title)+'</span><small>'+label+'</small>'+icon('arrowRight',16)+'</a>';
 }
 function bindResults(input:HTMLInputElement,results:HTMLElement,lang:Lang,base:string,direction:Direction,initial:boolean,spa=false) {

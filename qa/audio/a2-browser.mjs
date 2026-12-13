@@ -54,13 +54,17 @@ try{
   await page.evaluate(()=>document.querySelector('[data-audio-tool="trim"]').addEventListener('audio:result',event=>{window.__audioBlob=event.detail.blob;}));
   await page.locator('#audio-trim-run').click();
   await page.waitForSelector('#audio-trim-result:not([hidden])',{timeout:60000});
-  const download=await page.evaluate(()=>{
-    const anchor=document.createElement('a');
-    anchor.href=document.querySelector('#audio-trim-preview').src;
-    anchor.download='a2-fixture-trimmed.wav';
-    return {href:anchor.href,fileName:anchor.download};
+  await page.evaluate(() => {
+    window.__audioDownload = null;
+    HTMLAnchorElement.prototype.click = function() {
+      window.__audioDownload = { href: this.href, fileName: this.download };
+    };
   });
+  await page.locator('#audio-trim-download').click();
+  const download=await page.evaluate(() => window.__audioDownload);
   assert.equal(download.fileName,'a2-fixture-trimmed.wav');
+  const previewSrc=await page.locator('#audio-trim-preview').getAttribute('src');
+  assert.equal(download.href,previewSrc,'download button must use the generated trim result');
   const outputInfo=await page.evaluate(async()=>({type:window.__audioBlob.type,bytes:Array.from(new Uint8Array(await window.__audioBlob.arrayBuffer()))}));
   assert.equal(outputInfo.type,'audio/wav');
   const output=Buffer.from(outputInfo.bytes);

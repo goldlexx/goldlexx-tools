@@ -9,11 +9,11 @@ export const base = value;
 export const direction = process.env.IMAGE_TOOLS_DIRECTION || 'combined';
 const owner = directionForBuild(direction);
 if (direction !== 'combined' && !owner) {
-  throw new Error('IMAGE_TOOLS_DIRECTION must be combined, portal, photo or documents');
+  throw new Error('IMAGE_TOOLS_DIRECTION must be combined, portal, photo, documents or audio');
 }
 export const readyDirections = process.env.IMAGE_TOOLS_READY_DIRECTIONS ?? '';
 if (readyDirections.split(',').map(value => value.trim()).filter(Boolean).some(value => !directionForBuild(value))) {
-  throw new Error('IMAGE_TOOLS_READY_DIRECTIONS must list portal, photo or documents');
+  throw new Error('IMAGE_TOOLS_READY_DIRECTIONS must list portal, photo, documents or audio');
 }
 const defaultOrigin = directionOrigin(owner ?? 'portal');
 export const siteOrigin = (process.env.SITE_ORIGIN || defaultOrigin).replace(/\/$/, '');

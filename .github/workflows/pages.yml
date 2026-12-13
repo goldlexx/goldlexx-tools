@@ -65,7 +65,7 @@ jobs:
           SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
           IMAGE_TOOLS_DIRECTION: portal
           IMAGE_TOOLS_PORTAL_STATIC_ORIGIN: https://static.goldlexx.ru
-          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents
+          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
           VITE_YM_ID: ${{ vars.VITE_YM_ID }}
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           YANDEX_VERIFICATION: ${{ vars.YANDEX_VERIFICATION }}

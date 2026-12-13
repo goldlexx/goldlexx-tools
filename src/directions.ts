@@ -31,7 +31,8 @@ const readyBuilds = typeof __GOLDLEXX_READY_DIRECTIONS__ !== 'undefined' ? __GOL
   : typeof process !== 'undefined' ? process.env.IMAGE_TOOLS_READY_DIRECTIONS : undefined;
 const currentDirection = directionForBuild(siteBuild);
 const readyDirections = (readyBuilds ?? '').split(',').map(build => directionForBuild(build.trim()));
-export const catalogDirections = directions.filter(d =>
+type CatalogDirection = Extract<(typeof directions)[number], {id:'images'|'documents'|'audio'}>;
+export const catalogDirections = directions.filter((d): d is CatalogDirection =>
   d.id === 'images' || d.id === 'documents' ||
   (d.id === 'audio' && (currentDirection === 'audio' || readyDirections.includes('audio')))
 );

@@ -1,4 +1,5 @@
 name: AUDIO A1
+# Dedicated Worker integration gate for the A1 WAV vertical slice.
 on:
   push:
     branches: ['audio/a1']

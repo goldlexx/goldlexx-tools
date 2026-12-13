@@ -8,9 +8,11 @@ for(const lang of ['ru','en']){
   const dir=lang==='en'?'en/':'';
   await mkdir(new URL(dir,dist),{recursive:true});
   await writeFile(new URL(dir+'index.html',dist),renderAudioHtml(template,lang,base));
-  const convertDir=dir+'convert/';
-  await mkdir(new URL(convertDir,dist),{recursive:true});
-  await writeFile(new URL(convertDir+'index.html',dist),renderAudioHtml(template,lang,base,false,'convert'));
+  for (const [slug,tool] of [['convert','convert'],['trim','trim']]) {
+    const toolDir=dir+slug+'/';
+    await mkdir(new URL(toolDir,dist),{recursive:true});
+    await writeFile(new URL(toolDir+'index.html',dist),renderAudioHtml(template,lang,base,false,tool));
+  }
 }
 await writeFile(new URL('404.html',dist),renderAudioHtml(template,'ru',base,true));
 // Internal preview: noindex, no analytics, and no production offline manifest yet.

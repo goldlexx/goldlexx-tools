@@ -6,7 +6,7 @@ import { audioCategories, audioTools } from './registry.ts';
 
 const copy = {
   ru: { title: 'Инструменты для аудио в браузере', description: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
-    preview: 'Первый инструмент уже доступен: конвертация аудио в WAV. Остальные инструменты готовятся.', tools: 'Аудиоинструменты',
+    preview: 'Уже доступны конвертация в WAV и обрезка аудио. Остальные инструменты готовятся.', tools: 'Аудиоинструменты',
     search: 'Поиск по инструментам', placeholder: 'Название инструмента', filters: 'Категории инструментов',
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
@@ -22,10 +22,10 @@ const copy = {
     engine: 'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
     failed: 'Не удалось обработать файл. Попробуйте другую запись.',
     cancelled: 'Обработка отменена.', details: 'Параметры исходного файла', outputReady: 'WAV готов к скачиванию.',
-    backToCatalog: 'Все инструменты', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
+    backToCatalog: 'Все инструменты', trimTitle: 'Обрезка аудио', trimDescription: 'Выберите начало и конец фрагмента, который нужно сохранить.', trimStart: 'Начало, сек.', trimEnd: 'Конец, сек.', trimRun: 'Обрезать аудио', trimRangeInvalid: 'Укажите корректный диапазон внутри длительности записи.', trimSource: 'Исходная запись', trimDone: 'Фрагмент готов к скачиванию.', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
     mono: 'моно', stereo: 'стерео', unknown: 'неизвестно', bytes: 'Размер' },
   en: { title: 'Audio tools in your browser', description: 'Free, no sign-up. Files stay on your device.',
-    preview: 'The first tool is available: convert audio to WAV. More tools are in development.', tools: 'Audio tools',
+    preview: 'WAV conversion and audio trimming are available. More tools are in development.', tools: 'Audio tools',
     search: 'Search tools', placeholder: 'Tool name', filters: 'Tool categories',
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
@@ -41,7 +41,7 @@ const copy = {
     engine: 'Could not load the audio engine. Reload the page and try again.',
     failed: 'Could not process this file. Try another recording.',
     cancelled: 'Processing cancelled.', details: 'Source file details', outputReady: 'WAV is ready to download.',
-    backToCatalog: 'All tools', sampleRate: 'Sample rate', channels: 'Channels', duration: 'Duration', codec: 'Codec',
+    backToCatalog: 'All tools', trimTitle: 'Trim audio', trimDescription: 'Choose the start and end of the section you want to keep.', trimStart: 'Start, sec.', trimEnd: 'End, sec.', trimRun: 'Trim audio', trimRangeInvalid: 'Choose a valid range within the recording duration.', trimSource: 'Original recording', trimDone: 'The trimmed audio is ready to download.', sampleRate: 'Sample rate', channels: 'Channels', duration: 'Duration', codec: 'Codec',
     mono: 'mono', stereo: 'stereo', unknown: 'unknown', bytes: 'Size' },
 } as const;
 const faq = {
@@ -64,8 +64,9 @@ export function audioCatalogContent(lang: Lang, base: string) {
     const attrs = ' data-audio-category="'+tool.category+'" data-audio-search="'+esc(search)+'"';
     const body = '<span class="tool-card__icon">'+icon(tool.icon,24)+'</span><div class="tool-card__body"><h3 class="compact-tile__title">'+esc(title)+'</h3>'+
       '<p>'+esc(description)+'</p><small>'+esc(meta)+'</small></div>';
-    return index === 0
-      ? '<a class="tool-card compact-tile audio-active-card" href="'+esc(base+(lang==='en'?'en/':'')+'convert/')+'"'+attrs+'>'+body+'</a>'
+    const route = tool.id === 'audio-convert' ? 'convert/' : tool.id === 'audio-trim' ? 'trim/' : '';
+    return route
+      ? '<a class="tool-card compact-tile audio-active-card" href="'+esc(base+(lang==='en'?'en/':'')+route)+'"'+attrs+'>'+body+'</a>'
       : '<article class="tool-card compact-tile audio-planned-card"'+attrs+'>'+body+'</article>';
   }).join('');
   const tabs = Object.entries(audioCategories).map(([id, names]) => catalogTab(id,names[lang],id==='all'?audioTools.length:audioTools.filter(tool=>tool.category===id).length,id==='all')).join('');
@@ -104,15 +105,47 @@ export function audioConverterContent(lang: Lang, base: string) {
     '<button type="button" class="btn btn--primary" id="audio-download">'+esc(t.download)+'</button></section>'+
     '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
 }
-export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: 'convert') {
+export function audioTrimmerContent(lang: Lang, base: string) {
   const t=copy[lang];
-  const title=missing?t.missing:tool==='convert'?t.convertTitle:t.title;
+  return '<div class="container ws-body audio-workspace" data-audio-tool="trim">'+
+    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">← '+esc(t.backToCatalog)+'</a>'+
+    '<div class="audio-workspace__heading"><h1>'+esc(t.trimTitle)+'</h1><p>'+esc(t.trimDescription)+'</p></div>'+
+    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+
+    '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
+    '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
+    '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
+    '<input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><dl>'+
+    '<div><dt>'+esc(t.bytes)+'</dt><dd id="audio-info-size"></dd></div>'+
+    '<div><dt>'+esc(t.duration)+'</dt><dd id="audio-info-duration"></dd></div>'+
+    '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
+    '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
+    '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
+    '<div id="audio-trim-controls" class="audio-trim-controls" hidden>'+
+    '<h3>'+esc(t.trimSource)+'</h3><audio id="audio-source-preview" controls preload="none"></audio>'+
+    '<div class="audio-trim-range">'+
+    '<label for="audio-trim-start">'+esc(t.trimStart)+'<input id="audio-trim-start" type="number" min="0" step="0.001" value="0" disabled></label>'+
+    '<label for="audio-trim-end">'+esc(t.trimEnd)+'<input id="audio-trim-end" type="number" min="0" step="0.001" disabled></label></div>'+
+    '<p id="audio-trim-range-error" class="audio-range-hint" role="status" aria-live="polite"></p></div>'+
+    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-trim-run" disabled>'+esc(t.trimRun)+'</button>'+
+    '<button type="button" class="btn btn--secondary" id="audio-trim-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
+    '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
+    '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
+    '<section id="audio-trim-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
+    '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.trimDone)+'</p>'+
+    '<audio id="audio-trim-preview" controls preload="none"></audio>'+
+    '<button type="button" class="btn btn--primary" id="audio-trim-download">'+esc(t.download)+'</button></section>'+
+    '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
+}
+export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: 'convert' | 'trim') {
+  const t=copy[lang];
+  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='trim'?t.trimTitle:t.title;
   const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' — AUDIO TOOLS</title>'+
     '<meta name="description" content="'+esc(t.description)+'">';
   const content = missing
     ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
-    : tool==='convert' ? audioConverterContent(lang,base) : audioCatalogContent(lang,base);
+    : tool==='convert' ? audioConverterContent(lang,base) : tool==='trim' ? audioTrimmerContent(lang,base) : audioCatalogContent(lang,base);
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))

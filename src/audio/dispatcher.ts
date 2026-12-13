@@ -18,11 +18,14 @@ export class AudioDispatcher {
   private disposed = false;
   constructor(private readonly createWorker: WorkerFactory = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })) {}
   get busy() { return Boolean(this.stopActive); }
-  probe(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioInputProfile> {
-    return this.request({ type: 'probe', jobId: crypto.randomUUID(), file }, signal, onProgress);
+  probe(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, purpose: 'convert' | 'trim' = 'convert'): Promise<AudioInputProfile> {
+    return this.request({ type: 'probe', jobId: crypto.randomUUID(), file, purpose }, signal, onProgress);
   }
   convertToWav(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'convert-wav', jobId: crypto.randomUUID(), file }, signal, onProgress);
+  }
+  trimToWav(file: File, startSeconds: number, endSeconds: number, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
+    return this.request({ type: 'trim-wav', jobId: crypto.randomUUID(), file, startSeconds, endSeconds }, signal, onProgress);
   }
   private request<T extends AudioInputProfile | AudioResult>(
     request: Exclude<AudioWorkerRequest,{type:'cancel'}>,

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { checkTrimRange } from '../../src/audio/limits.ts';
+import { audioTools } from '../../src/audio/registry.ts';
+assert.equal(audioTools.length,6);
+assert.equal(audioTools.filter(tool=>tool.id==='audio-trim').length,1);
+assert.equal(checkTrimRange(0,1,1),null);
+assert.equal(checkTrimRange(0.25,0.75,2),null);
+assert.equal(checkTrimRange(0,0,1),'invalid-range');
+assert.equal(checkTrimRange(0.8,0.2,1),'invalid-range');
+assert.equal(checkTrimRange(-0.1,0.2,1),'invalid-range');
+assert.equal(checkTrimRange(0.1,1.1,1),'invalid-range');
+assert.equal(checkTrimRange(NaN,0.2,1),'invalid-range');
+assert.equal(checkTrimRange(0.1,Infinity,1),'invalid-range');
+assert.equal(checkTrimRange(0.1,0.2,NaN),'invalid-range');
+console.log('AUDIO A2 trim range checks passed');

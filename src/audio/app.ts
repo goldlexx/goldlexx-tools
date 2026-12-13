@@ -8,6 +8,7 @@ import { readInitialTheme, saveThemePreference } from '../ui/theme.ts';
 import { bindToolSearch } from '../ui/tool-search.ts';
 import { bindAudioCatalog } from './catalog.ts';
 import { bindAudioConverter } from './converter.ts';
+import { bindAudioTrimmer } from './trimmer.ts';
 
 const lang=document.documentElement.lang==='en'?'en':'ru';
 const toggle=required<HTMLButtonElement>('theme-toggle');
@@ -21,3 +22,4 @@ bindToolSearch(()=>lang,import.meta.env.BASE_URL,()=>'audio');
 bindPrivatePrivacy(()=>lang,'audio');
 bindAudioCatalog(lang);
 bindAudioConverter(lang);
+bindAudioTrimmer(lang);

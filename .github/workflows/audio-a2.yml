@@ -1,0 +1,31 @@
+name: AUDIO A2
+on:
+  push:
+    branches: ['audio/a2']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_TOOLS_DIRECTION: audio
+      IMAGE_TOOLS_BASE: /
+      IMAGE_TOOLS_READY_DIRECTIONS: photo,documents
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node qa/audio/a1-unit.mjs
+      - run: node qa/audio/a2-unit.mjs
+      - run: npm run build
+      - run: node qa/audio/a1-build.mjs
+      - run: node qa/audio/a2-build.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/audio/a1-browser.mjs
+      - run: node qa/audio/a2-browser.mjs

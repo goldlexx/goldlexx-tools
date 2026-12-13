@@ -33,10 +33,12 @@ workerScope.addEventListener('message', event => {
   void (async () => {
     try {
       if (request.type === 'probe') {
-        const profile = await probeAudio(request.file, signal, progress);
+        const profile = await probeAudio(request.file, signal, progress, request.purpose ?? 'convert');
         if (!signal.aborted) emit({ type: 'probe-complete', jobId: request.jobId, profile, canConvertToWav: true });
       } else {
-        const result = await convertToWav(request.file, request.jobId, signal, progress);
+        const result = request.type === 'trim-wav'
+          ? await convertToWav(request.file, request.jobId, signal, progress, { startSeconds: request.startSeconds, endSeconds: request.endSeconds })
+          : await convertToWav(request.file, request.jobId, signal, progress);
         if (!signal.aborted) emit({
           type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: 'audio/wav',
           bytes: result.bytes, durationSeconds: result.durationSeconds, sampleRate: result.sampleRate,

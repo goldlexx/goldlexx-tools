@@ -1,5 +1,5 @@
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
-import { audioLimits, checkBaselineWav, checkInputSize, safeAudioBaseName } from './limits.ts';
+import { audioLimits, checkBaselineWav, checkInputSize, checkTrimRange, safeAudioBaseName } from './limits.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -118,7 +118,7 @@ async function makeWriter(jobId: string): Promise<OutputWriter> {
   try { return await makeOpfsWriter(jobId); }
   catch { return makeBufferWriter(); }
 }
-export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void): Promise<AudioInputProfile> {
+export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' = 'convert'): Promise<AudioInputProfile> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
   throwIfAborted(signal);
@@ -145,7 +145,11 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
       fileName: file.name, fileBytes: file.size, durationSeconds, sampleRate, channels,
       codec: codec ?? 'unknown', outputStorage,
     };
-    const error = checkBaselineWav(profile, outputStorage);
+    const error = purpose === 'convert'
+      ? checkBaselineWav(profile, outputStorage)
+      : !Number.isFinite(durationSeconds) || durationSeconds <= 0 ? 'input-invalid'
+      : ![44100, 48000].includes(sampleRate) || ![1, 2].includes(channels) ? 'codec-unavailable'
+      : durationSeconds > 24 * 60 * 60 ? 'limits' : null;
     if (error) throw new AudioEngineError(error);
     return profile;
   } catch (error) {
@@ -159,6 +163,7 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
 export async function convertToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
+  trimRange?: { startSeconds: number; endSeconds: number },
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
@@ -186,8 +191,15 @@ export async function convertToWav(
     ]);
     const durationSeconds = metadataDuration && metadataDuration > 0 ? metadataDuration : await track.computeDuration();
     const profile = { durationSeconds, sampleRate, channels };
+    const rangeError = trimRange ? checkTrimRange(trimRange.startSeconds, trimRange.endSeconds, durationSeconds) : null;
+    if (rangeError) throw new AudioEngineError(rangeError);
+    const sourceFrames = Math.ceil(durationSeconds * sampleRate);
+    const startFrame = trimRange ? Math.round(trimRange.startSeconds * sampleRate) : 0;
+    const endFrame = trimRange ? Math.min(sourceFrames, Math.round(trimRange.endSeconds * sampleRate)) : sourceFrames;
+    if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
+    const outputDuration = (endFrame - startFrame) / sampleRate;
     writer = await makeWriter(jobId);
-    const profileError = checkBaselineWav(profile, writer.storage);
+    const profileError = checkBaselineWav({ ...profile, durationSeconds: outputDuration }, writer.storage);
     if (profileError) throw new AudioEngineError(profileError);
     throwIfAborted(signal);
     output = new media.Output({
@@ -201,11 +213,14 @@ export async function convertToWav(
     await output.start();
     const sink = new media.AudioSampleSink(track);
     let processedFrames = 0;
-    const totalFrames = Math.max(1, Math.ceil(durationSeconds * sampleRate));
-    for await (const sample of sink.samples()) {
+    const totalFrames = Math.max(1, endFrame - startFrame);
+    const samples = trimRange ? sink.samples(startFrame / sampleRate, endFrame / sampleRate) : sink.samples();
+    for await (const sample of samples) {
       throwIfAborted(signal);
-      const frameOffset = Math.max(0, Math.round(-sample.timestamp * sampleRate));
-      const frames = sample.numberOfFrames - frameOffset;
+      const sampleStartFrame = Math.round(sample.timestamp * sampleRate);
+      const frameOffset = Math.max(0, startFrame - sampleStartFrame);
+      const frameEnd = Math.min(sample.numberOfFrames, endFrame - sampleStartFrame);
+      const frames = frameEnd - frameOffset;
       if (frames <= 0) { sample.close(); continue; }
       const data = new Float32Array(frames * channels);
       try {
@@ -228,7 +243,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + '.wav', bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (trimRange ? '-trimmed' : '') + '.wav', bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

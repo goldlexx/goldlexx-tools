@@ -1,6 +1,6 @@
 export type AudioFormat = 'wav' | 'flac' | 'mp3' | 'opus' | 'vorbis' | 'm4a';
 export type AudioErrorCode = 'input-invalid' | 'codec-unavailable' | 'engine-load'
-  | 'quota' | 'limits' | 'processing' | 'cancelled' | 'timeout' | 'worker-error';
+  | 'quota' | 'limits' | 'invalid-range' | 'processing' | 'cancelled' | 'timeout' | 'worker-error';
 export type AudioStorage = 'opfs' | 'buffer';
 export type AudioInputProfile = {
   fileName: string;
@@ -12,8 +12,9 @@ export type AudioInputProfile = {
   outputStorage: AudioStorage;
 };
 export type AudioWorkerRequest =
-  | { type: 'probe'; jobId: string; file: File }
+  | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' }
   | { type: 'convert-wav'; jobId: string; file: File }
+  | { type: 'trim-wav'; jobId: string; file: File; startSeconds: number; endSeconds: number }
   | { type: 'cancel'; jobId: string };
 export type AudioProgress = {
   phase: 'engine' | 'probe' | 'process' | 'finalize';

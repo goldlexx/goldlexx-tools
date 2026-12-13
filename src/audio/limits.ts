@@ -7,6 +7,13 @@ export const audioLimits = Object.freeze({
   bufferBytes: 16 * MiB,
   opfsBytes: 128 * MiB,
 });
+export function checkTrimRange(startSeconds: number, endSeconds: number, durationSeconds: number): AudioErrorCode | null {
+  if (!Number.isFinite(startSeconds) || !Number.isFinite(endSeconds) || !Number.isFinite(durationSeconds) ||
+    startSeconds < 0 || endSeconds <= startSeconds || durationSeconds <= 0 || endSeconds > durationSeconds + 0.000001) {
+    return 'invalid-range';
+  }
+  return null;
+}
 export function checkInputSize(bytes: number): AudioErrorCode | null {
   if (!Number.isSafeInteger(bytes) || bytes <= 0) return 'input-invalid';
   return bytes > audioLimits.inputBytes ? 'limits' : null;

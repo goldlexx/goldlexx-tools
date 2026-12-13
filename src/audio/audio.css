@@ -47,3 +47,13 @@
   .audio-converter-actions { flex-direction: column; }
   .audio-converter-actions .btn { width: 100%; }
 }
+
+.audio-trim-controls { margin: 1.25rem 0; padding: 1rem; border-radius: .75rem; background: var(--surface-secondary); }
+.audio-trim-controls h3 { margin: 0 0 .75rem; font-size: 1rem; }
+.audio-trim-controls audio { display: block; width: 100%; margin: .5rem 0 1rem; }
+.audio-trim-range { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+.audio-trim-range label { display: grid; gap: .35rem; color: var(--muted); font-size: .88rem; }
+.audio-trim-range input { width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .55rem; background: var(--surface); color: var(--text); font: inherit; }
+.audio-trim-range input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.audio-range-hint { min-height: 1.25rem; margin: .5rem 0 0; color: var(--danger, #b42318); font-size: .85rem; }
+@media (max-width: 767px) { .audio-trim-range { grid-template-columns: 1fr; } }

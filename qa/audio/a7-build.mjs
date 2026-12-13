@@ -23,6 +23,8 @@ const homeRu=await readFile(new URL('index.html',dir),'utf8');
 const homeEn=await readFile(new URL('en/index.html',dir),'utf8');
 for(const html of [homeRu,homeEn]){
   assert.doesNotMatch(html,/audio-home__trust|audio-preview-note|Пять аудиоинструментов|Five audio tools/);
+  assert.ok(html.includes('id="audio-categories"'));
+  assert.doesNotMatch(html,/id="audio-search"|data-audio-search|class="cmd-search"/);
   assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,5);
 }
 for(const path of ['trim/index.html','en/trim/index.html']){

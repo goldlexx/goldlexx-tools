@@ -46,13 +46,16 @@ function errorText(code:AudioErrorCode,t:AudioMessages) {
   return t.failed;
 }
 export function bindAudioConverter(lang:'ru'|'en') {
-  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"]');
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"]');
   if(!root)return;
   const t=messages[lang];
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
   const info=root.querySelector<HTMLElement>('#audio-file-info')!;
   const run=root.querySelector<HTMLButtonElement>('#audio-convert-run')!;
-  const format=root.querySelector<HTMLSelectElement>('#audio-output-format')!;
+  const compress=root.dataset.audioTool==='compress';
+  const format=root.querySelector<HTMLSelectElement>('#audio-output-format');
+  const bitrate=root.querySelector<HTMLSelectElement>('#audio-bitrate');
+  const target=root.querySelector<HTMLInputElement>('#audio-target-size');
   const cancel=root.querySelector<HTMLButtonElement>('#audio-convert-cancel')!;
   const progress=root.querySelector<HTMLProgressElement>('#audio-progress')!;
   const status=root.querySelector<HTMLElement>('#audio-status')!;
@@ -69,7 +72,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
   const setBusy=(busy:boolean)=>{
-    fileInput.disabled=busy;format.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
+    fileInput.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;
   };
   const showProfile=(value:AudioInputProfile)=>{
@@ -104,15 +107,26 @@ export function bindAudioConverter(lang:'ru'|'en') {
   });
   run.addEventListener('click',async()=>{
     if(!selected||!profile){setStatus(t.noFile,true);return;}
+    const targetKiB=target?.value?Number(target.value):undefined;
+    if(targetKiB!==undefined&&(!target!.validity.valid||!Number.isFinite(targetKiB)||targetKiB<1)){setStatus(lang==='ru'?'Укажите корректный целевой размер.':'Enter a valid target size.',true);return;}
+    const targetBytes=targetKiB===undefined?undefined:targetKiB*1024;
+    const rates=[32,48,64,96,128,160,192];
+    const rate=targetBytes===undefined?Number(bitrate?.value??96):rates.filter(n=>n<=targetBytes*8*.9/(profile!.durationSeconds*1000)).at(-1)??32;
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await (format.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress) : dispatcher.convertToWav(selected,controller.signal,onProgress));
+      const value=await (compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
         t.done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
+      if(compress){
+        const savings=(1-value.bytes/profile.fileBytes)*100;
+        const summary=lang==='ru'?'Исходный размер: '+formatBytes(profile.fileBytes)+' · '+(savings>0?'Уменьшение: '+savings.toFixed(1)+'%':'Файл не стал меньше'):'Original: '+formatBytes(profile.fileBytes)+' · '+(savings>0?'Reduction: '+savings.toFixed(1)+'%':'File did not get smaller');
+        const targetStatus=targetBytes===undefined?'':value.bytes<=targetBytes?(lang==='ru'?' · Целевой размер достигнут':' · Target size reached'):(lang==='ru'?' · Целевой размер не достигнут':' · Target size not reached');
+        root.querySelector<HTMLElement>('#audio-result-details')!.textContent+=' · '+summary+' · '+rate+' kbps'+targetStatus;
+      }
       resultPanel.hidden=false;setStatus(t.done);
     }catch(error){
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);

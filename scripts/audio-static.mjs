@@ -2,12 +2,13 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises';
 import { base, includeAudio, outDir, siteOrigin } from './base.mjs';
 import { renderAudioHtml } from '../src/audio/catalog.ts';
+import { audioTools } from '../src/audio/registry.ts';
 
 if (!includeAudio) throw new Error('Audio static build must run in audio mode');
 const dist = new URL('../'+outDir+'/',import.meta.url);
 const template=await readFile(new URL('audio.html',dist),'utf8');
 const production=process.env.AUDIO_PRODUCTION==='true';
-const routes=['','convert/','trim/','merge/','volume/','speed/'];
+const routes=['',...audioTools.flatMap(tool=>tool.route?[tool.route+'/']:[])];
 const sitemapEntries=[];
 for(const lang of ['ru','en']){
   const prefix=lang==='en'?'en/':'';

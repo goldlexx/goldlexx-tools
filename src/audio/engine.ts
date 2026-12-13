@@ -263,6 +263,7 @@ export async function convertToWav(
   progress: (value: AudioProgress) => void,
   trimRange?: { startSeconds: number; endSeconds: number },
   format: 'wav' | 'opus' = 'wav',
+  bitrate = 96000,
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
@@ -297,7 +298,10 @@ export async function convertToWav(
     const endFrame = trimRange ? Math.min(sourceFrames, Math.round(trimRange.endSeconds * sampleRate)) : sourceFrames;
     if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
     const outputDuration = (endFrame - startFrame) / sampleRate;
-    if (format === 'opus' && !await media.canEncodeAudio('opus', { sampleRate, numberOfChannels: channels, bitrate: 96000 })) throw new AudioEngineError('codec-unavailable');
+    if (format === 'opus') {
+      if (![32000,48000,64000,96000,128000,160000,192000].includes(bitrate)) throw new AudioEngineError('invalid-range');
+      if (!await media.canEncodeAudio('opus', { sampleRate, numberOfChannels: channels, bitrate })) throw new AudioEngineError('codec-unavailable');
+    }
     writer = await makeWriter(jobId, format === 'opus' ? 'audio/ogg' : 'audio/wav', format === 'opus' ? 'ogg' : 'wav');
     const profileError = checkBaselineWav({ ...profile, durationSeconds: outputDuration }, writer.storage);
     if (profileError) throw new AudioEngineError(profileError);
@@ -308,7 +312,7 @@ export async function convertToWav(
         write(chunk) { writer!.write(chunk.data, chunk.position); },
       })),
     });
-    source = new media.AudioSampleSource(format === 'opus' ? { codec: 'opus', bitrate: 96000 } : { codec: 'pcm-s16' });
+    source = new media.AudioSampleSource(format === 'opus' ? { codec: 'opus', bitrate } : { codec: 'pcm-s16' });
     output.addAudioTrack(source);
     await output.start();
     const sink = new media.AudioSampleSink(track);

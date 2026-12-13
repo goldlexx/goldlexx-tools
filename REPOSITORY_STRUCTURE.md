@@ -8,7 +8,7 @@ PHOTO, DOCUMENTS, AUDIO и VIDEO — это не четыре независим
 
 ## Источник исходного кода
 
-Ранее основной репозиторий назывался `goldlexx/goldlexx-tools`. После расширения платформы он переименован в [`goldlexx/goldlexx-tools`](https://github.com/goldlexx/goldlexx-tools). Старые GitHub URL перенаправляются на новое имя.
+Ранее основной репозиторий назывался `goldlexx/image-tools`. После расширения платформы он переименован в [`goldlexx/goldlexx-tools`](https://github.com/goldlexx/goldlexx-tools). Старые GitHub URL перенаправляются на новое имя.
 
 **Текущее имя: `goldlexx-tools`.**
 
@@ -68,9 +68,9 @@ Deployment workflow получает полный commit SHA исходного 
 
 Репозиторий уже переименован в `goldlexx-tools`. История Git, идентификатор репозитория и основная ветка `main` сохранены. Миграция не требует разделять код на четыре репозитория.
 
-Перед переименованием нужно обновить ссылки в README и workflow всех deployment-репозиториев, затем переименовать репозиторий в GitHub и проверить checkout, CI, сборку, публикацию PHOTO/DOCUMENTS/AUDIO и передачу статических ресурсов.
+После переименования обновлены ссылки в README и явные поля `repository:` в workflow репозиториев PHOTO, DOCUMENTS и AUDIO; также обновлена ссылка на исходный проект в `static-tools`. Имена npm-пакета и lock-файла приведены к `goldlexx-tools`. Осталось подтвердить прохождение CI и фактическую публикацию на доменах.
 
 
-GitHub перенаправляет старые URL репозитория и Git-операции на новое имя, но рекомендует обновить локальные remote. URL GitHub Pages для project sites — исключение. У Goldlexx Tools используется собственный домен `tools.goldlexx.ru`; после переименования нужно проверить Settings → Pages и production-публикацию. Отдельно обновляются явные ссылки `repository: goldlexx/goldlexx-tools` в workflow других репозиториев — на автоматический редирект в CI полагаться не следует.
+GitHub перенаправляет старые URL репозитория и Git-операции на новое имя, но локальные Git-клоны следует переключить на `https://github.com/goldlexx/goldlexx-tools.git`. URL GitHub Pages для project sites — исключение. У Goldlexx Tools используется собственный домен `tools.goldlexx.ru`; после переименования следует проверить Settings → Pages и production-публикацию. Явные ссылки `repository: goldlexx/goldlexx-tools` в deployment workflow уже обновлены — на автоматический redirect в CI полагаться не нужно.
 
 Официальная инструкция: [Renaming a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).

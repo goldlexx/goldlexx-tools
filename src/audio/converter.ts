@@ -35,7 +35,8 @@ function formatDuration(seconds:number) {
   const safe=Math.max(0,Math.floor(seconds));
   return Math.floor(safe/60)+':'+String(safe%60).padStart(2,'0');
 }
-function errorText(code:AudioErrorCode,t:typeof messages.ru) {
+type AudioMessages = { [K in keyof typeof messages.ru]: string };
+function errorText(code:AudioErrorCode,t:AudioMessages) {
   if(code==='input-invalid')return t.invalid;
   if(code==='codec-unavailable')return t.unsupported;
   if(code==='limits')return t.limits;

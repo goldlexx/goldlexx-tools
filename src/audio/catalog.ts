@@ -107,7 +107,7 @@ export function audioConverterContent(lang: Lang, base: string) {
 export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: 'convert') {
   const t=copy[lang];
   const title=missing?t.missing:tool==='convert'?t.convertTitle:t.title;
-  const head='<meta http-equiv="Content-Security-Policy" content="default-src \\'none\\'; script-src \\'self\\'; style-src \\'self\\' \\'unsafe-inline\\'; img-src \\'self\\' blob: data:; font-src \\'self\\'; connect-src \\'self\\'; media-src \\'self\\' blob:; worker-src \\'self\\'; child-src \\'self\\'; object-src \\'none\\'; base-uri \\'none\\'; form-action \\'none\\'">'+
+  const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' — AUDIO TOOLS</title>'+
     '<meta name="description" content="'+esc(t.description)+'">';
   const content = missing

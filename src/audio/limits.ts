@@ -27,6 +27,7 @@ export function checkBaselineWav(profile: Pick<AudioInputProfile,'durationSecond
   return bytes > (storage === 'opfs' ? audioLimits.opfsBytes : audioLimits.bufferBytes) ? 'limits' : null;
 }
 export function safeAudioBaseName(name: string): string {
-  const base = name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  const leaf = name.replace(/\\/g, '/').split('/').pop() ?? '';
+  const base = leaf.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^\.+/, '').replace(/^-+|-+$/g, '').slice(0, 60);
   return base || 'audio';
 }

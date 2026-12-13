@@ -37,7 +37,7 @@ export function mountSecurityWorkspace(root:HTMLElement,lang:Lang,operation:Secu
     return {...common,operation,options:{profile:(root.querySelector<HTMLInputElement>('input[name="doc-profile"]:checked')?.value??'structural') as typeof profiles[number]}};
   }
   function sync(){
-    input.disabled=busy;fields.disabled=busy;offline.disabled=busy;cancel.disabled=!busy;clear.disabled=busy||!file;sel('queue').hidden=!file;sel('settings').hidden=!file;
+    input.disabled=busy;fields.disabled=busy;offline.disabled=busy||!('serviceWorker' in navigator);cancel.disabled=!busy;clear.disabled=busy||!file;sel('queue').hidden=!file;sel('settings').hidden=!file;
     if(protect){sel('password-count').textContent=`${new TextEncoder().encode(pw().value).length}/127 ${t('байт UTF-8','UTF-8 bytes')}`;owner().readOnly=!custom().checked;sel('owner-custom').hidden=!custom().checked;sel<HTMLButtonElement>('owner-copy').disabled=!owner().value;sel<HTMLButtonElement>('owner-save').disabled=!owner().value;}
     if(target){try{const bytes=targetBytes(sel<HTMLInputElement>('target').value,sel<HTMLSelectElement>('unit').value);sel('target-exact').textContent=`${bytes.toLocaleString(lang)} ${t('байт','bytes')}`;}catch{sel('target-exact').textContent=documentErrors[lang]['invalid-target'];}}
     start.disabled=busy||!file;
@@ -82,7 +82,7 @@ export function mountSecurityWorkspace(root:HTMLElement,lang:Lang,operation:Secu
   },listen);
   cancel.addEventListener('click',()=>{current?.abort();dispatcher.cancel();},listen);
   clear.addEventListener('click',()=>{if(busy)return;version++;file=undefined;resetResults();resetSecrets();sel('files').textContent='';issue.textContent='';status.textContent='';input.focus();sync();},listen);
-  offline.addEventListener('click',async()=>{const c=begin();if(!c)return;const message=sel('offline-status');message.textContent='';const timer=setTimeout(()=>c.abort(),documentLimits.timeoutMs);try{await prepareDocumentOffline(false,c.signal,(done,total)=>update({stage:'engine',completed:done,total}));message.textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}catch(e){if(!disposed)message.textContent=documentErrors[lang][c.signal.aborted?'cancelled':documentError(e)];}finally{clearTimeout(timer);finish();}},listen);
+  offline.addEventListener('click',async()=>{const c=begin();if(!c)return;const message=sel('offline-status');message.textContent='';const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),documentLimits.timeoutMs);try{await prepareDocumentOffline(false,c.signal,(done,total)=>update({stage:'engine',completed:done,total}));message.textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}catch(e){if(!disposed)message.textContent=documentErrors[lang][c.signal.aborted?(c.signal.reason instanceof DocumentError?c.signal.reason.code:'cancelled'):documentError(e)];}finally{clearTimeout(timer);finish();}},listen);
   const dispose=()=>{if(disposed)return;disposed=true;version++;current?.abort();lifetime.abort();dispatcher.dispose();artifacts.dispose();resetSecrets();file=undefined;value=undefined;root.replaceChildren();};
   addEventListener('pagehide',dispose,{once:true});addEventListener('pageshow',e=>{if(e.persisted&&disposed)location.reload();});sync();return {add,isBusy:()=>busy,dispose};
 }

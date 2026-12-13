@@ -1,5 +1,5 @@
 import { DocumentError } from './contracts.ts';
-// Only approved release resources; no user-controlled URL or payload. Fetch sequentially.
+// Only approved release resources; no user-controlled URL or payload. Fetch with bounded concurrency.
 export async function prepareDocumentOffline(rotate:boolean,signal:AbortSignal,onProgress:(done:number,total:number)=>void, qpdf=true) {
   if(!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) throw new DocumentError('engine-unavailable');
   const base=import.meta.env.BASE_URL;
@@ -11,10 +11,38 @@ export async function prepareDocumentOffline(rotate:boolean,signal:AbortSignal,o
   if(!Array.isArray(files)||files.some(f=>typeof f!=='string'||! /^(engine|pdfjs)\/[a-zA-Z0-9._/-]+$/.test(f)||f.includes('..')))throw new DocumentError('engine-unavailable');
   const targets=(files as string[]).filter(f=>qpdf&&f.startsWith('engine/')&&!f.startsWith('engine/notices/')||rotate&&f.startsWith('pdfjs/'));
   if((qpdf&&(!targets.includes('engine/qpdf.wasm')||!targets.includes('engine/qpdf.mjs')))||(rotate&&!targets.includes('pdfjs/build/pdf.worker.mjs')))throw new DocumentError('engine-unavailable');
-  for(let i=0;i<targets.length;i++){
-    signal.throwIfAborted();const path=base+'pdf-engines/'+targets[i];const res=await fetch(path,{signal});if(!res.ok||res.redirected)throw new DocumentError('engine-unavailable');
-    // Consume no more than one asset at a time. SW caches the verified allowlisted response.
-    void res.body?.cancel().catch(()=>undefined);onProgress(i+1,targets.length);
+  signal.throwIfAborted();
+  const batch=new AbortController();
+  const onAbort=()=>batch.abort(signal.reason);
+  signal.addEventListener('abort',onAbort,{once:true});
+  let next=0, completed=0;
+  const concurrency=Math.min(6, targets.length);
+  const worker=async()=>{
+    while(!batch.signal.aborted){
+      const index=next++;
+      if(index>=targets.length)return;
+      const path=base+'pdf-engines/'+targets[index];
+      let res:Response;
+      try{
+        res=await fetch(path,{signal:batch.signal});
+      }catch(error){
+        if(!batch.signal.aborted)batch.abort(error);
+        throw error;
+      }
+      if(!res.ok||res.redirected){
+        const err=new DocumentError('engine-unavailable');
+        batch.abort(err);
+        throw err;
+      }
+      void res.body?.cancel().catch(()=>undefined);
+      onProgress(++completed,targets.length);
+    }
+  };
+  try{
+    await Promise.all(Array.from({length:concurrency},worker));
+  }finally{
+    signal.removeEventListener('abort',onAbort);
+    signal.throwIfAborted();
   }
   // Check only the pack selected by the controlling release.
   const keys=await (await caches.open(cacheName)).keys();

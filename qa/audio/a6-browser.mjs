@@ -53,6 +53,9 @@ try{
     await page.keyboard.press('Escape');
     assert.equal(await menu.getAttribute('aria-expanded'),'false','Escape should close mobile menu');
     if(route==='/'){
+      assert.equal(await page.locator('.audio-home__trust').count(),0,'redundant trust strip removed');
+      assert.equal(await page.locator('.audio-preview-note').count(),0,'redundant intro note removed');
+      assert.equal(await page.locator('.audio-active-card').count(),5,'five active tools remain');
       await page.locator('#audio-search').fill('скорость');
       assert.equal(await page.locator('.audio-active-card:visible').count(),1,'catalog search should isolate speed tool');
       assert.match(await page.locator('.audio-active-card:visible').getAttribute('href'),/speed/);
@@ -62,6 +65,9 @@ try{
       assert.equal(await page.locator('.audio-active-card:visible').count(),5,'reset should restore all active tools');
     }
     if(route==='/speed/'){
+      assert.equal(await page.locator('.subbar').count(),1,'audio workspace uses shared heading');
+      assert.equal(await page.locator('.audio-breadcrumb').count(),0,'legacy breadcrumb removed');
+      assert.equal(await page.locator('.privacy-bar').count(),1,'shared privacy bar retained');
       await page.locator('#tool-search-toggle').click();
       await page.locator('#global-tool-search').fill('скорость');
       const result=page.locator('.search-result[data-tool-kind="audio"]');

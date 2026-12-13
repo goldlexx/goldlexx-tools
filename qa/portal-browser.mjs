@@ -4,6 +4,15 @@ export const waitForPortalWorker = page => page.waitForFunction(() => Boolean(na
 
 export async function verifyPortalInteraction(page) {
   await page.locator('#portal-title').waitFor();
+  assert.equal(await page.locator('.portal-directions .direction-card').count(),4);
+  assert.equal(await page.locator('.portal-directions .direction-card--planned').count(),1);
+  assert.equal(await page.locator('.portal-directions a.direction-card--planned').count(),0);
+  const viewport=page.viewportSize();
+  const columns=()=>page.locator('.portal-directions').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(await columns(),1,'mobile direction grid');
+  await page.setViewportSize({width:1440,height:900});
+  assert.equal(await columns(),2,'desktop direction grid');
+  await page.setViewportSize(viewport);
   await page.locator('#portal-tool-search').fill('HEIC');
   await page.locator('#portal-search-results a[href*="heic-to-jpg"]').first().waitFor();
   const theme = await page.locator('html').getAttribute('data-theme');

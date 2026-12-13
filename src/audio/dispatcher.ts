@@ -1,0 +1,102 @@
+import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult, AudioWorkerRequest, AudioWorkerResponse } from './contracts.ts';
+
+export class AudioError extends Error {
+  constructor(readonly code: AudioErrorCode) { super(code); }
+}
+type WorkerFactory = () => Worker;
+const TEMP_DIRECTORY = 'goldlexx-audio-temp';
+async function readAndRemoveOpfsFile(key: string): Promise<File> {
+  const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
+  const root = await storage.getDirectory();
+  const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
+  try {
+    const handle = await directory.getFileHandle(key);
+    return await handle.getFile();
+  } finally { await directory.removeEntry(key).catch(() => {}); }
+}
+export class AudioDispatcher {
+  private stopActive: (() => void) | undefined;
+  private disposed = false;
+  constructor(private readonly createWorker: WorkerFactory = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })) {}
+  get busy() { return Boolean(this.stopActive); }
+  probe(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioInputProfile> {
+    return this.request({ type: 'probe', jobId: crypto.randomUUID(), file }, signal, onProgress);
+  }
+  convertToWav(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
+    return this.request({ type: 'convert-wav', jobId: crypto.randomUUID(), file }, signal, onProgress);
+  }
+  private request<T extends AudioInputProfile | AudioResult>(
+    request: Exclude<AudioWorkerRequest,{type:'cancel'}>,
+    signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void,
+  ): Promise<T> {
+    if (this.disposed || signal?.aborted) return Promise.reject(new AudioError('cancelled'));
+    if (this.stopActive) return Promise.reject(new AudioError('worker-error'));
+    return new Promise<T>((resolve, reject) => {
+      let worker: Worker;
+      try { worker = this.createWorker(); }
+      catch { reject(new AudioError('worker-error')); return; }
+      let settled = false;
+      let cancelTimer: ReturnType<typeof setTimeout> | undefined;
+      const finish = (error?: AudioError, result?: T) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        if (cancelTimer) clearTimeout(cancelTimer);
+        signal?.removeEventListener('abort', cancel);
+        worker.onmessage = null; worker.onerror = null; worker.onmessageerror = null;
+        worker.terminate();
+        this.stopActive = undefined;
+        if (error) reject(error); else resolve(result!);
+      };
+      const cancel = () => {
+        if (settled) return;
+        try { worker.postMessage({ type: 'cancel', jobId: request.jobId } satisfies AudioWorkerRequest); } catch {}
+        cancelTimer = setTimeout(() => finish(new AudioError('cancelled')), 1800);
+      };
+      const timeout = setTimeout(() => finish(new AudioError('timeout')), 180_000);
+      this.stopActive = cancel;
+      signal?.addEventListener('abort', cancel, { once: true });
+      worker.onmessage = async ({ data }: MessageEvent<AudioWorkerResponse>) => {
+        if (settled || !data || data.jobId !== request.jobId) return;
+        if (data.type === 'progress') {
+          const p = data.progress;
+          if (!p || !Number.isFinite(p.processedFrames) || p.processedFrames < 0 ||
+            (p.totalFrames !== undefined && (!Number.isFinite(p.totalFrames) || p.totalFrames <= 0 || p.processedFrames > p.totalFrames * 1.02))) {
+            finish(new AudioError('worker-error')); return;
+          }
+          try { onProgress?.(p); } catch { cancel(); }
+          return;
+        }
+        if (data.type === 'failed') { finish(new AudioError(data.code)); return; }
+        if (data.type === 'probe-complete') {
+          if (!data.profile || !data.canConvertToWav || !Number.isFinite(data.profile.durationSeconds) ||
+            !Number.isFinite(data.profile.sampleRate) || !Number.isFinite(data.profile.channels)) {
+            finish(new AudioError('worker-error')); return;
+          }
+          finish(undefined, data.profile as T); return;
+        }
+        if (data.type === 'complete') {
+          try {
+            const blob = data.output.kind === 'blob' ? data.output.blob : await readAndRemoveOpfsFile(data.output.key);
+            if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== 'audio/wav' ||
+              !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {
+              finish(new AudioError('worker-error')); return;
+            }
+            finish(undefined, {
+              blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,
+              sampleRate: data.sampleRate, channels: data.channels,
+              storage: data.output.kind === 'opfs' ? 'opfs' : 'buffer',
+            } as T);
+          } catch { finish(new AudioError('quota')); }
+        }
+      };
+      worker.onerror = event => { event.preventDefault(); finish(new AudioError('worker-error')); };
+      worker.onmessageerror = () => finish(new AudioError('worker-error'));
+      if (signal?.aborted) { cancel(); return; }
+      try { worker.postMessage(request); }
+      catch { finish(new AudioError('worker-error')); }
+    });
+  }
+  cancel() { this.stopActive?.(); }
+  dispose() { this.disposed = true; this.cancel(); }
+}

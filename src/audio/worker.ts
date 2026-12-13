@@ -1,0 +1,53 @@
+import { AudioEngineError, convertToWav, probeAudio } from './engine.ts';
+import type { AudioErrorCode, AudioWorkerRequest, AudioWorkerResponse } from './contracts.ts';
+
+type WorkerScope = {
+  addEventListener(type: 'message', listener: (event: MessageEvent<AudioWorkerRequest>) => void): void;
+  postMessage(message: AudioWorkerResponse): void;
+};
+const workerScope = self as unknown as WorkerScope;
+let activeJobId: string | undefined;
+let controller: AbortController | undefined;
+function errorCode(error: unknown, signal: AbortSignal): AudioErrorCode {
+  if (signal.aborted) return 'cancelled';
+  if (error instanceof AudioEngineError) return error.code;
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  if (message.includes('quota')) return 'quota';
+  if (message.includes('limit')) return 'limits';
+  return 'processing';
+}
+workerScope.addEventListener('message', event => {
+  const request = event.data;
+  if (request.type === 'cancel') {
+    if (request.jobId === activeJobId) controller?.abort();
+    return;
+  }
+  if (activeJobId) return;
+  activeJobId = request.jobId;
+  controller = new AbortController();
+  const signal = controller.signal;
+  const emit = (message: AudioWorkerResponse) => workerScope.postMessage(message);
+  const progress = (value: Parameters<typeof emit>[0] extends never ? never : import('./contracts.ts').AudioProgress) => {
+    emit({ type: 'progress', jobId: request.jobId, progress: value });
+  };
+  void (async () => {
+    try {
+      if (request.type === 'probe') {
+        const profile = await probeAudio(request.file, signal, progress);
+        if (!signal.aborted) emit({ type: 'probe-complete', jobId: request.jobId, profile, canConvertToWav: true });
+      } else {
+        const result = await convertToWav(request.file, request.jobId, signal, progress);
+        if (!signal.aborted) emit({
+          type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: 'audio/wav',
+          bytes: result.bytes, durationSeconds: result.durationSeconds, sampleRate: result.sampleRate,
+          channels: result.channels, output: result.output,
+        });
+      }
+    } catch (error) {
+      emit({ type: 'failed', jobId: request.jobId, code: errorCode(error, signal) });
+    } finally {
+      activeJobId = undefined;
+      controller = undefined;
+    }
+  })();
+});

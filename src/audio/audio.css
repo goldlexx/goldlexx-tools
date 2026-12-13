@@ -108,6 +108,9 @@
 .audio-speed-estimate strong { color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 
 /* A6 — shared AUDIO visual system, aligned with the GOLDLEXX design tokens. */
+.audio-home .audio-grid .tool-card.compact-tile { background: var(--bg-surface); color: var(--ink-primary); }
+.audio-home .audio-grid .tool-card.compact-tile .compact-tile__title { color: var(--ink-primary); }
+.audio-home .audio-grid .tool-card.compact-tile .audio-tool-card__footer small { color: var(--ink-secondary); }
 .audio-home { gap: 16px; }
 .audio-home__trust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .audio-home__trust-item { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; color: var(--ink-secondary); font-size: .8rem; font-weight: 700; }

@@ -77,7 +77,8 @@ export class AudioDispatcher {
         }
         if (data.type === 'complete') {
           try {
-            const blob = data.output.kind === 'blob' ? data.output.blob : await readAndRemoveOpfsFile(data.output.key);
+            const rawBlob = data.output.kind === 'blob' ? data.output.blob : await readAndRemoveOpfsFile(data.output.key);
+            const blob = rawBlob.type === 'audio/wav' ? rawBlob : rawBlob.slice(0,rawBlob.size,'audio/wav');
             if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== 'audio/wav' ||
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {
               finish(new AudioError('worker-error')); return;

@@ -37,6 +37,13 @@ try{
   assert.equal(await page.locator('.audio-home__trust').count(),0,'redundant trust strip must be removed');
   assert.equal(await page.locator('.audio-preview-note').count(),0,'redundant intro note must be removed');
   assert.equal(await page.locator('.audio-active-card').count(),5,'five active audio tools');
+  assert.equal(await page.locator('#audio-search, .audio-home .directory-toolbar .cmd-search').count(),0,'AUDIO catalog must match PHOTO and DOCUMENTS without an extra inline search field');
+  await page.locator('#audio-categories [data-cat="edit"]').click();
+  assert.equal(await page.locator('.audio-active-card:visible').count(),4,'edit category shows four active tools');
+  await page.locator('#audio-categories [data-cat="format"]').click();
+  assert.equal(await page.locator('.audio-active-card:visible').count(),1,'format category shows one active tool');
+  await page.locator('#audio-categories [data-cat="all"]').click();
+  assert.equal(await page.locator('.audio-active-card:visible').count(),5,'all category restores all active tools');
 
   await page.waitForFunction(()=>Boolean(navigator.serviceWorker?.controller),null,{timeout:15000});
   await page.evaluate(()=>navigator.serviceWorker.ready);

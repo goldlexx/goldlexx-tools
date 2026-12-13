@@ -1,30 +1,151 @@
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises';
-import { base, includeAudio, outDir } from './base.mjs';
+import { base, includeAudio, outDir, siteOrigin } from './base.mjs';
 import { renderAudioHtml } from '../src/audio/catalog.ts';
+
 if (!includeAudio) throw new Error('Audio static build must run in audio mode');
 const dist = new URL('../'+outDir+'/',import.meta.url);
 const template=await readFile(new URL('audio.html',dist),'utf8');
+const production=process.env.AUDIO_PRODUCTION==='true';
+const routes=['','convert/','trim/','merge/','volume/','speed/'];
+const sitemapEntries=[];
 for(const lang of ['ru','en']){
-  const dir=lang==='en'?'en/':'';
-  await mkdir(new URL(dir,dist),{recursive:true});
-  await writeFile(new URL(dir+'index.html',dist),renderAudioHtml(template,lang,base));
-  for (const [slug,tool] of [['convert','convert'],['trim','trim'],['merge','merge'],['volume','volume'],['speed','speed']]) {
-    const toolDir=dir+slug+'/';
-    await mkdir(new URL(toolDir,dist),{recursive:true});
-    await writeFile(new URL(toolDir+'index.html',dist),renderAudioHtml(template,lang,base,false,tool));
+  const prefix=lang==='en'?'en/':'';
+  for(const route of routes){
+    const rel=prefix+route;
+    await mkdir(new URL(rel||'./',dist),{recursive:true});
+    const tool=route?route.slice(0,-1):undefined;
+    await writeFile(new URL(rel+'index.html',dist),renderAudioHtml(template,lang,base,false,tool,production,siteOrigin));
+    sitemapEntries.push({path:base.slice(0,-1)+'/'+rel});
   }
 }
-await writeFile(new URL('404.html',dist),renderAudioHtml(template,'ru',base,true));
-// Internal preview: noindex, no analytics, and no production offline manifest yet.
-await writeFile(new URL('robots.txt',dist),'User-agent: *\nDisallow: /\n');
+await writeFile(new URL('404.html',dist),renderAudioHtml(template,'ru',base,true,undefined,false,siteOrigin));
+
+const robots=production
+  ? 'User-agent: *\nAllow: /\n\nSitemap: '+siteOrigin+base+'sitemap.xml\n'
+  : 'User-agent: *\nDisallow: /\n';
+await writeFile(new URL('robots.txt',dist),robots);
+
+if(production){
+  const entries=sitemapEntries.map(({path})=>{
+    const route=path.startsWith('/en/')?path.slice(4):path.slice(1);
+    const ruPath=base.slice(0,-1)+'/'+route;
+    const enPath=base.slice(0,-1)+'/en/'+route;
+    const loc=siteOrigin+path;
+    return '  <url>\n'+
+      '    <loc>'+loc+'</loc>\n'+
+      '    <priority>'+(path==='/'||path==='/en/'?'1.0':'0.8')+'</priority>\n'+
+      '    <xhtml:link rel="alternate" hreflang="ru" href="'+siteOrigin+ruPath+'"/>\n'+
+      '    <xhtml:link rel="alternate" hreflang="en" href="'+siteOrigin+enPath+'"/>\n'+
+      '    <xhtml:link rel="alternate" hreflang="x-default" href="'+siteOrigin+ruPath+'"/>\n'+
+      '  </url>';
+  }).join('\n');
+  await writeFile(new URL('sitemap.xml',dist),
+    '<?xml version="1.0" encoding="UTF-8"?>\n'+
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'+
+    entries+'\n</urlset>\n');
+}else{
+  await rm(new URL('sitemap.xml',dist),{force:true});
+}
+
 for(const name of await readdir(dist)){
-  if(/^og-.*\.png$/.test(name)||['audio.html','pdf-engines','sitemap.xml','sw.js','.vite'].includes(name)){
+  if(/^og-.*\.png$/.test(name)||['audio.html','pdf-engines','.vite'].includes(name)){
     await rm(new URL(name,dist),{recursive:true,force:true});
   }
 }
 const fontLicense=await readFile(new URL('fonts/manrope-LICENSE.txt',dist),'utf8');
 await writeFile(new URL('THIRD-PARTY-NOTICES.txt',dist),
-  'AUDIO TOOLS — internal preview\n'+
+  'GOLDLEXX AUDIO TOOLS\n'+
   'Mediabunny 1.66.7 — MPL-2.0. Source: https://github.com/Vanilagy/mediabunny/tree/v1.66.7\n'+
-  'No optional FLAC or MP3 encoder extensions are distributed by this preview.\n\n'+
+  'No optional FLAC or MP3 encoder extensions are distributed.\n\n'+
   'Manrope font license\n'+fontLicense);
+
+async function walk(dir){
+  const found=[];
+  for(const entry of await readdir(new URL(dir,dist),{withFileTypes:true})){
+    if(entry.isDirectory())found.push(...await walk(dir+entry.name+'/'));
+    else if(/\.(?:js|css|wasm|woff2|svg|png)$/.test(entry.name)&&!entry.name.endsWith('.map'))found.push(base+dir+entry.name);
+  }
+  return found;
+}
+const pagePaths=sitemapEntries.map(item=>item.path);
+const staticPaths=[
+  ...pagePaths,
+  base+'favicon.svg',
+  base+'THIRD-PARTY-NOTICES.txt',
+  ...(production?[base+'robots.txt',base+'sitemap.xml']:[]),
+  ...await walk('assets/'),
+  ...await walk('fonts/'),
+];
+const paths=[...new Set(staticPaths)].sort();
+const hashes={};
+const releaseHash=createHash('sha256');
+for(const path of paths){
+  const file=path.replace(/^\//,'');
+  const digest=createHash('sha256').update(await readFile(new URL(file,dist))).digest('hex');
+  hashes[path]=digest;
+  releaseHash.update(path).update(digest);
+}
+const version=releaseHash.digest('hex').slice(0,20);
+const serviceWorker=[
+  "const CACHE_NAME='goldlexx-audio-"+version+"';",
+  "const CACHE_PREFIX='goldlexx-audio-';",
+  "const PRECACHE=new Set("+JSON.stringify(paths)+");",
+  "const ASSET_HASHES="+JSON.stringify(hashes)+";",
+  "async function digest(response){",
+  "  const bytes=await response.arrayBuffer();",
+  "  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));",
+  "  return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('');",
+  "}",
+  "self.addEventListener('install',event=>{",
+  "  event.waitUntil((async()=>{",
+  "    const cache=await caches.open(CACHE_NAME);",
+  "    try{",
+  "      const items=[...PRECACHE];",
+  "      for(let i=0;i<items.length;i+=6){",
+  "        const batch=items.slice(i,i+6);",
+  "        const responses=await Promise.all(batch.map(async path=>{",
+  "          const response=await fetch(new Request(path,{cache:'reload'}));",
+  "          if(!response.ok||response.type==='opaque')throw new Error('Could not cache '+path);",
+  "          const actual=await digest(response.clone());",
+  "          if(actual!==ASSET_HASHES[path])throw new Error('Release integrity check failed: '+path);",
+  "          return [path,response];",
+  "        }));",
+  "        for(const [path,response] of responses)await cache.put(path,response);",
+  "      }",
+  "      await self.skipWaiting();",
+  "    }catch(error){",
+  "      await caches.delete(CACHE_NAME);",
+  "      throw error;",
+  "    }",
+  "  })());",
+  "});",
+  "self.addEventListener('activate',event=>{",
+  "  event.waitUntil((async()=>{",
+  "    const names=await caches.keys();",
+  "    await Promise.all(names.filter(name=>name.startsWith(CACHE_PREFIX)&&name!==CACHE_NAME).map(name=>caches.delete(name)));",
+  "    await self.clients.claim();",
+  "  })());",
+  "});",
+  "self.addEventListener('fetch',event=>{",
+  "  const request=event.request;",
+  "  if(request.method!=='GET')return;",
+  "  const url=new URL(request.url);",
+  "  if(url.origin!==self.location.origin||url.search)return;",
+  "  let path=url.pathname;",
+  "  if(request.mode==='navigate'&&!PRECACHE.has(path)&&PRECACHE.has(path+'/'))path+='/';",
+  "  if(!PRECACHE.has(path))return;",
+  "  event.respondWith((async()=>{",
+  "    const cache=await caches.open(CACHE_NAME);",
+  "    const cached=await cache.match(path);",
+  "    if(cached)return cached;",
+  "    try{",
+  "      const response=await fetch(request);",
+  "      if(response.ok)return response;",
+  "    }catch{}",
+  "    return Response.error();",
+  "  })());",
+  "});",
+].join('\n')+'\n';
+await writeFile(new URL('sw.js',dist),serviceWorker);
+console.log('AUDIO static release built:',production?'production':'noindex preview','—',paths.length,'offline resources');

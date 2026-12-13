@@ -232,12 +232,62 @@ export function audioSpeedContent(lang: Lang, base: string) {
     '<button type="button" class="btn btn--primary" id="audio-speed-download">'+esc(t.download)+'</button></section>'
     );
 }
-export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: AudioRoute) {
+export function renderAudioHtml(
+  template: string, lang: Lang, base: string, missing=false, tool?: AudioRoute,
+  production=false, siteOrigin?: string,
+) {
   const t=copy[lang];
   const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='trim'?t.trimTitle:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
+  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='trim'?t.trimDescription:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
+  if(production&&!siteOrigin)throw new Error('Production AUDIO pages require SITE_ORIGIN');
+  const root=siteOrigin?.replace(/\/$/,'')??'';
+  const route=(lang==='en'?'/en/':'/')+(tool?tool+'/':'');
+  const canonical=root+base.slice(0,-1)+route;
+  const robots=production&&!missing?'index,follow':'noindex,nofollow';
+  const schema=production&&!missing?[
+    {
+      '@context':'https://schema.org',
+      '@type':'WebApplication',
+      name:(tool?title:'GOLDLEXX AUDIO TOOLS')+' — GOLDLEXX',
+      url:canonical,
+      inLanguage:lang,
+      applicationCategory:'MultimediaApplication',
+      operatingSystem:'Any',
+      isAccessibleForFree:true,
+      offers:{'@type':'Offer',price:'0'},
+      description,
+    },
+    ...(tool?[{
+      '@context':'https://schema.org',
+      '@type':'BreadcrumbList',
+      itemListElement:[
+        {'@type':'ListItem',position:1,name:lang==='en'?'Audio tools':'Аудиоинструменты',item:root+base.slice(0,-1)+(lang==='en'?'/en/':'/')},
+        {'@type':'ListItem',position:2,name:title,item:canonical},
+      ],
+    }]:[{
+      '@context':'https://schema.org',
+      '@type':'WebSite',
+      name:'GOLDLEXX AUDIO TOOLS',
+      url:canonical,
+      inLanguage:lang,
+    }]),
+  ]:[];
   const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
-    '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' — AUDIO TOOLS</title>'+
-    '<meta name="description" content="'+esc(t.description)+'">';
+    '<meta name="referrer" content="no-referrer"><meta name="robots" content="'+robots+'"><title>'+esc(title)+' — GOLDLEXX AUDIO</title>'+
+    '<meta name="description" content="'+esc(description)+'">'+
+    (production&&!missing?
+      '<link rel="canonical" href="'+esc(canonical)+'">'+
+      '<link rel="alternate" hreflang="ru" href="'+esc(root+base.slice(0,-1)+'/'+(tool?tool+'/':''))+'">'+
+      '<link rel="alternate" hreflang="en" href="'+esc(root+base.slice(0,-1)+'/en/'+(tool?tool+'/':''))+'">'+
+      '<link rel="alternate" hreflang="x-default" href="'+esc(root+base.slice(0,-1)+'/'+(tool?tool+'/':''))+'">'+
+      '<meta property="og:type" content="website"><meta property="og:site_name" content="GOLDLEXX AUDIO TOOLS">'+
+      '<meta property="og:locale" content="'+(lang==='ru'?'ru_RU':'en_US')+'">'+
+      '<meta property="og:title" content="'+esc(title)+' — GOLDLEXX AUDIO">'+
+      '<meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+
+      '<meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(title)+' — GOLDLEXX AUDIO">'+
+      '<meta name="twitter:description" content="'+esc(description)+'">'+
+      '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>'
+      :'');
   const content = missing
     ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
     : tool==='convert' ? audioConverterContent(lang,base) : tool==='trim' ? audioTrimmerContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : audioCatalogContent(lang,base);

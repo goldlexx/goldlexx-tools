@@ -11,7 +11,7 @@ export const directions = [
 
 export type Direction = typeof directions[number]['id'];
 export const catalogDirections = directions.filter(d => d.id === 'images' || d.id === 'documents');
-export const buildDirections = { portal: 'portal', photo: 'images', documents: 'documents' } as const;
+export const buildDirections = { portal: 'portal', photo: 'images', documents: 'documents', audio: 'audio' } as const;
 type BuildName = keyof typeof buildDirections;
 type BuiltDirection = typeof buildDirections[BuildName];
 
@@ -36,7 +36,7 @@ const readyDirections = (readyBuilds ?? '').split(',').map(build => directionFor
 export function directionPath(direction: BuiltDirection, lang: Lang) {
   const prefix = lang === 'en' ? '/en/' : '/';
   if (direction === 'portal' || direction === currentDirection) return prefix;
-  return direction === 'documents' ? documentsPath(lang) : prefix + 'photo/';
+  return direction === 'documents' ? documentsPath(lang) : direction === 'audio' ? prefix + 'audio/' : prefix + 'photo/';
 }
 
 export function directionHomeHref(direction: BuiltDirection, base: string, lang: Lang) {

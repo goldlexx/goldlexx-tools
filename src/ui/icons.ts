@@ -1,4 +1,9 @@
 const paths: Record<string, string> = {
+  'audio-wave': '<path d="M3 12h2m2-5v10m4-14v18m4-14v10m4-7v4h2"/>',
+  'audio-trim': '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4M14 12l6 0"/>',
+  'audio-merge': '<path d="M3 5h4l5 7m-9 7h4l5-7h9m-4-4 4 4-4 4"/>',
+  'audio-volume': '<path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+  'audio-speed': '<path d="M4 17a9 9 0 1 1 16 0M12 13l5-5M8 19h8"/><circle cx="12" cy="13" r="1.5"/>',
   'pdf-number': '<path d="M4 3h9l4 4v3M4 3v18h6m3-18v4h4m-4 8h8m-9 4h8m-4-6-2 8m5-8-2 8"/>',
   'pdf-signature': '<path d="m5 16 2-5L16 2l4 4-9 9-6 1zm8-11 4 4M3 21h18m-8-4 2 1 3-2 2 1"/>',
   'pdf-watermark': '<path d="M5 3h9l5 5v13H5zM14 3v5h5m-7 2c2 2.5 3 3.8 3 5a3 3 0 0 1-6 0c0-1.2 1-2.5 3-5z"/>',

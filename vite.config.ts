@@ -2,9 +2,10 @@ import { renderPortal } from './src/portal-content.ts';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
-import { base, includeDocuments, includePhotos, includePortal, outDir, direction, readyDirections, siteOrigin } from './scripts/base.mjs';
+import { base, includeDocuments, includePhotos, includePortal, includeAudio, outDir, direction, readyDirections, siteOrigin } from './scripts/base.mjs';
 import { activeDocumentTools, documentToolPath, isActiveDocumentId } from './src/documents/registry.ts';
 import { renderDocumentHtml } from './src/documents/catalog.ts';
+import { renderAudioHtml } from './src/audio/catalog.ts';
 import { directionPath } from './src/directions.ts';
 
 export default defineConfig({
@@ -18,6 +19,7 @@ export default defineConfig({
     ...(includePortal ? { portal: resolve(import.meta.dirname, 'portal.html') } : {}),
     ...(includePhotos ? { index: resolve(import.meta.dirname, 'index.html') } : {}),
     ...(includeDocuments ? { documents: resolve(import.meta.dirname, 'documents.html') } : {}),
+    ...(includeAudio ? { audio: resolve(import.meta.dirname, 'audio.html') } : {}),
   } } },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['@jsquash/avif'] },
@@ -35,6 +37,14 @@ export default defineConfig({
             const html=renderPortal(template,lang,base,'http://'+(req.headers.host??'localhost'));
             res.setHeader('Content-Type','text/html; charset=utf-8');
             res.end(await server.transformIndexHtml(path,html));
+          } catch(error) { next(error); }
+          return;
+        }
+        if(includeAudio && (path===base || path===base+'en/')) {
+          try {
+            const template=await readFile(resolve(import.meta.dirname,'audio.html'),'utf8');
+            res.setHeader('Content-Type','text/html; charset=utf-8');
+            res.end(await server.transformIndexHtml(path,renderAudioHtml(template,lang,base)));
           } catch(error) { next(error); }
           return;
         }

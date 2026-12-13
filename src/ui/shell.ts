@@ -4,15 +4,18 @@ import { icon } from './icons.ts';
 import { escapeCatalogText as esc } from './catalog-components.ts';
 import type { ToolId } from '../tools.ts';
 import { applyThemePreference } from './theme.ts';
-import { catalogDirections, directionHomeHref, directionPath } from '../directions.ts';
+import { catalogDirections, directions, directionHomeHref, directionPath } from '../directions.ts';
 
-export type Direction = 'portal' | 'images' | 'documents';
+export type Direction = 'portal' | 'images' | 'documents' | 'audio';
+const navigationDirections = (direction: Direction) => direction === 'audio'
+  ? [...catalogDirections, ...directions.filter(d => d.id === 'audio')]
+  : catalogDirections;
 const navAttr = (nav?:string) => nav ? ' data-nav="'+esc(nav)+'"' : '';
 const current = (active:boolean) => active ? ' aria-current="page"' : '';
 const homeHref=(direction:Direction,lang:Lang,base:string)=>directionHomeHref(direction,base,lang);
 const activeDirection=(dir:Direction,tool?:string)=>tool==='photo-to-pdf'?'documents':dir;
 function localized(dir:Direction,lang:Lang,base:string,tool?:string){
-  const path = !tool ? directionPath(dir,lang)
+  const path = !tool || dir === 'audio' ? directionPath(dir,lang)
     : dir==='documents' ? documentToolPath(tool as ActiveDocumentId,lang) : localizedToolPath(tool as ToolId,lang);
   return base.slice(0,-1)+path;
 }
@@ -21,7 +24,7 @@ const langSwitch=(lang:Lang,base:string,dir:Direction,tool?:string,mobile=false)
 const themeButton=(lang:Lang,compact=false)=>'<button type="button" class="icon-btn'+(compact?' mobile-theme':' desktop-theme')+'" '+(compact?'data-mobile-theme':'id="theme-toggle"')+' aria-label="'+esc(getLocale(lang).themeToDark)+'" title="'+esc(getLocale(lang).themeTitle)+'">'+(compact?icon('moon'):'<span id="theme-icon">'+icon('moon')+'</span>')+'</button>';
 export function renderHeader(lang:Lang,base:string,dir:Direction,tool?:string) {
   const t=getLocale(lang),active=activeDirection(dir,tool);
-  const links=(mobile:boolean)=>catalogDirections.map(d=>'<a class="'+(mobile?'mobile-nav-item':'qnav-btn')+'" id="'+(mobile?'mobile-section-':'section-')+d.id+'" href="'+esc(homeHref(d.id,lang,base))+'"'+current(active===d.id)+'>'+d[lang]+'</a>').join('');
+  const links=(mobile:boolean)=>navigationDirections(dir).map(d=>'<a class="'+(mobile?'mobile-nav-item':'qnav-btn')+'" id="'+(mobile?'mobile-section-':'section-')+d.id+'" href="'+esc(homeHref(d.id,lang,base))+'"'+current(active===d.id)+'>'+d[lang]+'</a>').join('');
   return '<header class="site-header ecosystem-header"><div class="container site-header__inner"><a href="'+esc(homeHref('portal',lang,base))+'" class="brand" id="brand-link"><span class="brand__symbol">'+icon('layers',20)+'</span><span class="brand__name">GOLDLEXX TOOLS</span></a>'+
     '<nav class="quick-header-nav" id="quick-header-nav" aria-label="'+esc(t.navAria)+'">'+links(false)+'</nav><div class="header-right">'+
     '<button type="button" class="icon-btn" id="tool-search-toggle" aria-haspopup="dialog" aria-label="'+esc(t.searchLabel)+'" title="'+esc(t.searchLabel)+'">'+icon('search')+'</button>'+
@@ -36,7 +39,7 @@ export function syncHeaderLocale(lang:Lang,base:string,dir:Direction,tool?:strin
   attr('tool-search-toggle','aria-label',t.searchLabel);attr('tool-search-toggle','title',t.searchLabel);
   attr('quick-header-nav','aria-label',t.navAria);
   attr('mobile-menu-toggle','aria-label',t.menuLabel);
-  for(const d of catalogDirections)for(const prefix of ['section-','mobile-section-']){
+  for(const d of navigationDirections(dir))for(const prefix of ['section-','mobile-section-']){
     const node=document.getElementById(prefix+d.id)!;
     node.textContent=d[lang];node.setAttribute('href',homeHref(d.id,lang,base));
     if(active===d.id)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');
@@ -69,21 +72,21 @@ export function bindHeaderMenu(menu:HTMLButtonElement,drawer:HTMLElement) {
   matchMedia('(min-width: 768px)').addEventListener('change',e=>{if(e.matches)setHeaderMenu(menu,drawer,false);});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden){setHeaderMenu(menu,drawer,false);menu.focus();e.preventDefault();}});
 }
-export function renderFooter(lang:Lang,base:string,privateView:boolean) {
+export function renderFooter(lang:Lang,base:string,privateView:boolean,dir:Direction='portal') {
   const t=getLocale(lang),ru=lang==='ru',privacy=ru?'Конфиденциальность':'Privacy';
-  return '<footer class="site-footer" data-footer-lang="'+lang+'" data-footer-private="'+privateView+'"><div class="container site-footer__inner"><a class="footer-brand" href="'+esc(homeHref('portal',lang,base))+'">GOLDLEXX TOOLS</a><div class="site-footer__nav"><nav class="footer-directions" aria-label="'+(ru?'Направления':'Directions')+'">'+catalogDirections.map(d=>'<a class="footer-link" href="'+esc(homeHref(d.id,lang,base))+'">'+d[lang]+'</a>').join('')+'</nav>'+
+  return '<footer class="site-footer" data-footer-lang="'+lang+'" data-footer-private="'+privateView+'"><div class="container site-footer__inner"><a class="footer-brand" href="'+esc(homeHref('portal',lang,base))+'">GOLDLEXX TOOLS</a><div class="site-footer__nav"><nav class="footer-directions" aria-label="'+(ru?'Направления':'Directions')+'">'+navigationDirections(dir).map(d=>'<a class="footer-link" href="'+esc(homeHref(d.id,lang,base))+'">'+d[lang]+'</a>').join('')+'</nav>'+
     '<button type="button" class="footer-link" id="'+(privateView?'site-privacy-trigger':'privacy-settings-btn')+'">'+privacy+'</button>'+
     '<a class="footer-link" href="'+esc(base+'THIRD-PARTY-NOTICES.txt')+'" id="fnav-licenses" target="_blank" rel="noopener">'+(ru?'Лицензии':'Licenses')+'</a>'+
     '<a class="support-btn" id="support-link" href="'+esc(SUPPORT_DONATE_URL)+'" target="_blank" rel="noopener noreferrer">'+icon('heart')+'<span id="support-link-text">'+esc(t.footerSupport)+'</span></a></div></div></footer>';
 }
-export function bindPrivatePrivacy(lang:()=>Lang) {
+export function bindPrivatePrivacy(lang:()=>Lang,dir:Direction='documents') {
   document.addEventListener('click',event=>{
     if(!(event.target as Element).closest('#site-privacy-trigger'))return;
     const ru=lang()==='ru';
     const dialog=document.createElement('dialog');
     dialog.className='u-dialog';dialog.setAttribute('aria-labelledby','site-privacy-title');
     dialog.innerHTML='<h2 id="site-privacy-title">'+(ru?'Конфиденциальность':'Privacy')+'</h2><p>'+
-      (ru?'Файлы и пароли обрабатываются на вашем устройстве. Документные инструменты не используют аналитику. В фото она включается только с вашего согласия.':'Files and passwords stay on your device. Document tools do not use analytics. Photo tools only enable it with your consent.')+'</p><form method="dialog"><button class="btn btn--secondary">'+(ru?'Закрыть':'Close')+'</button></form>';
+      (dir==='audio' ? (ru?'Аудиофайлы обрабатываются на вашем устройстве. В аудио нет аналитики. Временные результаты могут храниться локально до их удаления.':'Audio files are processed on your device. Audio tools do not use analytics. Temporary outputs may be stored locally until removed.') : ru?'Файлы и пароли обрабатываются на вашем устройстве. Документные инструменты не используют аналитику. В фото она включается только с вашего согласия.':'Files and passwords stay on your device. Document tools do not use analytics. Photo tools only enable it with your consent.')+'</p><form method="dialog"><button class="btn btn--secondary">'+(ru?'Закрыть':'Close')+'</button></form>';
     document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
   });
 }

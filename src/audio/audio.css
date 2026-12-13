@@ -1,0 +1,15 @@
+.audio-home .audio-preview-note {
+  margin: 0 0 1rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  color: var(--accent);
+}
+.audio-home .audio-planned-card { cursor: default; }
+.audio-home .audio-planned-card:hover { transform: none; }
+.audio-home .audio-planned-card[hidden] { display: none; }
+.audio-home .audio-grid { margin-bottom: 1.25rem; }
+.audio-home .directory-toolbar .cmd-search { min-width: 0; }
+@media (max-width: 767px) {
+  .audio-home .directory-toolbar .cmd-search { width: 100%; }
+}

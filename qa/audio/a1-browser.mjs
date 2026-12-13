@@ -50,6 +50,8 @@ try{
   await page.locator('#audio-download').click();
   const download=await page.evaluate(() => window.__audioDownload);
   assert.equal(download.fileName,'a1-fixture.wav');
+  await page.locator('#audio-preview').evaluate(audio=>{audio.preload='metadata';audio.load();});
+  await page.waitForFunction(()=>document.querySelector('#audio-preview')?.readyState>=1,null,{timeout:15000});
   const previewInfo=await page.locator('#audio-preview').evaluate(audio=>({src:audio.currentSrc,duration:audio.duration,readyState:audio.readyState}));
   assert.equal(download.href,previewInfo.src,'download must use the generated result');
   assert.ok(previewInfo.src.startsWith('blob:'));

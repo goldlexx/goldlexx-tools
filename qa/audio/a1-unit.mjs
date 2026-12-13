@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB } from '../../src/audio/limits.ts';
-import { splitRanges } from '../../src/audio/splitter.ts';
+import { splitRanges } from '../../src/audio/split-ranges.ts';
 import { audioTools } from '../../src/audio/registry.ts';
 assert.equal(audioTools.length,7);
 assert.equal(new Set(audioTools.map(t=>t.id)).size,7);

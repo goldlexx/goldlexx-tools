@@ -72,7 +72,8 @@ try{
   }
   await page.goto(origin+'/',{waitUntil:'networkidle'});
   await page.setViewportSize({width:1280,height:900});
-  await page.addScriptTag({path:resolve('node_modules/axe-core/axe.min.js')});
+  await page.route('**/__test__/axe.min.js',route=>route.fulfill({path:resolve('node_modules/axe-core/axe.min.js'),contentType:'text/javascript'}));
+  await page.addScriptTag({url:origin+'/__test__/axe.min.js'});
   const axe=await page.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
   const serious=axe.violations.filter(item=>['critical','serious'].includes(item.impact));
   assert.deepEqual(serious.map(item=>({id:item.id,impact:item.impact,nodes:item.nodes.map(node=>node.target)})),[],'AUDIO home accessibility violations');

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile,readdir,access } from 'node:fs/promises';
+import { readFile,readdir,access,stat } from 'node:fs/promises';
 const dir=new URL('../../dist-audio/',import.meta.url);
 for(const [file,lang] of [['index.html','ru'],['en/index.html','en']]){
   const html=await readFile(new URL(file,dir),'utf8');

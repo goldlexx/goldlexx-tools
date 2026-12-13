@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { chromium } from 'playwright';
 
 function makeWav() {
@@ -53,13 +50,17 @@ try{
   assert.match(await page.locator('#audio-info-codec').textContent(),/pcm|wave/i);
   await page.locator('#audio-convert-run').click();
   await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
-  const destination=join(tmpdir(),'goldlexx-audio-a1-result.wav');
-  const [download]=await Promise.all([
-    page.waitForEvent('download'),
-    page.locator('#audio-download').click(),
-  ]);
-  await download.saveAs(destination);
-  const output=await readFile(destination);
+  await page.evaluate(() => {
+    window.__audioDownload = null;
+    HTMLAnchorElement.prototype.click = function() {
+      window.__audioDownload = { href: this.href, fileName: this.download };
+    };
+  });
+  await page.locator('#audio-download').click();
+  const download=await page.evaluate(() => window.__audioDownload);
+  assert.equal(download.fileName,'a1-fixture.wav');
+  const outputBytes=await page.evaluate(async url=>Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer())),download.href);
+  const output=Buffer.from(outputBytes);
   assert.equal(output.toString('ascii',0,4),'RIFF');
   assert.equal(output.toString('ascii',8,12),'WAVE');
   assert.equal(output.readUInt16LE(22),2);

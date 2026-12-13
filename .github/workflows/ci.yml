@@ -94,6 +94,7 @@ jobs:
       - name: Verify DOCUMENT TOOLS
         env:
           VITE_YM_ID: '99999999'
+          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
         run: |
           node qa/d6-shared-ui.mjs
           node qa/d2-browser.mjs

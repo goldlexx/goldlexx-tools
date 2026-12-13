@@ -6,12 +6,11 @@ export const directions = [
   {id:'images', ru:'Фото', en:'Images', host:'photo.goldlexx.ru', state:'available', palette:'blue'},
   {id:'documents', ru:'Документы', en:'Documents', host:'docs.goldlexx.ru', state:'available', palette:'violet'},
   {id:'video', ru:'Видео', en:'Video', host:'video.goldlexx.ru', state:'planned', palette:'orange'},
-  {id:'audio', ru:'Аудио', en:'Audio', host:'audio.goldlexx.ru', state:'planned', palette:'teal'},
+  {id:'audio', ru:'Аудио', en:'Audio', host:'audio.goldlexx.ru', state:'available', palette:'teal'},
 ] as const;
 
 export type Direction = typeof directions[number]['id'];
-export const catalogDirections = directions.filter(d => d.id === 'images' || d.id === 'documents');
-export const buildDirections = { portal: 'portal', photo: 'images', documents: 'documents' } as const;
+export const buildDirections = { portal: 'portal', photo: 'images', documents: 'documents', audio: 'audio' } as const;
 type BuildName = keyof typeof buildDirections;
 type BuiltDirection = typeof buildDirections[BuildName];
 
@@ -32,11 +31,15 @@ const readyBuilds = typeof __GOLDLEXX_READY_DIRECTIONS__ !== 'undefined' ? __GOL
   : typeof process !== 'undefined' ? process.env.IMAGE_TOOLS_READY_DIRECTIONS : undefined;
 const currentDirection = directionForBuild(siteBuild);
 const readyDirections = (readyBuilds ?? '').split(',').map(build => directionForBuild(build.trim()));
+export const catalogDirections = directions.filter(d =>
+  d.id === 'images' || d.id === 'documents' ||
+  (d.id === 'audio' && (currentDirection === 'audio' || readyDirections.includes('audio')))
+);
 
 export function directionPath(direction: BuiltDirection, lang: Lang) {
   const prefix = lang === 'en' ? '/en/' : '/';
   if (direction === 'portal' || direction === currentDirection) return prefix;
-  return direction === 'documents' ? documentsPath(lang) : prefix + 'photo/';
+  return direction === 'documents' ? documentsPath(lang) : direction === 'audio' ? prefix + 'audio/' : prefix + 'photo/';
 }
 
 export function directionHomeHref(direction: BuiltDirection, base: string, lang: Lang) {

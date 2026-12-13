@@ -1,5 +1,5 @@
 import { AudioEngineError, convertToWav, probeAudio } from './engine.ts';
-import type { AudioErrorCode, AudioWorkerRequest, AudioWorkerResponse } from './contracts.ts';
+import type { AudioErrorCode, AudioProgress, AudioWorkerRequest, AudioWorkerResponse } from './contracts.ts';
 
 type WorkerScope = {
   addEventListener(type: 'message', listener: (event: MessageEvent<AudioWorkerRequest>) => void): void;
@@ -27,7 +27,7 @@ workerScope.addEventListener('message', event => {
   controller = new AbortController();
   const signal = controller.signal;
   const emit = (message: AudioWorkerResponse) => workerScope.postMessage(message);
-  const progress = (value: Parameters<typeof emit>[0] extends never ? never : import('./contracts.ts').AudioProgress) => {
+  const progress = (value: AudioProgress) => {
     emit({ type: 'progress', jobId: request.jobId, progress: value });
   };
   void (async () => {

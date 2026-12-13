@@ -26,6 +26,8 @@ for(const lang of ['ru','en']){
   assert.ok(home.includes('class="privacy-bar"'));
   assert.ok(home.includes('class="u-faq home-faq"'));
   assert.doesNotMatch(home,/audio-home__trust|audio-preview-note|Пять аудиоинструментов|Five audio tools/);
+  assert.ok(home.includes('<div class="directory-toolbar"><div class="cat-tabs" id="audio-categories"'));
+  assert.doesNotMatch(home,/id="audio-search"|data-audio-search|class="cmd-search"/);
   assert.equal((home.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,5);
   const tool=renderAudioHtml(template,lang,'/',false,'trim');
   assert.ok(tool.includes('class="subbar"'));

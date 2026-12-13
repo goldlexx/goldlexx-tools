@@ -216,7 +216,7 @@ class StreamingMergeResampler {
   }
 }
 
-export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' | 'volume' = 'convert'): Promise<AudioInputProfile> {
+export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' = 'convert'): Promise<AudioInputProfile> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
   throwIfAborted(signal);

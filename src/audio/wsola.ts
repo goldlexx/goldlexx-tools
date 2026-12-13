@@ -10,6 +10,7 @@ class InterleavedFrameBuffer {
     this.state = { data: new Float32Array(8192 * channels), head: 0, frames: 0, baseFrame: 0 };
   }
   get endFrame() { return this.state.baseFrame + this.state.frames; }
+  get startFrame() { return this.state.baseFrame; }
   append(data: Float32Array, frames: number) {
     if (!Number.isSafeInteger(frames) || frames < 0 || data.length !== frames * this.channels) {
       throw new RangeError('Invalid interleaved audio block');
@@ -55,7 +56,7 @@ export class StreamingWsola {
   private readonly analysisHop: number;
   private readonly searchRadius: number;
   private readonly buffer: InterleavedFrameBuffer;
-  private readonly targetFrames: number;
+  private targetFrames: number;
   private previousTail?: Float32Array;
   private expectedStart = 0;
   private initialized = false;
@@ -95,6 +96,7 @@ export class StreamingWsola {
   finish(actualInputFrames = this.inputFrames): Float32Array[] {
     if (this.finished) return [];
     this.finished = true;
+    this.targetFrames = Math.max(1, Math.round(actualInputFrames / this.speed));
     const chunks: Float32Array[] = [];
     if (this.speed === 1) return chunks;
     if (this.windowFrames === 1) {
@@ -158,7 +160,7 @@ export class StreamingWsola {
       const expected = Math.round(this.expectedStart);
       const availableMax = this.buffer.endFrame - this.windowFrames;
       if (!final && expected + this.searchRadius > availableMax) break;
-      const minStart = Math.max(this.buffer.state.baseFrame, expected - this.searchRadius);
+      const minStart = Math.max(this.buffer.startFrame, expected - this.searchRadius);
       const maxStart = Math.min(expected + this.searchRadius, availableMax);
       if (minStart > maxStart) break;
       const bestStart = this.findBestStart(minStart, maxStart, expected);

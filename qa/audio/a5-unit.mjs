@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { StreamingWsola } from '../../src/audio/wsola.ts';
 const rate=48000,frequency=440;
-function sine(frames:number,channels=1){
+function sine(frames,channels=1){
   const data=new Float32Array(frames*channels);
   for(let frame=0;frame<frames;frame++){
     const value=0.65*Math.sin(2*Math.PI*frequency*frame/rate);
@@ -9,7 +9,7 @@ function sine(frames:number,channels=1){
   }
   return data;
 }
-function render(speed:number,frames=rate){
+function render(speed,frames=rate){
   const processor=new StreamingWsola(rate,1,speed,frames);
   const chunks:Float32Array[]=[];
   const source=sine(frames);

@@ -76,7 +76,7 @@ export function bindAudioSpeed(lang:'ru'|'en'){
   };
   const updateEstimate=()=>{
     const speed=Number(speedInput.value);
-    speedOutput.value=speed.toFixed(2).replace(/0+$/,'').replace(/\\.$/,'')+'×';
+    speedOutput.value=speed.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'×';
     estimate.textContent=profile?formatDuration(profile.durationSeconds/speed):'—';
     root.querySelectorAll<HTMLButtonElement>('[data-speed-preset]').forEach(button=>{
       button.setAttribute('aria-pressed',String(Number(button.dataset.speedPreset)===speed));

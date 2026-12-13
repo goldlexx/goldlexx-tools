@@ -27,6 +27,9 @@ export class AudioDispatcher {
   convertToOpus(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, bitrate = 96000): Promise<AudioResult> {
     return this.request({ type: 'convert-opus', jobId: crypto.randomUUID(), file, bitrate }, signal, onProgress);
   }
+  silenceToWav(file: File, thresholdDb:number, minPauseSeconds:number, signal?:AbortSignal, onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
+    return this.request({type:'silence-wav',jobId:crypto.randomUUID(),file,thresholdDb,minPauseSeconds},signal,onProgress);
+  }
   trimToWav(file: File, startSeconds: number, endSeconds: number, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'trim-wav', jobId: crypto.randomUUID(), file, startSeconds, endSeconds }, signal, onProgress);
   }

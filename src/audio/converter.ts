@@ -46,13 +46,16 @@ function errorText(code:AudioErrorCode,t:AudioMessages) {
   return t.failed;
 }
 export function bindAudioConverter(lang:'ru'|'en') {
-  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"]');
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"]');
   if(!root)return;
   const t=messages[lang];
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
   const info=root.querySelector<HTMLElement>('#audio-file-info')!;
   const run=root.querySelector<HTMLButtonElement>('#audio-convert-run')!;
   const compress=root.dataset.audioTool==='compress';
+  const silence=root.dataset.audioTool==='silence';
+  const threshold=root.querySelector<HTMLInputElement>('#audio-silence-threshold');
+  const pause=root.querySelector<HTMLInputElement>('#audio-silence-duration');
   const format=root.querySelector<HTMLSelectElement>('#audio-output-format');
   const bitrate=root.querySelector<HTMLSelectElement>('#audio-bitrate');
   const target=root.querySelector<HTMLInputElement>('#audio-target-size');
@@ -72,7 +75,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
   const setBusy=(busy:boolean)=>{
-    fileInput.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
+    fileInput.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;
   };
   const showProfile=(value:AudioInputProfile)=>{
@@ -107,6 +110,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
   });
   run.addEventListener('click',async()=>{
     if(!selected||!profile){setStatus(t.noFile,true);return;}
+    if(silence&&(!threshold?.value||!pause?.value||!threshold.validity.valid||!pause.validity.valid)){setStatus(lang==='ru'?'Проверьте порог и длительность паузы.':'Check threshold and pause duration.',true);return;}
     const targetKiB=target?.value?Number(target.value):undefined;
     if(targetKiB!==undefined&&(!target!.validity.valid||!Number.isFinite(targetKiB)||targetKiB<1)){setStatus(lang==='ru'?'Укажите корректный целевой размер.':'Enter a valid target size.',true);return;}
     const targetBytes=targetKiB===undefined?undefined:targetKiB*1024;
@@ -115,12 +119,16 @@ export function bindAudioConverter(lang:'ru'|'en') {
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await (compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
+      const value=await (silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
         t.done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
+      if(silence){
+        const removed=Math.max(0,profile.durationSeconds-value.durationSeconds);
+        root.querySelector<HTMLElement>('#audio-result-details')!.textContent+=' · '+(lang==='ru'?'Удалено: ':'Removed: ')+removed.toFixed(2)+(lang==='ru'?' сек.':' sec.');
+      }
       if(compress){
         const savings=(1-value.bytes/profile.fileBytes)*100;
         const summary=lang==='ru'?'Исходный размер: '+formatBytes(profile.fileBytes)+' · '+(savings>0?'Уменьшение: '+savings.toFixed(1)+'%':'Файл не стал меньше'):'Original: '+formatBytes(profile.fileBytes)+' · '+(savings>0?'Reduction: '+savings.toFixed(1)+'%':'File did not get smaller');

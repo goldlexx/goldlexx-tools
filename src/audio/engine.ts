@@ -2,6 +2,7 @@ import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioStorage } f
 import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
+import { SilenceRemover, validSilenceOptions } from './silence-math.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -264,6 +265,7 @@ export async function convertToWav(
   trimRange?: { startSeconds: number; endSeconds: number },
   format: 'wav' | 'opus' = 'wav',
   bitrate = 96000,
+  silence?: { thresholdDb: number; minPauseSeconds: number },
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
@@ -316,7 +318,15 @@ export async function convertToWav(
     output.addAudioTrack(source);
     await output.start();
     const sink = new media.AudioSampleSink(track);
-    let processedFrames = 0;
+    let processedFrames = 0, scannedFrames = 0;
+    if(silence&&!validSilenceOptions(silence.thresholdDb,silence.minPauseSeconds))throw new AudioEngineError('invalid-range');
+    const remover=silence?new SilenceRemover(sampleRate,channels,silence.thresholdDb,silence.minPauseSeconds):undefined;
+    const write=async(data:Float32Array)=>{
+      if(!data.length)return;
+      const block=new media.AudioSample({data,format:'f32',numberOfChannels:channels,sampleRate,timestamp:processedFrames/sampleRate});
+      try{await source!.add(block);}finally{block.close();}
+      processedFrames+=data.length/channels;
+    };
     const totalFrames = Math.max(1, endFrame - startFrame);
     const samples = trimRange ? sink.samples(startFrame / sampleRate, endFrame / sampleRate) : sink.samples();
     for await (const sample of samples) {
@@ -329,17 +339,13 @@ export async function convertToWav(
       const data = new Float32Array(frames * channels);
       try {
         sample.copyTo(data, { format: 'f32', planeIndex: 0, frameOffset, frameCount: frames });
-        const block = new media.AudioSample({
-          data, format: 'f32', numberOfChannels: channels, sampleRate,
-          timestamp: processedFrames / sampleRate,
-        });
-        try { await source.add(block); }
-        finally { block.close(); }
+        await write(remover?remover.push(data):data);
       } finally { sample.close(); }
-      processedFrames += frames;
-      progress({ phase: 'process', processedFrames, totalFrames });
+      scannedFrames += frames;
+      progress({ phase: 'process', processedFrames:scannedFrames, totalFrames });
     }
     throwIfAborted(signal);
+    if(remover)await write(remover.finish());
     if (processedFrames <= 0) throw new AudioEngineError('input-invalid');
     source.close();
     progress({ phase: 'finalize', processedFrames, totalFrames });
@@ -347,7 +353,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

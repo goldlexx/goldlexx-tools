@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB } from '../../src/audio/limits.ts';
+import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
 import { audioTools } from '../../src/audio/registry.ts';
-assert.equal(audioTools.length,7);
-assert.equal(new Set(audioTools.map(t=>t.id)).size,7);
+assert.equal(audioTools.length,8);
+assert.equal(new Set(audioTools.map(t=>t.id)).size,8);
 assert.equal(checkInputSize(1),null);
 assert.equal(checkInputSize(128*MiB),null);
 assert.equal(checkInputSize(128*MiB+1),'limits');
@@ -29,3 +30,19 @@ assert.deepEqual(splitRanges(2,48000,'duration',.75),[{start:0,end:.75},{start:.
 assert.equal(splitRanges(2,48000,'count',21).length,0);
 assert.equal(splitRanges(2,48000,'duration',0).length,0);
 assert.equal(splitRanges(2,48000,'duration',3).length,0);
+
+assert.equal(validSilenceOptions(-40,.5),true);
+assert.equal(validSilenceOptions(-100,.5),false);
+assert.equal(validSilenceOptions(-40,0),false);
+const silenceFixture=new Float32Array(48000*2);
+silenceFixture.fill(.2,0,12000);silenceFixture.fill(.2,36000,48000);
+silenceFixture.fill(.2,48000,96000);
+const silenceTest=new SilenceRemover(48000,1,-40,.5);
+const blocks=[silenceTest.push(silenceFixture.subarray(0,12345)),silenceTest.push(silenceFixture.subarray(12345)),silenceTest.finish()];
+assert.equal(blocks.reduce((n,x)=>n+x.length,0),76800);
+assert.equal(blocks.reduce((n,x)=>n+x.filter(v=>v>.1).length,0),72000);
+const stereo=new SilenceRemover(48000,2,-40,.5);
+const oneSide=new Float32Array(48000*2);for(let i=1;i<oneSide.length;i+=2)oneSide[i]=.2;
+assert.equal(stereo.push(oneSide).length+stereo.finish().length,oneSide.length);
+const short=new SilenceRemover(48000,1,-40,.5);
+assert.equal(short.push(new Float32Array(4800)).length+short.finish().length,4800);

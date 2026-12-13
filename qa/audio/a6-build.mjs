@@ -10,7 +10,10 @@ for(const [lang,prefix] of [['ru',''],['en','en/']]){
   assert.match(home,/class="site-footer"/);
   assert.match(home,/id="tool-search-toggle"/);
   assert.equal((home.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,5);
-  assert.match(home,lang==='ru'?/5 инструментов доступны/:/5 tools available/);
+  assert.match(home,/class="action-ribbon"/);
+  assert.match(home,/class="privacy-bar"/);
+  assert.match(home,/class="u-faq home-faq"/);
+  assert.doesNotMatch(home,/audio-home__trust|audio-preview-note|5 инструментов доступны|5 tools available/);
   assert.match(home,lang==='ru'?/В разработке/:/In development/);
   assert.match(home,/id="audio-reset-filters"/);
   for(const route of routes){
@@ -21,9 +24,10 @@ for(const [lang,prefix] of [['ru',''],['en','en/']]){
     assert.match(html,new RegExp('data-audio-tool="'+route+'"'));
     assert.match(html,/class="site-header ecosystem-header"/);
     assert.match(html,/class="site-footer"/);
-    assert.match(html,/class="audio-breadcrumb"/);
+    assert.match(html,/class="subbar"/);
     assert.match(html,/class="audio-converter-panel"/);
-    assert.match(html,/class="audio-local-note"/);
+    assert.match(html,/class="privacy-bar"/);
+    assert.doesNotMatch(html,/audio-breadcrumb|audio-local-note|audio-workspace__heading/);
     assert.match(html,/id="tool-title"/);
     const targetLang=lang==='ru'?'en':'ru';
     const targetPath=(lang==='ru'?'/en/':'/')+route+'/';

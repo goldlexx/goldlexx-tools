@@ -16,7 +16,7 @@ for(const lang of ['ru','en']){
     await mkdir(new URL(rel||'./',dist),{recursive:true});
     const tool=route?route.slice(0,-1):undefined;
     await writeFile(new URL(rel+'index.html',dist),renderAudioHtml(template,lang,base,false,tool,production,siteOrigin));
-    sitemapEntries.push({path:base.slice(0,-1)+'/'+rel});
+    sitemapEntries.push({path:base.slice(0,-1)+'/'+rel,file:rel+'index.html'});
   }
 }
 await writeFile(new URL('404.html',dist),renderAudioHtml(template,'ru',base,true,undefined,false,siteOrigin));
@@ -64,27 +64,26 @@ async function walk(dir){
   const found=[];
   for(const entry of await readdir(new URL(dir,dist),{withFileTypes:true})){
     if(entry.isDirectory())found.push(...await walk(dir+entry.name+'/'));
-    else if(/\.(?:js|css|wasm|woff2|svg|png)$/.test(entry.name)&&!entry.name.endsWith('.map'))found.push(base+dir+entry.name);
+    else if(/\.(?:js|css|wasm|woff2|svg|png)$/.test(entry.name)&&!entry.name.endsWith('.map'))found.push({url:base+dir+entry.name,file:dir+entry.name});
   }
   return found;
 }
-const pagePaths=sitemapEntries.map(item=>item.path);
-const staticPaths=[
-  ...pagePaths,
-  base+'favicon.svg',
-  base+'THIRD-PARTY-NOTICES.txt',
-  ...(production?[base+'robots.txt',base+'sitemap.xml']:[]),
+const staticResources=[
+  ...sitemapEntries.map(item=>({url:item.path,file:item.file})),
+  {url:base+'favicon.svg',file:'favicon.svg'},
+  {url:base+'THIRD-PARTY-NOTICES.txt',file:'THIRD-PARTY-NOTICES.txt'},
+  ...(production?[{url:base+'robots.txt',file:'robots.txt'},{url:base+'sitemap.xml',file:'sitemap.xml'}]:[]),
   ...await walk('assets/'),
   ...await walk('fonts/'),
 ];
-const paths=[...new Set(staticPaths)].sort();
+const resources=[...new Map(staticResources.map(item=>[item.url,item])).values()].sort((a,b)=>a.url.localeCompare(b.url));
+const paths=resources.map(item=>item.url);
 const hashes={};
 const releaseHash=createHash('sha256');
-for(const path of paths){
-  const file=path.replace(/^\//,'');
+for(const {url,file} of resources){
   const digest=createHash('sha256').update(await readFile(new URL(file,dist))).digest('hex');
-  hashes[path]=digest;
-  releaseHash.update(path).update(digest);
+  hashes[url]=digest;
+  releaseHash.update(url).update(digest);
 }
 const version=releaseHash.digest('hex').slice(0,20);
 const serviceWorker=[

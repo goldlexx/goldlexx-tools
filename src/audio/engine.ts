@@ -66,7 +66,7 @@ function makeBufferWriter(): OutputWriter {
     },
     async finish() {
       closed = true;
-      const parts: Uint8Array[] = [];
+      const parts: BlobPart[] = [];
       for (let offset = 0; offset < length; offset += blockSize) {
         const block = blocks[offset / blockSize] ?? new Uint8Array(blockSize);
         const copy = block.subarray(0, Math.min(blockSize, length - offset)).slice();

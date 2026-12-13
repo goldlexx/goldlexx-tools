@@ -36,7 +36,7 @@ workerScope.addEventListener('message', event => {
   }, extras?: { appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean }) => {
     if (signal.aborted) return;
     emit({
-      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: 'audio/wav',
+      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav',
       bytes: result.bytes, durationSeconds: result.durationSeconds, sampleRate: result.sampleRate,
       channels: result.channels, output: result.output, ...extras,
     });
@@ -60,7 +60,7 @@ workerScope.addEventListener('message', event => {
           ? await mergeToWav(request.files, request.jobId, signal, progress)
           : request.type === 'trim-wav'
             ? await convertToWav(request.file, request.jobId, signal, progress, { startSeconds: request.startSeconds, endSeconds: request.endSeconds })
-            : await convertToWav(request.file, request.jobId, signal, progress);
+            : await convertToWav(request.file, request.jobId, signal, progress, undefined, request.type === 'convert-opus' ? 'opus' : 'wav');
         emitComplete(result);
       }
     } catch (error) {

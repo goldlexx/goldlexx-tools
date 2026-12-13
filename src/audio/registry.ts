@@ -2,8 +2,8 @@ import type { Lang } from '../i18n.ts';
 
 export const audioTools = [
   { id: 'audio-convert', route: 'convert', icon: 'convert', category: 'format',
-    ru: ['Конвертер в WAV', 'Преобразование аудио в WAV PCM 16-bit.', 'Выход: WAV · PCM16'],
-    en: ['Convert to WAV', 'Convert audio to WAV PCM 16-bit.', 'Output: WAV · PCM16'] },
+    ru: ['Конвертер аудио', 'Преобразование аудио в WAV или Ogg Opus.', 'WAV · Ogg Opus'],
+    en: ['Audio converter', 'Convert audio to WAV or Ogg Opus.', 'WAV · Ogg Opus'] },
   { id: 'audio-compress', route: null, icon: 'compress', category: 'format',
     ru: ['Сжатие аудио', 'Уменьшение размера аудиофайлов.', 'Битрейт · Качество'],
     en: ['Compress audio', 'Reduce audio file size.', 'Bitrate · Quality'] },

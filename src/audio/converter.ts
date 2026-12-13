@@ -5,7 +5,7 @@ import { audioLimits } from './limits.ts';
 const messages = {
   ru: {
     probing:'Проверяем аудиофайл…', ready:'Файл готов к обработке.', working:'Обработка выполняется в браузере…',
-    done:'WAV готов к скачиванию.', noFile:'Сначала выберите аудиофайл.', invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
+    done:'Аудиофайл готов к скачиванию.', noFile:'Сначала выберите аудиофайл.', invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
     unsupported:'Этот формат или аудиокодек не поддерживается данным браузером.',
     limits:'Файл или результат превышает текущие ограничения. Попробуйте файл меньшего размера или длительности.',
     quota:'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
@@ -16,7 +16,7 @@ const messages = {
   },
   en: {
     probing:'Checking audio file…', ready:'File is ready to process.', working:'Processing locally in your browser…',
-    done:'WAV is ready to download.', noFile:'Choose an audio file first.', invalid:'Could not read this audio file. Check its format and integrity.',
+    done:'Audio file is ready to download.', noFile:'Choose an audio file first.', invalid:'Could not read this audio file. Check its format and integrity.',
     unsupported:'This format or audio codec is not supported by this browser.',
     limits:'The file or output exceeds current limits. Try a smaller or shorter file.',
     quota:'Not enough local storage. Free up space and try again.',
@@ -52,6 +52,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
   const info=root.querySelector<HTMLElement>('#audio-file-info')!;
   const run=root.querySelector<HTMLButtonElement>('#audio-convert-run')!;
+  const format=root.querySelector<HTMLSelectElement>('#audio-output-format')!;
   const cancel=root.querySelector<HTMLButtonElement>('#audio-convert-cancel')!;
   const progress=root.querySelector<HTMLProgressElement>('#audio-progress')!;
   const status=root.querySelector<HTMLElement>('#audio-status')!;
@@ -68,7 +69,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
   const setBusy=(busy:boolean)=>{
-    fileInput.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
+    fileInput.disabled=busy;format.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;
   };
   const showProfile=(value:AudioInputProfile)=>{
@@ -106,7 +107,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await dispatcher.convertToWav(selected,controller.signal,onProgress);
+      const value=await (format.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress) : dispatcher.convertToWav(selected,controller.signal,onProgress));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;

@@ -21,6 +21,7 @@ for(const [file,lang] of [['convert/index.html','ru'],['en/convert/index.html','
   assert.match(html,/data-audio-tool="convert"/);
   assert.match(html,/id="audio-file"/);
   assert.match(html,/id="audio-convert-run"/);
+  assert.match(html,/id="audio-output-format"/);
   assert.doesNotMatch(html,/metrika|mc\.yandex|data-document-tool=/);
 }
 assert.match(await readFile(new URL('robots.txt',dir),'utf8'),/Disallow: \//);

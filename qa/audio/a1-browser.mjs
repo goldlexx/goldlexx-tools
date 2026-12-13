@@ -73,6 +73,17 @@ try{
   assert.equal(output.readUInt32LE(24),48000);
   assert.equal(output.readUInt16LE(34),16);
   assert.deepEqual(dataChunk(output),dataChunk(input),'WAV PCM samples must survive the round trip exactly');
+  await page.locator('#audio-output-format').selectOption('opus');
+  await page.locator('#audio-convert-run').click();
+  await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
+  const opus=await page.evaluate(async()=>({type:window.__audioBlob.type,bytes:Array.from(new Uint8Array(await window.__audioBlob.arrayBuffer()))}));
+  assert.equal(opus.type,'audio/ogg');
+  const ogg=Buffer.from(opus.bytes);
+  assert.equal(ogg.toString('ascii',0,4),'OggS');
+  assert.ok(ogg.includes(Buffer.from('OpusHead')));
+  assert.ok(ogg.length<input.length,'Opus should reduce the WAV fixture size');
+  await page.locator('#audio-download').click();
+  assert.equal((await page.evaluate(()=>window.__audioDownload)).fileName,'a1-fixture.ogg');
   assert.deepEqual(external,[],'audio processing must not call external origins');
   assert.deepEqual(nonGet,[],'audio files must never be uploaded');
   console.log('AUDIO A1 Chromium end-to-end WAV Worker test passed');

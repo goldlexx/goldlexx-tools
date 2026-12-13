@@ -45,7 +45,7 @@ async function detectOpfs(): Promise<boolean> {
     return false;
   }
 }
-function makeBufferWriter(): OutputWriter {
+function makeBufferWriter(mime: string): OutputWriter {
   const blockSize = 256 * 1024;
   const blocks: Uint8Array[] = [];
   let length = 0, closed = false;
@@ -74,15 +74,15 @@ function makeBufferWriter(): OutputWriter {
         const copy = block.subarray(0, Math.min(blockSize, length - offset)).slice();
         parts.push(copy.buffer as ArrayBuffer);
       }
-      return { bytes: length, output: { kind: 'blob', blob: new Blob(parts, { type: 'audio/wav' }) } };
+      return { bytes: length, output: { kind: 'blob', blob: new Blob(parts, { type: mime }) } };
     },
     async abort() { closed = true; blocks.length = 0; length = 0; },
   };
 }
-async function makeOpfsWriter(jobId: string): Promise<OutputWriter> {
+async function makeOpfsWriter(jobId: string, extension: string): Promise<OutputWriter> {
   const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
   let directory: any, access: SyncHandle | undefined;
-  const key = 'job-' + jobId + '.wav';
+  const key = 'job-' + jobId + '.' + extension;
   try {
     const root = await storage.getDirectory();
     directory = await root.getDirectoryHandle(TEMP_DIRECTORY, { create: true });
@@ -116,9 +116,9 @@ async function makeOpfsWriter(jobId: string): Promise<OutputWriter> {
     throw error;
   }
 }
-async function makeWriter(jobId: string): Promise<OutputWriter> {
-  try { return await makeOpfsWriter(jobId); }
-  catch { return makeBufferWriter(); }
+async function makeWriter(jobId: string, mime = 'audio/wav', extension = 'wav'): Promise<OutputWriter> {
+  try { return await makeOpfsWriter(jobId, extension); }
+  catch { return makeBufferWriter(mime); }
 }
 
 const MERGE_SAMPLE_RATE = 48000;
@@ -262,6 +262,7 @@ export async function convertToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
   trimRange?: { startSeconds: number; endSeconds: number },
+  format: 'wav' | 'opus' = 'wav',
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
@@ -296,17 +297,18 @@ export async function convertToWav(
     const endFrame = trimRange ? Math.min(sourceFrames, Math.round(trimRange.endSeconds * sampleRate)) : sourceFrames;
     if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
     const outputDuration = (endFrame - startFrame) / sampleRate;
-    writer = await makeWriter(jobId);
+    if (format === 'opus' && !await media.canEncodeAudio('opus', { sampleRate, numberOfChannels: channels, bitrate: 96000 })) throw new AudioEngineError('codec-unavailable');
+    writer = await makeWriter(jobId, format === 'opus' ? 'audio/ogg' : 'audio/wav', format === 'opus' ? 'ogg' : 'wav');
     const profileError = checkBaselineWav({ ...profile, durationSeconds: outputDuration }, writer.storage);
     if (profileError) throw new AudioEngineError(profileError);
     throwIfAborted(signal);
     output = new media.Output({
-      format: new media.WavOutputFormat(),
+      format: format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),
       target: new media.StreamTarget(new WritableStream<{ data: Uint8Array; position: number }>({
         write(chunk) { writer!.write(chunk.data, chunk.position); },
       })),
     });
-    source = new media.AudioSampleSource({ codec: 'pcm-s16' });
+    source = new media.AudioSampleSource(format === 'opus' ? { codec: 'opus', bitrate: 96000 } : { codec: 'pcm-s16' });
     output.addAudioTrack(source);
     await output.start();
     const sink = new media.AudioSampleSink(track);
@@ -341,7 +343,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (trimRange ? '-trimmed' : '') + '.wav', bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

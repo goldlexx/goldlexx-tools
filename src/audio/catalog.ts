@@ -9,10 +9,10 @@ const copy = {
     planned: 'В разработке', reset: 'Сбросить фильтры', tools: 'Аудиоинструменты', filters: 'Категории инструментов',
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
-    missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио в WAV',
-    convertDescription: 'Преобразуйте поддерживаемую аудиозапись в WAV PCM 16-bit.',
+    missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио',
+    convertDescription: 'Преобразуйте аудиозапись в WAV или Ogg Opus, если кодек доступен в браузере.',
     fileLabel: 'Выберите аудиофайл', fileHint: 'До 128 МБ · MP3, WAV, FLAC, OGG, Opus, M4A — в зависимости от браузера',
-    convert: 'Преобразовать в WAV', cancel: 'Отменить', output: 'Результат', download: 'Скачать WAV',
+    convert: 'Преобразовать', cancel: 'Отменить', output: 'Результат', download: 'Скачать аудио',
     working: 'Обработка выполняется в браузере…', probing: 'Проверяем аудиофайл…', ready: 'Файл готов к обработке.',
     noFile: 'Сначала выберите аудиофайл.', invalid: 'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
     unsupported: 'Этот формат или аудиокодек не поддерживается данным браузером.',
@@ -20,17 +20,17 @@ const copy = {
     quota: 'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
     engine: 'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
     failed: 'Не удалось обработать файл. Попробуйте другую запись.',
-    cancelled: 'Обработка отменена.', details: 'Параметры исходного файла', outputReady: 'WAV готов к скачиванию.',
+    cancelled: 'Обработка отменена.', details: 'Параметры исходного файла', outputReady: 'Аудиофайл готов к скачиванию.',
     backToCatalog: 'Все инструменты', speedTitle: 'Скорость аудио', speedDescription: 'Ускоряйте и замедляйте запись, сохраняя высоту голоса и музыки.', speedValue: 'Скорость воспроизведения', speedHelp: 'Выберите значение от 0,5× до 2×. Высота тона сохраняется.', speedRun: 'Изменить скорость', speedWorking: 'Меняем скорость с сохранением высоты тона…', speedProcessing: 'Обрабатываем аудио в браузере…', speedFinalizing: 'Сохраняем WAV…', speedDone: 'Запись с новой скоростью готова.', speedSource: 'Исходная длительность', speedResult: 'Длительность результата', speedPitch: 'Высота тона сохраняется', speedEstimate: 'Новая длительность', volumeTitle: 'Громкость аудио', volumeDescription: 'Измените уровень громкости или нормализуйте пики записи.', volumeGain: 'Изменение громкости', volumeGainHelp: 'Сдвиньте ползунок, чтобы увеличить или уменьшить уровень.', volumeGainValue: 'Усиление', volumeModeGain: 'Изменить громкость вручную', volumeModeNormalize: 'Пиковая нормализация', volumeTarget: 'Целевой пик, dBFS', volumeTargetHelp: 'Пиковый уровень готовой записи. Например, −1 dBFS оставляет небольшой запас до цифрового максимума.', volumeProtect: 'Защита от клиппинга', volumeProtectHelp: 'Если усиление перегружает сигнал, автоматически снизить его до безопасного пикового уровня.', volumeRun: 'Обработать аудио', volumeAnalyzing: 'Анализируем пиковый уровень…', volumeApplying: 'Применяем настройки громкости…', volumeFinalizing: 'Сохраняем WAV…', volumeDone: 'Обработанная запись готова.', volumeSourcePeak: 'Пик исходника', volumeOutputPeak: 'Пик результата', volumeAppliedGain: 'Фактическое усиление', volumeClippingPrevented: 'Клиппинг предотвращён: усиление автоматически снижено.', volumeSilent: 'В исходной записи цифровая тишина.', volumePeak: 'Пиковый уровень', volumeManual: 'Ручное усиление', volumeNormalization: 'Пиковая нормализация', volumeNoClip: 'Защита от клиппинга выключена.', mergeTitle: 'Объединение аудио', mergeDescription: 'Соедините несколько аудиофайлов в одну запись и задайте их порядок.', mergeFileLabel: 'Выберите аудиофайлы', mergeFileHint: 'От 2 до 20 файлов · общий размер до 128 МБ · WAV, MP3, FLAC, OGG, Opus, M4A — в зависимости от браузера', mergeOrder: 'Порядок объединения', mergeAtLeast: 'Выберите не менее двух аудиофайлов.', mergeTooMany: 'Можно объединить не более 20 файлов за один раз.', mergeTooLarge: 'Общий размер выбранных файлов не должен превышать 128 МБ.', mergeReady: 'Файлы готовы к объединению.', mergeSomeInvalid: 'Некоторые файлы не удалось прочитать. Удалите их или выберите другие.', mergeWorking: 'Объединяем записи в браузере…', mergeRun: 'Объединить файлы', mergeDone: 'Объединённая запись готова к скачиванию.', mergeUp: 'Вверх', mergeDown: 'Вниз', mergeRemove: 'Удалить', mergeSummary: 'Файлов: {count} · Общий размер: {size} · Длительность: {duration}', mergeChecking: 'Проверяем файл {index} из {total}…', mergeOutput: 'Результат: WAV · PCM 16-bit · 48 кГц · стерео', trimTitle: 'Обрезка аудио', trimDescription: 'Выберите начало и конец фрагмента, который нужно сохранить.', trimStart: 'Начало, сек.', trimEnd: 'Конец, сек.', trimRun: 'Обрезать аудио', trimRangeInvalid: 'Укажите корректный диапазон внутри длительности записи.', trimSource: 'Исходная запись', trimDone: 'Фрагмент готов к скачиванию.', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
     mono: 'моно', stereo: 'стерео', unknown: 'неизвестно', bytes: 'Размер' },
   en: { title: 'Audio tools in your browser', description: 'Free, no sign-up. Files stay on your device.',
     planned: 'In development', reset: 'Reset filters', tools: 'Audio tools', filters: 'Tool categories',
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
-    missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio to WAV converter',
-    convertDescription: 'Convert a supported audio recording to WAV PCM 16-bit.',
+    missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio converter',
+    convertDescription: 'Convert an audio recording to WAV or Ogg Opus if the browser supports the codec.',
     fileLabel: 'Choose an audio file', fileHint: 'Up to 128 MB · MP3, WAV, FLAC, OGG, Opus, M4A — depending on your browser',
-    convert: 'Convert to WAV', cancel: 'Cancel', output: 'Result', download: 'Download WAV',
+    convert: 'Convert', cancel: 'Cancel', output: 'Result', download: 'Download audio',
     working: 'Processing locally in your browser…', probing: 'Checking audio file…', ready: 'File is ready to process.',
     noFile: 'Choose an audio file first.', invalid: 'Could not read this audio file. Check its format and integrity.',
     unsupported: 'This format or audio codec is not supported by this browser.',
@@ -38,20 +38,20 @@ const copy = {
     quota: 'Not enough local storage. Free up space and try again.',
     engine: 'Could not load the audio engine. Reload the page and try again.',
     failed: 'Could not process this file. Try another recording.',
-    cancelled: 'Processing cancelled.', details: 'Source file details', outputReady: 'WAV is ready to download.',
+    cancelled: 'Processing cancelled.', details: 'Source file details', outputReady: 'Audio file is ready to download.',
     backToCatalog: 'All tools', speedTitle: 'Audio speed', speedDescription: 'Speed up or slow down a recording while preserving voice and music pitch.', speedValue: 'Playback speed', speedHelp: 'Choose a value from 0.5× to 2×. Pitch is preserved.', speedRun: 'Change speed', speedWorking: 'Changing speed while preserving pitch…', speedProcessing: 'Processing audio in your browser…', speedFinalizing: 'Saving WAV…', speedDone: 'The recording with the new speed is ready.', speedSource: 'Original duration', speedResult: 'Result duration', speedPitch: 'Pitch is preserved', speedEstimate: 'New duration', volumeTitle: 'Audio volume', volumeDescription: 'Adjust the recording level or normalize its peaks.', volumeGain: 'Volume adjustment', volumeGainHelp: 'Move the slider to increase or decrease the level.', volumeGainValue: 'Gain', volumeModeGain: 'Adjust volume manually', volumeModeNormalize: 'Peak normalization', volumeTarget: 'Target peak, dBFS', volumeTargetHelp: 'Peak level of the finished recording. For example, −1 dBFS leaves a little headroom below digital maximum.', volumeProtect: 'Clipping protection', volumeProtectHelp: 'If the requested gain would overload the signal, automatically reduce it to a safe peak level.', volumeRun: 'Process audio', volumeAnalyzing: 'Analyzing peak level…', volumeApplying: 'Applying volume settings…', volumeFinalizing: 'Saving WAV…', volumeDone: 'The processed recording is ready.', volumeSourcePeak: 'Source peak', volumeOutputPeak: 'Output peak', volumeAppliedGain: 'Applied gain', volumeClippingPrevented: 'Clipping prevented: gain was automatically reduced.', volumeSilent: 'The source recording is digital silence.', volumePeak: 'Peak level', volumeManual: 'Manual gain', volumeNormalization: 'Peak normalization', volumeNoClip: 'Clipping protection is off.', mergeTitle: 'Merge audio', mergeDescription: 'Combine several audio files into one recording and arrange their order.', mergeFileLabel: 'Choose audio files', mergeFileHint: '2 to 20 files · 128 MB total · WAV, MP3, FLAC, OGG, Opus, M4A — depending on your browser', mergeOrder: 'Merge order', mergeAtLeast: 'Choose at least two audio files.', mergeTooMany: 'You can merge up to 20 files at a time.', mergeTooLarge: 'The total size of selected files must not exceed 128 MB.', mergeReady: 'Files are ready to merge.', mergeSomeInvalid: 'Some files could not be read. Remove them or choose different files.', mergeWorking: 'Merging recordings in your browser…', mergeRun: 'Merge files', mergeDone: 'The merged recording is ready to download.', mergeUp: 'Move up', mergeDown: 'Move down', mergeRemove: 'Remove', mergeSummary: 'Files: {count} · Total size: {size} · Duration: {duration}', mergeChecking: 'Checking file {index} of {total}…', mergeOutput: 'Output: WAV · PCM 16-bit · 48 kHz · stereo', trimTitle: 'Trim audio', trimDescription: 'Choose the start and end of the section you want to keep.', trimStart: 'Start, sec.', trimEnd: 'End, sec.', trimRun: 'Trim audio', trimRangeInvalid: 'Choose a valid range within the recording duration.', trimSource: 'Original recording', trimDone: 'The trimmed audio is ready to download.', sampleRate: 'Sample rate', channels: 'Channels', duration: 'Duration', codec: 'Codec',
     mono: 'mono', stereo: 'stereo', unknown: 'unknown', bytes: 'Size' },
 } as const;
 const faq = {
   ru: [
     ['Какие форматы можно открыть?', 'Проверяются реальные возможности браузера. Поддержка MP3, FLAC, OGG, Opus и M4A зависит от браузера и кодека.'],
-    ['Куда отправляется файл?', 'Никуда. Декодирование и создание WAV выполняются локально в выделенном Worker.'],
-    ['Почему доступен только WAV на выходе?', 'Это первый проверенный путь обработки. Другие выходные кодеки появятся после технической и лицензионной приёмки.'],
+    ['Куда отправляется файл?', 'Никуда. Декодирование и кодирование выполняются локально в выделенном Worker.'],
+    ['Какие выходные форматы доступны?', 'WAV PCM16 и Ogg Opus (96 кбит/с, при наличии нативного кодека). Другие форматы добавляются после проверки.'],
   ],
   en: [
     ['Which formats can I open?', 'The browser is checked at runtime. MP3, FLAC, OGG, Opus and M4A support depends on the browser and codec.'],
-    ['Where is my file uploaded?', 'Nowhere. Decoding and WAV creation run locally in a dedicated Worker.'],
-    ['Why is WAV the only output format?', 'This is the first verified processing path. Other output codecs will be added after technical and license acceptance.'],
+    ['Where is my file uploaded?', 'Nowhere. Decoding and encoding run locally in a dedicated Worker.'],
+    ['Which output formats are available?', 'WAV PCM16 and Ogg Opus (96 kbps, if the native encoder is available). Other formats require verification.'],
   ],
 } as const;
 export function audioCatalogContent(lang: Lang, base: string) {
@@ -95,6 +95,7 @@ export function audioConverterContent(lang: Lang, base: string) {
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
     '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
     '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
+    '<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="opus">OGG · Opus · 96 kbps</option></select>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(t.convert)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-convert-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
     '<progress id="audio-progress" max="100" value="0" hidden></progress>'+

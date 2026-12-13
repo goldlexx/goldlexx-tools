@@ -13,7 +13,7 @@ export type AudioInputProfile = {
 };
 export type AudioWorkerRequest =
   | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' }
-  | { type: 'convert-wav'; jobId: string; file: File }
+  | { type: 'convert-wav' | 'convert-opus'; jobId: string; file: File }
   | { type: 'trim-wav'; jobId: string; file: File; startSeconds: number; endSeconds: number }
   | { type: 'merge-wav'; jobId: string; files: File[] }
   | { type: 'volume-wav'; jobId: string; file: File; gainDb: number; normalizePeak: boolean; targetPeakDb: number; protectClipping: boolean }
@@ -27,7 +27,7 @@ export type AudioProgress = {
 export type AudioWorkerResponse =
   | { type: 'progress'; jobId: string; progress: AudioProgress }
   | { type: 'probe-complete'; jobId: string; profile: AudioInputProfile; canConvertToWav: true }
-  | { type: 'complete'; jobId: string; fileName: string; mime: 'audio/wav'; bytes: number;
+  | { type: 'complete'; jobId: string; fileName: string; mime: 'audio/wav' | 'audio/ogg'; bytes: number;
       durationSeconds: number; sampleRate: number; channels: number;
       output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string };
       appliedGainDb?: number; sourcePeakDb?: number; outputPeakDb?: number; clippingPrevented?: boolean }

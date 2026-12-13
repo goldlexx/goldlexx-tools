@@ -24,7 +24,7 @@ for(const name of await readdir(dist)){
 }
 const fontLicense=await readFile(new URL('fonts/manrope-LICENSE.txt',dist),'utf8');
 await writeFile(new URL('THIRD-PARTY-NOTICES.txt',dist),
-  'AUDIO TOOLS — internal A1 preview\n'+
+  'AUDIO TOOLS — internal preview\n'+
   'Mediabunny 1.66.7 — MPL-2.0. Source: https://github.com/Vanilagy/mediabunny/tree/v1.66.7\n'+
   'No optional FLAC or MP3 encoder extensions are distributed by this preview.\n\n'+
   'Manrope font license\n'+fontLicense);

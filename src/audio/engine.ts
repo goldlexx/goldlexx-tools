@@ -543,6 +543,9 @@ export async function volumeToWav(
     if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) throw new AudioEngineError('input-invalid');
     if (![44100, 48000].includes(sampleRate) || ![1, 2].includes(channels)) throw new AudioEngineError('codec-unavailable');
     if (durationSeconds > 24 * 60 * 60) throw new AudioEngineError('limits');
+    const estimatedStorage: AudioStorage = await detectOpfs() ? 'opfs' : 'buffer';
+    const earlyLimitError = checkBaselineWav({ durationSeconds, sampleRate, channels }, estimatedStorage);
+    if (earlyLimitError) throw new AudioEngineError(earlyLimitError);
     const sink = new media.AudioSampleSink(track);
     for await (const sample of sink.samples()) {
       throwIfAborted(signal);

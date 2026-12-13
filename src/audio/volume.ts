@@ -126,7 +126,7 @@ export function bindAudioVolume(lang:'ru'|'en'){
     controller?.abort();dispatcher.cancel();clearResult();
     if(sourceUrl)URL.revokeObjectURL(sourceUrl);
     sourceUrl=undefined;sourcePreview.removeAttribute('src');sourcePreview.load();
-    selected=fileInput.files?.[0]??undefined;profile=undefined;info.hidden=true;controls.hidden=true;
+    selected=fileInput.files?.[0]??undefined;fileInput.value='';profile=undefined;info.hidden=true;controls.hidden=true;
     if(!selected){setBusy(false);setStatus(t.noFile);return;}
     if(selected.size<=0||selected.size>audioLimits.inputBytes){setBusy(false);setStatus(t.limits,true);return;}
     sourceUrl=URL.createObjectURL(selected);sourcePreview.src=sourceUrl;sourcePreview.load();

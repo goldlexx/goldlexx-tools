@@ -1,4 +1,4 @@
-name: AUDIO A2
+name: AUDIO preview
 on:
   push:
     branches: ['audio/a2']

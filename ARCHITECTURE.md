@@ -1,4 +1,6 @@
-# Архитектура IMAGE TOOLS
+# Архитектура Goldlexx Tools · PHOTO и DOCUMENTS
+
+Этот документ описывает архитектуру production-кода PHOTO и DOCUMENTS в основной ветке. AUDIO развивается в том же monorepo отдельными ветками и проходит самостоятельную приёмку; VIDEO пока запланирован. Общие принципы платформы и назначение deployment-репозиториев описаны в [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md).
 
 ## Реализация этапов 2–8
 

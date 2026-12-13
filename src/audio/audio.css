@@ -12,7 +12,7 @@
 .audio-home .audio-planned-card[hidden],
 .audio-home .audio-active-card[hidden] { display: none; }
 .audio-home .audio-grid { margin-bottom: 1.25rem; }
-.audio-home .directory-toolbar .cmd-search { min-width: 0; }
+.audio-home .directory-toolbar .cmd-search { display: block; min-width: 0; width: 100%; max-width: none; }
 .audio-workspace { max-width: 780px; }
 .audio-back-link { display: inline-block; margin: .25rem 0 1.25rem; color: var(--accent); text-decoration: none; }
 .audio-workspace__heading { margin-bottom: 1.5rem; }

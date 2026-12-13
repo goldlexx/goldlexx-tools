@@ -3,6 +3,15 @@ import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
+function dataChunk(bytes) {
+  let offset=12;
+  while(offset+8<=bytes.length){
+    const id=bytes.toString('ascii',offset,offset+4),size=bytes.readUInt32LE(offset+4);
+    if(id==='data')return bytes.subarray(offset+8,offset+8+size);
+    offset+=8+size+(size&1);
+  }
+  throw new Error('WAV data chunk not found');
+}
 function makeWav() {
   const rate=48000, channels=2, frames=rate, dataBytes=frames*channels*2;
   const out=Buffer.alloc(44+dataBytes);
@@ -39,6 +48,7 @@ try{
   await page.locator('#audio-file').setInputFiles({name:'a1-fixture.wav',mimeType:'audio/wav',buffer:input});
   await page.waitForFunction(()=>document.querySelector('#audio-convert-run')?.disabled===false,null,{timeout:30000});
   assert.match(await page.locator('#audio-info-codec').textContent(),/pcm|wave/i);
+  await page.evaluate(() => document.querySelector('[data-audio-tool="convert"]').addEventListener('audio:result',event=>{window.__audioBlob=event.detail.blob;}));
   await page.locator('#audio-convert-run').click();
   await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
   await page.evaluate(() => {
@@ -50,13 +60,17 @@ try{
   await page.locator('#audio-download').click();
   const download=await page.evaluate(() => window.__audioDownload);
   assert.equal(download.fileName,'a1-fixture.wav');
-  await page.locator('#audio-preview').evaluate(audio=>{audio.preload='metadata';audio.load();});
-  await page.waitForFunction(()=>document.querySelector('#audio-preview')?.readyState>=1,null,{timeout:15000});
+  const outputBytes=await page.evaluate(async()=>Array.from(new Uint8Array(await window.__audioBlob.arrayBuffer())));
+  const output=Buffer.from(outputBytes);
   const previewInfo=await page.locator('#audio-preview').evaluate(audio=>({src:audio.currentSrc,duration:audio.duration,readyState:audio.readyState}));
   assert.equal(download.href,previewInfo.src,'download must use the generated result');
   assert.ok(previewInfo.src.startsWith('blob:'));
-  assert.ok(previewInfo.readyState>=1,'browser must parse the WAV output');
-  assert.ok(Math.abs(previewInfo.duration-1)<0.05,'WAV duration must be preserved');
+  assert.equal(output.toString('ascii',0,4),'RIFF');
+  assert.equal(output.toString('ascii',8,12),'WAVE');
+  assert.equal(output.readUInt16LE(22),2);
+  assert.equal(output.readUInt32LE(24),48000);
+  assert.equal(output.readUInt16LE(34),16);
+  assert.deepEqual(dataChunk(output),dataChunk(input),'WAV PCM samples must survive the round trip exactly');
   assert.deepEqual(external,[],'audio processing must not call external origins');
   assert.deepEqual(nonGet,[],'audio files must never be uploaded');
   console.log('AUDIO A1 Chromium end-to-end WAV Worker test passed');

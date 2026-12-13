@@ -109,11 +109,13 @@ export async function decodeAvifToBitmap(
 ): Promise<{ bitmap: ImageBitmap; pendingOrientation: number }> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   signal?.throwIfAborted();
+  if (typeof WebAssembly === 'undefined') throw new ImageError('browser-unsupported');
   let mod: DecModule;
   try {
     mod = await loadAvifDecoder();
   } catch {
-    throw new ImageError('browser-unsupported');
+    signal?.throwIfAborted();
+    throw new ImageError('codec-load-failed');
   }
   signal?.throwIfAborted();
   let imageData: ImageData | null;
@@ -136,6 +138,7 @@ export async function encodeAvifBlob(
   signal?: AbortSignal,
 ): Promise<Blob> {
   signal?.throwIfAborted();
+  if (typeof WebAssembly === 'undefined') throw new ImageError('browser-unsupported');
   let mod: EncModule;
   let defaultOptions: typeof import('@jsquash/avif/meta.js')['defaultOptions'];
   try {
@@ -144,7 +147,8 @@ export async function encodeAvifBlob(
       import('@jsquash/avif/meta.js'),
     ]);
   } catch {
-    throw new ImageError('browser-unsupported');
+    signal?.throwIfAborted();
+    throw new ImageError('codec-load-failed');
   }
   signal?.throwIfAborted();
   let out: Uint8Array | null;

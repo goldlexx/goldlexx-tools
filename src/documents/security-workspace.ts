@@ -8,7 +8,7 @@ import { DocumentError, documentError, documentLimits, validatePdfInputs, type D
 import { beginDocumentCheck, documentErrors, renderDocumentResults, updateDocumentProgress } from './workspace.ts';
 import { generateOwnerPassword, targetBytes, validPassword, validateProtection } from './security-settings.ts';
 import { compressionProfileLabel, compressionSummary } from './compression-copy.ts';
-import { prepareDocumentOffline } from './offline.ts';
+import { offlinePrepareTimeoutMs, prepareDocumentOffline } from './offline.ts';
 
 // Passwords are never stored, placed in URLs or sent outside the per-job Worker.
 export function mountSecurityWorkspace(root:HTMLElement,lang:Lang,operation:SecurityDocumentId,dispatcher=new DocumentDispatcher()){
@@ -82,7 +82,7 @@ export function mountSecurityWorkspace(root:HTMLElement,lang:Lang,operation:Secu
   },listen);
   cancel.addEventListener('click',()=>{current?.abort();dispatcher.cancel();},listen);
   clear.addEventListener('click',()=>{if(busy)return;version++;file=undefined;resetResults();resetSecrets();sel('files').textContent='';issue.textContent='';status.textContent='';input.focus();sync();},listen);
-  offline.addEventListener('click',async()=>{const c=begin();if(!c)return;const message=sel('offline-status');message.textContent='';const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),documentLimits.timeoutMs);try{await prepareDocumentOffline(false,c.signal,(done,total)=>update({stage:'engine',completed:done,total}));message.textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}catch(e){if(!disposed)message.textContent=documentErrors[lang][c.signal.aborted?(c.signal.reason instanceof DocumentError?c.signal.reason.code:'cancelled'):documentError(e)];}finally{clearTimeout(timer);finish();}},listen);
+  offline.addEventListener('click',async()=>{const c=begin();if(!c)return;const message=sel('offline-status');message.textContent='';const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),offlinePrepareTimeoutMs);try{await prepareDocumentOffline(false,c.signal,(done,total,loadedBytes,totalBytes)=>update({stage:'engine',completed:done,total,loadedBytes,totalBytes}));message.textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}catch(e){if(!disposed)message.textContent=documentErrors[lang][c.signal.aborted?(c.signal.reason instanceof DocumentError?c.signal.reason.code:'cancelled'):documentError(e)];}finally{clearTimeout(timer);finish();}},listen);
   const dispose=()=>{if(disposed)return;disposed=true;version++;current?.abort();lifetime.abort();dispatcher.dispose();artifacts.dispose();resetSecrets();file=undefined;value=undefined;root.replaceChildren();};
   addEventListener('pagehide',dispose,{once:true});addEventListener('pageshow',e=>{if(e.persisted&&disposed)location.reload();});sync();return {add,isBusy:()=>busy,dispose};
 }

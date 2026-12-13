@@ -30,11 +30,34 @@ async function verified(response, path) {
   return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') === assetHashes[path];
 }
 
+function isReusableAsset(path) {
+  return path.startsWith('/') && /\/(assets|fonts)\//.test(path);
+}
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     try {
       const cache = await caches.open(cacheName);
-      await cache.addAll(precache.map(path => new Request(path, { cache: 'reload' })));
+      const oldNames = (await caches.keys()).filter(name => name.startsWith(prefix) && name !== cacheName && name !== pdfCacheName);
+      const oldCaches = await Promise.all(oldNames.map(name => caches.open(name)));
+      const toFetch = [];
+      for (const path of precache) {
+        let reused = false;
+        if (oldCaches.length && isReusableAsset(path)) {
+          for (const oldCache of oldCaches) {
+            const hit = await oldCache.match(path);
+            if (hit && await verified(hit.clone(), path)) {
+              await cache.put(path, hit);
+              reused = true;
+              break;
+            }
+          }
+        }
+        if (!reused) toFetch.push(path);
+      }
+      for (let i = 0; i < toFetch.length; i += 6) {
+        await cache.addAll(toFetch.slice(i, i + 6).map(path => new Request(path, { cache: 'reload' })));
+      }
       for (const path of precache) {
         if (!await verified(await cache.match(path), path)) throw new Error('Release asset changed: ' + path);
       }

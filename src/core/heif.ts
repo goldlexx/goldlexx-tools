@@ -3,14 +3,14 @@ import { ImageError, pixelLimit, sideLimit } from './headers.ts';
 
 let libheifPromise: Promise<LibheifInstance> | undefined;
 
-async function loadLibheif(): Promise<LibheifInstance> {
+async function loadLibheif(signal?: AbortSignal): Promise<LibheifInstance> {
   if (!libheifPromise) {
     libheifPromise = (async () => {
       const [{ default: build }, { default: wasmUrl }] = await Promise.all([
         import('libheif-js/libheif-wasm/libheif.js'),
         import('libheif-js/libheif-wasm/libheif.wasm?url'),
       ]);
-      const response = await fetch(wasmUrl);
+      const response = await fetch(wasmUrl, { signal });
       if (!response.ok) throw new Error('WASM fetch failed: ' + response.status);
       const wasmBinary = new Uint8Array(await response.arrayBuffer());
       return build({ wasmBinary });
@@ -29,11 +29,13 @@ export async function decodeHeifToBitmap(
 ): Promise<{ bitmap: ImageBitmap; hasAlpha: boolean }> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   signal?.throwIfAborted();
+  if (typeof WebAssembly === 'undefined') throw new ImageError('browser-unsupported');
   let libheif: LibheifInstance;
   try {
-    libheif = await loadLibheif();
+    libheif = await loadLibheif(signal);
   } catch {
-    throw new ImageError('browser-unsupported');
+    signal?.throwIfAborted();
+    throw new ImageError('codec-load-failed');
   }
   signal?.throwIfAborted();
 

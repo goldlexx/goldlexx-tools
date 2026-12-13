@@ -46,5 +46,55 @@ for(const base of ['/','/image-tools/']){
   const before=requested.length;assert.equal(await (await fetchEvent(origin+lazy[0])).text(),'asset');assert.equal(requested.length,before+1);
   assert.equal(await (await fetchEvent(origin+lazy[0])).text(),'asset');assert.equal(requested.length,before+1);
   await caches.open('unrelated');handlers.activate({waitUntil:p=>{pending=p;}});await pending;assert.ok(!store.has(prefix+'old'));assert.ok(store.has('unrelated'));assert.ok(store.has(prefix+'pdf-'+version));
+  // Verify SW upgrade reuses unchanged SHA-256-verified /assets/ entries without re-fetching, and fetches mismatched entries.
+  const version2 = 'd1-test-v2';
+  const sameWasm = base + 'assets/codec.wasm';
+  const changedJs = base + 'assets/app.js';
+  const hashesV2 = {
+    ...Object.fromEntries(shell.map(p => [p, digest('static')])),
+    [sameWasm]: digest('static'),
+    [changedJs]: digest('new-js'),
+    [lazy[0]]: digest('asset'),
+  };
+  const v1Cache = store.get(prefix + version);
+  v1Cache.items.set(origin + sameWasm, new Response('static'));
+  v1Cache.items.set(origin + changedJs, new Response('old-js'));
+  const handlersV2 = {};
+  const globalsV2 = {
+    ...globals,
+    self: { ...globals.self, addEventListener: (type, fn) => handlersV2[type] = fn },
+  };
+  vm.runInNewContext(`const version=${JSON.stringify(version2)};const shellPrecache=${JSON.stringify(shell)};const photoPrecache=${JSON.stringify([sameWasm, changedJs])};const pdfLazy=${JSON.stringify(lazy)};const assetHashes=${JSON.stringify(hashesV2)};\n` + code, globalsV2);
+  requested.length = 0;
+  staticBody = 'new-js';
+  // Provide body per URL so both shell ('static') and changedJs ('new-js') verify on fetch.
+  const origAddAll = caches.open;
+  const v2Requested = [];
+  const customGlobalsV2 = {
+    ...globals,
+    caches: {
+      ...caches,
+      open: async k => {
+        const c = await origAddAll(k);
+        return {
+          ...c,
+          addAll: async rs => {
+            for (const r of rs) {
+              const u = normalize(r);
+              v2Requested.push(u);
+              c.put(u, new Response(u === origin + changedJs ? 'new-js' : 'static'));
+            }
+          },
+        };
+      },
+    },
+    self: { ...globals.self, addEventListener: (type, fn) => handlersV2[type] = fn },
+  };
+  vm.runInNewContext(`const version=${JSON.stringify(version2)};const shellPrecache=${JSON.stringify(shell)};const photoPrecache=${JSON.stringify([sameWasm, changedJs])};const pdfLazy=${JSON.stringify(lazy)};const assetHashes=${JSON.stringify(hashesV2)};\n` + code, customGlobalsV2);
+  handlersV2.install({ waitUntil: p => { pending = p; } });
+  await pending;
+  assert.ok(!v2Requested.includes(origin + sameWasm), 'Unchanged verified WASM must be reused without network fetch');
+  assert.ok(v2Requested.includes(origin + changedJs), 'Mismatched JS must be fetched from network');
+  assert.ok(v2Requested.includes(origin + shell[0]), 'HTML route must not be reused from old cache');
   console.log('PASS SW handler simulation',base,'install/cache/allowlist/activation; browser not tested');
 }

@@ -85,6 +85,15 @@ export function beginDocumentCheck(lang: Lang, status: HTMLElement, progress: HT
 export function updateDocumentProgress(p: DocumentProgress, lang: Lang, status: HTMLElement, progress: HTMLProgressElement, checking = false) {
   const labels: Record<DocumentProgress['stage'], readonly [string,string]> = { read:['Чтение','Reading'],engine:['Загрузка компонента','Loading engine'],process:['Обработка','Processing'],verify:['Проверка','Verifying'],export:['Подготовка результата','Preparing result'] };
   status.textContent = checking ? checkingPdf[lang] : labels[p.stage][lang==='ru'?0:1]; progress.hidden=false;
+  if(!checking && p.stage==='engine' && typeof p.loadedBytes==='number' && typeof p.totalBytes==='number' && p.totalBytes>0) {
+    const unit = lang==='ru' ? 'МБ' : 'MB';
+    const fmt = (bytes: number) => (bytes / 1_048_576).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const loaded = Math.min(p.loadedBytes, p.totalBytes);
+    progress.max = p.totalBytes;
+    progress.value = loaded;
+    status.textContent += ` ${fmt(loaded)} / ${fmt(p.totalBytes)} ${unit}` + (p.total ? ` (${p.completed}/${p.total})` : '');
+    return;
+  }
   if(p.total===null) progress.removeAttribute('value'); else { progress.max=p.total; progress.value=p.completed; status.textContent+=` ${p.completed}/${p.total}`; }
 }
 export function renderDocumentResults(value: DocumentResult, lang: Lang, results: HTMLElement, artifacts: DocumentArtifacts, onError:()=>void, prioritizeDownload = false) {

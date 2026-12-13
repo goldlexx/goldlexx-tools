@@ -10,7 +10,7 @@ import { initialPagePlan,movePage,rotatePlan,removePlan,duplicatePlan,type Edita
 import { rasterDimensions,readLimits } from './read-layout.ts';
 import { executeReadPdf,inspectReadablePdf,renderLazyThumbnail } from './read-operations.ts';
 import { openLocalPdf } from './engines.ts';
-import { prepareDocumentOffline } from './offline.ts';
+import { offlinePrepareTimeoutMs, prepareDocumentOffline } from './offline.ts';
 
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,cls='',text?:string):HTMLElementTagNameMap[K]=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 export function mountExtendedWorkspace(root:HTMLElement,lang:Lang,operation:ExtendedDocumentId,dispatcher=new DocumentDispatcher()){
@@ -102,7 +102,7 @@ export function mountExtendedWorkspace(root:HTMLElement,lang:Lang,operation:Exte
   }catch(e){fail(e,c.signal);}finally{clearTimeout(timer);finish();}},listen);
  cancel.addEventListener('click',()=>{current?.abort(new DocumentError('cancelled'));dispatcher.cancel();},listen);
  clear.addEventListener('click',async()=>{const c=begin();if(!c)return;try{await stopThumbs();resetFile();input.value='';}finally{finish();input.focus();}},listen);
- offline.addEventListener('click',async()=>{const c=begin();if(!c)return;const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),documentLimits.timeoutMs);try{await stopThumbs();await prepareDocumentOffline(true,c.signal,(done,total)=>update({stage:'engine',completed:done,total}),organize);get('offline-status').textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}catch(e){fail(e,c.signal);}finally{clearTimeout(timer);finish();}},listen);
+ offline.addEventListener('click',async()=>{const c=begin();if(!c)return;const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),offlinePrepareTimeoutMs);try{await stopThumbs();await prepareDocumentOffline(true,c.signal,(done,total,loadedBytes,totalBytes)=>update({stage:'engine',completed:done,total,loadedBytes,totalBytes}),organize);get('offline-status').textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}catch(e){fail(e,c.signal);}finally{clearTimeout(timer);finish();}},listen);
  if(!observer)addEventListener('scroll',scheduleVisible,{passive:true,signal:lifetime.signal});
  const dispose=()=>{if(disposed)return;disposed=true;current?.abort();thumbController?.abort();observer?.disconnect();pending.clear();lifetime.abort();dispatcher.dispose();root.replaceChildren();artifacts.dispose();thumbs.dispose();file=undefined;info=undefined;plan=[];selected.clear();urls.clear();value=undefined;};
  addEventListener('pagehide',dispose,{once:true});addEventListener('pageshow',e=>{if(e.persisted&&disposed)location.reload();});sync();return {add,dispose,isBusy:()=>busy};

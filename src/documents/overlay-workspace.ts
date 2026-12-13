@@ -10,7 +10,7 @@ import { beginDocumentCheck, documentErrors,renderDocumentResults,updateDocument
 import { overlayLimits,overlaySelection,numberLabels,type NumberFormat } from './overlay-layout.ts';
 import { makeTextStamp,makeImageStamp,makeDrawingStamp } from './overlay-images.ts';
 import { awaitPdf,openLocalPdf } from './engines.ts';
-import { prepareDocumentOffline } from './offline.ts';
+import { offlinePrepareTimeoutMs, prepareDocumentOffline } from './offline.ts';
 
 export function mountOverlayWorkspace(root:HTMLElement,lang:Lang,operation:OverlayDocumentId,dispatcher=new DocumentDispatcher()){
  const ru=lang==='ru',t=(r:string,e:string)=>ru?r:e,watermark=operation==='pdf-watermark',signature=operation==='pdf-signature',number=operation==='pdf-number';
@@ -72,9 +72,9 @@ export function mountOverlayWorkspace(root:HTMLElement,lang:Lang,operation:Overl
   root.querySelector('.doc-file-picker')?.classList.toggle('is-disabled',busy);
  }
  const update=(p:DocumentProgress)=>updateDocumentProgress(p,lang,status,progress);
- async function task(fn:(signal:AbortSignal)=>Promise<void>){
+ async function task(fn:(signal:AbortSignal)=>Promise<void>, timeoutMs:number = documentLimits.timeoutMs){
   if(busy||disposed)return;busy=true;const c=new AbortController();current=c;issue.textContent='';sync();
-  const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),documentLimits.timeoutMs);
+  const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),timeoutMs);
   try{await fn(c.signal);c.signal.throwIfAborted();}
   catch(e){if(!disposed){issue.textContent=documentErrors[lang][documentError(c.signal.aborted?c.signal.reason:e)];status.textContent='';}}
   finally{clearTimeout(timer);if(current===c)current=undefined;busy=false;if(!disposed){progress.hidden=true;sync();}}
@@ -165,7 +165,7 @@ export function mountOverlayWorkspace(root:HTMLElement,lang:Lang,operation:Overl
  previewPage.addEventListener('change',()=>{if(!value)return;const artifact=value.artifacts[0].blob,index=Number(previewPage.value);void task(async signal=>{await renderPreview(artifact,index,signal);status.textContent=t('Предпросмотр готов','Preview ready');});},listen);
  cancel.addEventListener('click',()=>{current?.abort(new DocumentError('cancelled'));dispatcher.cancel();},listen);
  clear.addEventListener('click',()=>{if(!busy){resetFile();status.textContent='';issue.textContent='';sync();input.focus();}},listen);
- offline.addEventListener('click',()=>void task(async signal=>{await prepareDocumentOffline(true,signal,(done,total)=>update({stage:'engine',completed:done,total}));get('offline-status').textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}),listen);
+ offline.addEventListener('click',()=>void task(async signal=>{await prepareDocumentOffline(true,signal,(done,total,loadedBytes,totalBytes)=>update({stage:'engine',completed:done,total,loadedBytes,totalBytes}));get('offline-status').textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');},offlinePrepareTimeoutMs),listen);
  const dispose=()=>{if(disposed)return;disposed=true;current?.abort(new DocumentError('cancelled'));lifetime.abort();dispatcher.dispose();artifacts.dispose();resetFile();if(drawingCanvas){drawingCanvas.width=0;drawingCanvas.height=0;}root.replaceChildren();};
  addEventListener('pagehide',dispose,{once:true});addEventListener('pageshow',e=>{if(e.persisted&&disposed)location.reload();});sync();return {add,dispose,isBusy:()=>busy};
 }

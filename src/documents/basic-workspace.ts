@@ -8,7 +8,7 @@ import { DocumentError, documentError, documentLimits, validatePdfInputs, type D
 import { splitGroups } from './page-selection.ts';
 import { beginDocumentCheck, documentErrors, renderDocumentResults, updateDocumentProgress } from './workspace.ts';
 import { renderPageThumbnails } from './preview.ts';
-import { prepareDocumentOffline } from './offline.ts';
+import { offlinePrepareTimeoutMs, prepareDocumentOffline } from './offline.ts';
 
 interface Entry { file: File; info: PdfInputInfo }
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] => {
@@ -158,7 +158,7 @@ export function mountBasicDocumentWorkspace(root: HTMLElement, lang: Lang, opera
   },listener);
   cancel.addEventListener('click',()=>{current?.abort(new DocumentError('cancelled'));dispatcher.cancel();},listener);
   clear.addEventListener('click',()=>{if(busy)return;entries=[];clearPreview();resetEdits();renderFiles();issue.textContent='';status.textContent='';input.focus();sync();},listener);
-  offline.addEventListener('click',async()=>{const c=begin();if(!c)return;const message=select('offline-status');message.textContent='';const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),documentLimits.timeoutMs);try{await prepareDocumentOffline(rotate,c.signal,(done,total)=>update({stage:'engine',completed:done,total}));message.textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}catch(e){notifyError(e,c.signal);message.textContent=t('Если сайт открыт впервые, дождитесь установки офлайн-компонентов или перезагрузите страницу и повторите.','On a first visit, wait for offline setup or reload and retry.');}finally{clearTimeout(timer);finish();}},listener);
+  offline.addEventListener('click',async()=>{const c=begin();if(!c)return;const message=select('offline-status');message.textContent='';const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),offlinePrepareTimeoutMs);try{await prepareDocumentOffline(rotate,c.signal,(done,total,loadedBytes,totalBytes)=>update({stage:'engine',completed:done,total,loadedBytes,totalBytes}));message.textContent=t('Компоненты сохранены для офлайн-работы.','Components cached for offline use.');}catch(e){notifyError(e,c.signal);message.textContent=t('Если сайт открыт впервые, дождитесь установки офлайн-компонентов или перезагрузите страницу и повторите.','On a first visit, wait for offline setup or reload and retry.');}finally{clearTimeout(timer);finish();}},listener);
   const dispose=()=>{if(disposed)return;disposed=true;current?.abort();lifetime.abort();dispatcher.dispose();artifacts.dispose();thumbnails.dispose();entries=[];thumbUrls=[];selection.clear();value=undefined;root.replaceChildren();};
   addEventListener('pagehide',dispose,{once:true});addEventListener('pageshow',e=>{if(e.persisted&&disposed)location.reload();});
   sync();return {add,isBusy:()=>busy,dispose};

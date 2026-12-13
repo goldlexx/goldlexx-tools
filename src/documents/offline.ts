@@ -1,6 +1,14 @@
 import { DocumentError } from './contracts.ts';
+export const offlinePrepareTimeoutMs = 180_000;
+const QPDF_PACK_BYTES = 2_650_494;
+const PDFJS_PACK_BYTES = 6_044_504;
 // Only approved release resources; no user-controlled URL or payload. Fetch with bounded concurrency.
-export async function prepareDocumentOffline(rotate:boolean,signal:AbortSignal,onProgress:(done:number,total:number)=>void, qpdf=true) {
+export async function prepareDocumentOffline(
+  rotate: boolean,
+  signal: AbortSignal,
+  onProgress: (done: number, total: number, loadedBytes: number, totalBytes: number) => void,
+  qpdf = true,
+) {
   if(!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) throw new DocumentError('engine-unavailable');
   const base=import.meta.env.BASE_URL;
   const response=await fetch(base+'pdf-engine-manifest.json',{signal});
@@ -12,30 +20,29 @@ export async function prepareDocumentOffline(rotate:boolean,signal:AbortSignal,o
   const targets=(files as string[]).filter(f=>qpdf&&f.startsWith('engine/')&&!f.startsWith('engine/notices/')||rotate&&f.startsWith('pdfjs/'));
   if((qpdf&&(!targets.includes('engine/qpdf.wasm')||!targets.includes('engine/qpdf.mjs')))||(rotate&&!targets.includes('pdfjs/build/pdf.worker.mjs')))throw new DocumentError('engine-unavailable');
   signal.throwIfAborted();
+  const totalBytes = (qpdf ? QPDF_PACK_BYTES : 0) + (rotate ? PDFJS_PACK_BYTES : 0);
   const batch=new AbortController();
   const onAbort=()=>batch.abort(signal.reason);
   signal.addEventListener('abort',onAbort,{once:true});
-  let next=0, completed=0;
+  let next=0, completed=0, loadedBytes=0;
+  onProgress(0, targets.length, 0, totalBytes);
   const concurrency=Math.min(6, targets.length);
   const worker=async()=>{
     while(!batch.signal.aborted){
       const index=next++;
       if(index>=targets.length)return;
       const path=base+'pdf-engines/'+targets[index];
-      let res:Response;
+      let res:Response, size=0;
       try{
         res=await fetch(path,{signal:batch.signal});
+        if(!res.ok||res.redirected)throw new DocumentError('engine-unavailable');
+        size=(await res.arrayBuffer()).byteLength;
       }catch(error){
         if(!batch.signal.aborted)batch.abort(error);
         throw error;
       }
-      if(!res.ok||res.redirected){
-        const err=new DocumentError('engine-unavailable');
-        batch.abort(err);
-        throw err;
-      }
-      void res.body?.cancel().catch(()=>undefined);
-      onProgress(++completed,targets.length);
+      loadedBytes+=size;
+      onProgress(++completed,targets.length,Math.min(loadedBytes,totalBytes),totalBytes);
     }
   };
   try{

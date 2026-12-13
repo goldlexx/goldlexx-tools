@@ -145,7 +145,7 @@ export type ErrorCode =
   | 'heic-limit' | 'heic-worker-limit'
   | 'collage-min-files' | 'collage-max-files' | 'collage-invalid' | 'collage-limit' | 'collage-failed'
   | 'memory-limit' | 'export-failed' | 'invalid-header'
-  | 'animated-image' | 'png-depth' | 'browser-unsupported' | 'width-required' | 'result-limit' | 'worker-resize-required';
+  | 'animated-image' | 'png-depth' | 'browser-unsupported' | 'codec-load-failed' | 'width-required' | 'result-limit' | 'worker-resize-required';
 
 export interface FileIssue {
   code: ErrorCode;

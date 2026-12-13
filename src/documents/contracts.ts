@@ -12,7 +12,7 @@ export function documentError(error: unknown): DocumentErrorCode {
   return error instanceof DocumentError ? error.code : 'failed';
 }
 export type DocumentStage = 'read' | 'engine' | 'process' | 'verify' | 'export';
-export interface DocumentProgress { stage: DocumentStage; completed: number; total: number | null }
+export interface DocumentProgress { stage: DocumentStage; completed: number; total: number | null; loadedBytes?: number; totalBytes?: number }
 export interface DocumentArtifact { name: string; blob: Blob; width?: number; height?: number }
 // Options are typed at the operation boundary; no arbitrary CLI command is accepted.
 export interface OverlayStamp { image:Blob; mode:'points'|'percent'; width:number }

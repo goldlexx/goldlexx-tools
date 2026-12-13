@@ -2,6 +2,8 @@ import type { AudioErrorCode, AudioInputProfile, AudioStorage } from './contract
 export const MiB = 1024 ** 2;
 export const audioLimits = Object.freeze({
   inputBytes: 128 * MiB,
+  mergeInputBytes: 128 * MiB,
+  mergeFiles: 20,
   opfsSeconds: 600,
   bufferSeconds: 60,
   bufferBytes: 16 * MiB,
@@ -11,6 +13,17 @@ export function checkTrimRange(startSeconds: number, endSeconds: number, duratio
   if (!Number.isFinite(startSeconds) || !Number.isFinite(endSeconds) || !Number.isFinite(durationSeconds) ||
     startSeconds < 0 || endSeconds <= startSeconds || durationSeconds <= 0 || endSeconds > durationSeconds + 0.000001) {
     return 'invalid-range';
+  }
+  return null;
+}
+export function checkMergeInputs(files: readonly Pick<File,'size'>[]): AudioErrorCode | null {
+  if (files.length < 2 || files.length > audioLimits.mergeFiles) return 'limits';
+  let totalBytes = 0;
+  for (const file of files) {
+    const error = checkInputSize(file.size);
+    if (error) return error;
+    totalBytes += file.size;
+    if (totalBytes > audioLimits.mergeInputBytes) return 'limits';
   }
   return null;
 }

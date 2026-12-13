@@ -23,9 +23,12 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node qa/audio/a1-unit.mjs
       - run: node qa/audio/a2-unit.mjs
+      - run: node qa/audio/a3-unit.mjs
       - run: npm run build
       - run: node qa/audio/a1-build.mjs
       - run: node qa/audio/a2-build.mjs
+      - run: node qa/audio/a3-build.mjs
       - run: npx playwright install --with-deps chromium
       - run: node qa/audio/a1-browser.mjs
       - run: node qa/audio/a2-browser.mjs
+      - run: node qa/audio/a3-browser.mjs

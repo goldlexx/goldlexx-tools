@@ -40,10 +40,10 @@ export default defineConfig({
           } catch(error) { next(error); }
           return;
         }
-        if(includeAudio && [base,base+'en/',base+'convert/',base+'en/convert/',base+'trim/',base+'en/trim/'].includes(path)) {
+        if(includeAudio && [base,base+'en/',base+'convert/',base+'en/convert/',base+'trim/',base+'en/trim/',base+'merge/',base+'en/merge/'].includes(path)) {
           try {
             const template=await readFile(resolve(import.meta.dirname,'audio.html'),'utf8');
-            const tool=path.endsWith('/convert/')?'convert':path.endsWith('/trim/')?'trim':undefined;
+            const tool=path.endsWith('/convert/')?'convert':path.endsWith('/trim/')?'trim':path.endsWith('/merge/')?'merge':undefined;
             res.setHeader('Content-Type','text/html; charset=utf-8');
             res.end(await server.transformIndexHtml(path,renderAudioHtml(template,lang,base,false,tool)));
           } catch(error) { next(error); }

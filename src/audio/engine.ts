@@ -1,5 +1,5 @@
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
-import { audioLimits, checkBaselineWav, checkInputSize, checkTrimRange, safeAudioBaseName } from './limits.ts';
+import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName } from './limits.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -118,7 +118,103 @@ async function makeWriter(jobId: string): Promise<OutputWriter> {
   try { return await makeOpfsWriter(jobId); }
   catch { return makeBufferWriter(); }
 }
-export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' = 'convert'): Promise<AudioInputProfile> {
+
+const MERGE_SAMPLE_RATE = 48000;
+const MERGE_CHANNELS = 2;
+const RESAMPLE_RADIUS = 16;
+function sinc(value: number) {
+  if (Math.abs(value) < 1e-8) return 1;
+  const angle = Math.PI * value;
+  return Math.sin(angle) / angle;
+}
+class StreamingMergeResampler {
+  private pending = new Float32Array(0);
+  private pendingStartFrame = 0;
+  private inputFrames = 0;
+  private outputFrames = 0;
+  private readonly cutoff: number;
+  constructor(private readonly inputRate: number) {
+    this.cutoff = Math.min(1, MERGE_SAMPLE_RATE / inputRate) * 0.94;
+  }
+  get framesWritten() { return this.outputFrames; }
+  push(data: Float32Array, frames: number, channels: number): Float32Array[] {
+    const stereo = new Float32Array(frames * MERGE_CHANNELS);
+    if (channels === 1) {
+      for (let frame = 0; frame < frames; frame++) {
+        const value = data[frame] ?? 0;
+        stereo[frame * 2] = value;
+        stereo[frame * 2 + 1] = value;
+      }
+    } else {
+      stereo.set(data.subarray(0, frames * MERGE_CHANNELS));
+    }
+    if (this.inputRate === MERGE_SAMPLE_RATE) {
+      this.inputFrames += frames;
+      this.outputFrames += frames;
+      return frames ? [stereo] : [];
+    }
+    const combined = new Float32Array(this.pending.length + stereo.length);
+    combined.set(this.pending);
+    combined.set(stereo, this.pending.length);
+    this.pending = combined;
+    this.inputFrames += frames;
+    return this.drain(false);
+  }
+  finish(): Float32Array[] {
+    return this.inputRate === MERGE_SAMPLE_RATE ? [] : this.drain(true);
+  }
+  private drain(final: boolean): Float32Array[] {
+    const targetFrames = final
+      ? Math.round(this.inputFrames * MERGE_SAMPLE_RATE / this.inputRate)
+      : Number.POSITIVE_INFINITY;
+    const chunks: Float32Array[] = [];
+    let chunk = new Float32Array(4096 * MERGE_CHANNELS);
+    let chunkFrames = 0;
+    while (this.outputFrames < targetFrames) {
+      const position = this.outputFrames * this.inputRate / MERGE_SAMPLE_RATE;
+      const center = Math.floor(position);
+      if (!final && center + RESAMPLE_RADIUS >= this.inputFrames) break;
+      const pendingFrames = this.pending.length / MERGE_CHANNELS;
+      let left = 0, right = 0, weightSum = 0;
+      for (let tap = -RESAMPLE_RADIUS + 1; tap <= RESAMPLE_RADIUS; tap++) {
+        const rawIndex = center + tap;
+        const distance = position - rawIndex;
+        if (Math.abs(distance) >= RESAMPLE_RADIUS) continue;
+        const sampleIndex = Math.max(0, Math.min(this.inputFrames - 1, rawIndex));
+        const relativeIndex = sampleIndex - this.pendingStartFrame;
+        if (relativeIndex < 0 || relativeIndex >= pendingFrames) throw new AudioEngineError('processing');
+        const window = 0.5 + 0.5 * Math.cos(Math.PI * distance / RESAMPLE_RADIUS);
+        const weight = this.cutoff * sinc(distance * this.cutoff) * window;
+        const offset = relativeIndex * MERGE_CHANNELS;
+        left += (this.pending[offset] ?? 0) * weight;
+        right += (this.pending[offset + 1] ?? 0) * weight;
+        weightSum += weight;
+      }
+      const divisor = Math.abs(weightSum) > 1e-12 ? weightSum : 1;
+      chunk[chunkFrames * 2] = left / divisor;
+      chunk[chunkFrames * 2 + 1] = right / divisor;
+      chunkFrames++;
+      this.outputFrames++;
+      if (chunkFrames === 4096) {
+        chunks.push(chunk);
+        chunk = new Float32Array(4096 * MERGE_CHANNELS);
+        chunkFrames = 0;
+      }
+    }
+    if (chunkFrames) chunks.push(chunk.slice(0, chunkFrames * MERGE_CHANNELS));
+    const nextPosition = this.outputFrames * this.inputRate / MERGE_SAMPLE_RATE;
+    const keepFrom = Math.max(0, Math.floor(nextPosition) - RESAMPLE_RADIUS - 1);
+    const availableFrames = this.pending.length / MERGE_CHANNELS;
+    const dropFrames = Math.min(Math.max(0, keepFrom - this.pendingStartFrame), availableFrames);
+    if (dropFrames) {
+      this.pending = this.pending.slice(dropFrames * MERGE_CHANNELS);
+      this.pendingStartFrame += dropFrames;
+    }
+    return chunks;
+  }
+}
+
+export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' = 'convert'): Promise<AudioInputProfile> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
   throwIfAborted(signal);
@@ -258,4 +354,148 @@ export async function convertToWav(
     if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
     throw new AudioEngineError('processing');
   } finally { input.dispose(); }
+
+export async function mergeToWav(
+  files: File[], jobId: string, signal: AbortSignal,
+  progress: (value: AudioProgress) => void,
+): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
+  output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
+  const inputError = checkMergeInputs(files);
+  if (inputError) throw new AudioEngineError(inputError);
+  throwIfAborted(signal);
+  progress({ phase: 'engine', processedFrames: 0 });
+  const media = await loadMedia();
+  throwIfAborted(signal);
+  const formats = [media.WAVE, media.MP3, media.FLAC, media.OGG, media.MP4];
+  const profiles: Array<{ sampleRate: number; channels: number; durationSeconds: number }> = [];
+  let totalDuration = 0;
+  for (let index = 0; index < files.length; index++) {
+    throwIfAborted(signal);
+    progress({ phase: 'probe', processedFrames: 0 });
+    const input = new media.Input({
+      source: new media.BlobSource(files[index], { maxCacheSize: 4 * 1024 ** 2 }),
+      formats,
+    });
+    try {
+      if (!await input.canRead()) throw new AudioEngineError('input-invalid');
+      const track = await input.getPrimaryAudioTrack();
+      if (!track) throw new AudioEngineError('input-invalid');
+      if (!await track.canDecode()) throw new AudioEngineError('codec-unavailable');
+      const [sampleRate, channels, metadataDuration] = await Promise.all([
+        track.getSampleRate(), track.getNumberOfChannels(), track.getDurationFromMetadata(),
+      ]);
+      const durationSeconds = metadataDuration && metadataDuration > 0 ? metadataDuration : await track.computeDuration();
+      if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) throw new AudioEngineError('input-invalid');
+      if (![44100, 48000].includes(sampleRate) || ![1, 2].includes(channels)) throw new AudioEngineError('codec-unavailable');
+      if (durationSeconds > 24 * 60 * 60) throw new AudioEngineError('limits');
+      profiles.push({ sampleRate, channels, durationSeconds });
+      totalDuration += durationSeconds;
+    } catch (error) {
+      if (error instanceof AudioEngineError) throw error;
+      if (signal.aborted) throw new AudioEngineError('cancelled');
+      const message = error instanceof Error ? error.message.toLowerCase() : '';
+      if (message.includes('quota')) throw new AudioEngineError('quota');
+      if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
+      throw new AudioEngineError('input-invalid');
+    } finally { input.dispose(); }
+  }
+  if (!Number.isFinite(totalDuration) || totalDuration <= 0) throw new AudioEngineError('input-invalid');
+  const totalFrames = Math.max(1, Math.ceil(totalDuration * MERGE_SAMPLE_RATE));
+  let writer: OutputWriter | undefined;
+  let output: InstanceType<typeof media.Output> | undefined;
+  let source: InstanceType<typeof media.AudioSampleSource> | undefined;
+  let finalized = false;
+  let processedFrames = 0;
+  try {
+    writer = await makeWriter(jobId);
+    const profileError = checkBaselineWav({
+      durationSeconds: totalDuration, sampleRate: MERGE_SAMPLE_RATE, channels: MERGE_CHANNELS,
+    }, writer.storage);
+    if (profileError) throw new AudioEngineError(profileError);
+    throwIfAborted(signal);
+    output = new media.Output({
+      format: new media.WavOutputFormat(),
+      target: new media.StreamTarget(new WritableStream<{ data: Uint8Array; position: number }>({
+        write(chunk) { writer!.write(chunk.data, chunk.position); },
+      })),
+    });
+    source = new media.AudioSampleSource({ codec: 'pcm-s16' });
+    output.addAudioTrack(source);
+    await output.start();
+    const addOutputBlock = async (data: Float32Array) => {
+      if (!data.length) return;
+      throwIfAborted(signal);
+      const frames = data.length / MERGE_CHANNELS;
+      const block = new media.AudioSample({
+        data, format: 'f32', numberOfChannels: MERGE_CHANNELS, sampleRate: MERGE_SAMPLE_RATE,
+        timestamp: processedFrames / MERGE_SAMPLE_RATE,
+      });
+      try { await source!.add(block); }
+      finally { block.close(); }
+      processedFrames += frames;
+      progress({ phase: 'process', processedFrames, totalFrames });
+    };
+    for (let index = 0; index < files.length; index++) {
+      throwIfAborted(signal);
+      const input = new media.Input({
+        source: new media.BlobSource(files[index], { maxCacheSize: 4 * 1024 ** 2 }),
+        formats,
+      });
+      try {
+        if (!await input.canRead()) throw new AudioEngineError('input-invalid');
+        const track = await input.getPrimaryAudioTrack();
+        if (!track) throw new AudioEngineError('input-invalid');
+        if (!await track.canDecode()) throw new AudioEngineError('codec-unavailable');
+        const [sampleRate, channels] = await Promise.all([track.getSampleRate(), track.getNumberOfChannels()]);
+        if (sampleRate !== profiles[index].sampleRate || channels !== profiles[index].channels) {
+          throw new AudioEngineError('input-invalid');
+        }
+        const resampler = new StreamingMergeResampler(sampleRate);
+        const sink = new media.AudioSampleSink(track);
+        for await (const sample of sink.samples()) {
+          throwIfAborted(signal);
+          const frames = sample.numberOfFrames;
+          const data = new Float32Array(frames * channels);
+          try {
+            sample.copyTo(data, { format: 'f32', planeIndex: 0 });
+            for (const block of resampler.push(data, frames, channels)) await addOutputBlock(block);
+          } finally { sample.close(); }
+        }
+        for (const block of resampler.finish()) await addOutputBlock(block);
+        input.dispose();
+      } catch (error) {
+        if (error instanceof AudioEngineError) throw error;
+        if (signal.aborted) throw new AudioEngineError('cancelled');
+        const message = error instanceof Error ? error.message.toLowerCase() : '';
+        if (message.includes('quota')) throw new AudioEngineError('quota');
+        if (message.includes('limit') || message.includes('too large')) throw new AudioEngineError('limits');
+        if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
+        throw new AudioEngineError('processing');
+      } finally { input.dispose(); }
+    }
+    throwIfAborted(signal);
+    if (processedFrames <= 0) throw new AudioEngineError('input-invalid');
+    source.close();
+    progress({ phase: 'finalize', processedFrames, totalFrames });
+    await output.finalize();
+    finalized = true;
+    const result = await writer.finish();
+    return {
+      fileName: safeAudioBaseName(files[0].name) + '-merged.wav', bytes: result.bytes,
+      durationSeconds: processedFrames / MERGE_SAMPLE_RATE, sampleRate: MERGE_SAMPLE_RATE,
+      channels: MERGE_CHANNELS, output: result.output, storage: writer.storage,
+    };
+  } catch (error) {
+    if (output && !finalized) await output.cancel().catch(() => {});
+    await writer?.abort().catch(() => {});
+    if (error instanceof AudioEngineError) throw error;
+    if (signal.aborted) throw new AudioEngineError('cancelled');
+    const message = error instanceof Error ? error.message.toLowerCase() : '';
+    if (message.includes('quota')) throw new AudioEngineError('quota');
+    if (message.includes('limit') || message.includes('too large')) throw new AudioEngineError('limits');
+    if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
+    throw new AudioEngineError('processing');
+  }
+}
+
 }

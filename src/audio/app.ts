@@ -9,6 +9,7 @@ import { bindToolSearch } from '../ui/tool-search.ts';
 import { bindAudioCatalog } from './catalog.ts';
 import { bindAudioConverter } from './converter.ts';
 import { bindAudioTrimmer } from './trimmer.ts';
+import { bindAudioMerger } from './merger.ts';
 
 const lang=document.documentElement.lang==='en'?'en':'ru';
 const toggle=required<HTMLButtonElement>('theme-toggle');
@@ -23,3 +24,4 @@ bindPrivatePrivacy(()=>lang,'audio');
 bindAudioCatalog(lang);
 bindAudioConverter(lang);
 bindAudioTrimmer(lang);
+bindAudioMerger(lang);

@@ -12,9 +12,10 @@ export type AudioInputProfile = {
   outputStorage: AudioStorage;
 };
 export type AudioWorkerRequest =
-  | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' }
+  | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' | 'merge' }
   | { type: 'convert-wav'; jobId: string; file: File }
   | { type: 'trim-wav'; jobId: string; file: File; startSeconds: number; endSeconds: number }
+  | { type: 'merge-wav'; jobId: string; files: File[] }
   | { type: 'cancel'; jobId: string };
 export type AudioProgress = {
   phase: 'engine' | 'probe' | 'process' | 'finalize';

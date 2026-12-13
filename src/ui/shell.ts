@@ -4,13 +4,11 @@ import { icon } from './icons.ts';
 import { escapeCatalogText as esc } from './catalog-components.ts';
 import type { ToolId } from '../tools.ts';
 import { applyThemePreference } from './theme.ts';
-import { catalogDirections, directions, directionHomeHref, directionPath } from '../directions.ts';
+import { catalogDirections, directionHomeHref, directionPath } from '../directions.ts';
 import { audioToolPath, type AudioRoute } from '../audio/registry.ts';
 
 export type Direction = 'portal' | 'images' | 'documents' | 'audio';
-const navigationDirections = (direction: Direction) => direction === 'audio'
-  ? [...catalogDirections, ...directions.filter(d => d.id === 'audio')]
-  : catalogDirections;
+const navigationDirections = (_direction: Direction) => catalogDirections;
 const navAttr = (nav?:string) => nav ? ' data-nav="'+esc(nav)+'"' : '';
 const current = (active:boolean) => active ? ' aria-current="page"' : '';
 const homeHref=(direction:Direction,lang:Lang,base:string)=>directionHomeHref(direction,base,lang);

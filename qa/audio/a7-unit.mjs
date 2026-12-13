@@ -20,4 +20,19 @@ for(const lang of ['ru','en']){
   assert.ok(!notFound.includes('rel="canonical"'));
 }
 assert.throws(()=>renderAudioHtml(template,'ru','/',false,undefined,true),/SITE_ORIGIN/);
+for(const lang of ['ru','en']){
+  const home=renderAudioHtml(template,lang,'/');
+  assert.ok(home.includes('class="action-ribbon"'));
+  assert.ok(home.includes('class="privacy-bar"'));
+  assert.ok(home.includes('class="u-faq home-faq"'));
+  assert.doesNotMatch(home,/audio-home__trust|audio-preview-note|Пять аудиоинструментов|Five audio tools/);
+  assert.equal((home.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,5);
+  const tool=renderAudioHtml(template,lang,'/',false,'trim');
+  assert.ok(tool.includes('class="subbar"'));
+  assert.ok(tool.includes('class="btn btn--ghost btn--sm"'));
+  assert.ok(tool.includes('class="audio-converter-panel"'));
+  assert.ok(tool.includes('class="privacy-bar"'));
+  assert.doesNotMatch(tool,/audio-breadcrumb|audio-local-note|audio-workspace__heading/);
+}
+
 console.log('AUDIO A7 production SEO and preview noindex unit checks passed');

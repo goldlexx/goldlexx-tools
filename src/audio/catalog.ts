@@ -1,12 +1,12 @@
 import type { Lang } from '../i18n.ts';
 import { catalogIntro, catalogSearchText, catalogTab, escapeCatalogText as esc, faqBody, searchField } from '../ui/catalog-components.ts';
 import { icon } from '../ui/icons.ts';
-import { renderHeader, renderFooter } from '../ui/shell.ts';
+import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { audioCategories, audioTools, audioToolPath, type AudioRoute } from './registry.ts';
 
 const copy = {
   ru: { title: 'Инструменты для аудио в браузере', description: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
-    preview: 'Пять аудиоинструментов уже доступны. Обработка выполняется прямо в браузере, без загрузки файлов на сервер.', availableCount: '5 инструментов доступны', localProcessing: 'Файлы остаются на устройстве', free: 'Бесплатно', planned: 'В разработке', reset: 'Сбросить фильтры', tools: 'Аудиоинструменты',
+    planned: 'В разработке', reset: 'Сбросить фильтры', tools: 'Аудиоинструменты',
     search: 'Поиск по инструментам', placeholder: 'Название инструмента', filters: 'Категории инструментов',
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
@@ -25,7 +25,7 @@ const copy = {
     backToCatalog: 'Все инструменты', speedTitle: 'Скорость аудио', speedDescription: 'Ускоряйте и замедляйте запись, сохраняя высоту голоса и музыки.', speedValue: 'Скорость воспроизведения', speedHelp: 'Выберите значение от 0,5× до 2×. Высота тона сохраняется.', speedRun: 'Изменить скорость', speedWorking: 'Меняем скорость с сохранением высоты тона…', speedProcessing: 'Обрабатываем аудио в браузере…', speedFinalizing: 'Сохраняем WAV…', speedDone: 'Запись с новой скоростью готова.', speedSource: 'Исходная длительность', speedResult: 'Длительность результата', speedPitch: 'Высота тона сохраняется', speedEstimate: 'Новая длительность', volumeTitle: 'Громкость аудио', volumeDescription: 'Измените уровень громкости или нормализуйте пики записи.', volumeGain: 'Изменение громкости', volumeGainHelp: 'Сдвиньте ползунок, чтобы увеличить или уменьшить уровень.', volumeGainValue: 'Усиление', volumeModeGain: 'Изменить громкость вручную', volumeModeNormalize: 'Пиковая нормализация', volumeTarget: 'Целевой пик, dBFS', volumeTargetHelp: 'Пиковый уровень готовой записи. Например, −1 dBFS оставляет небольшой запас до цифрового максимума.', volumeProtect: 'Защита от клиппинга', volumeProtectHelp: 'Если усиление перегружает сигнал, автоматически снизить его до безопасного пикового уровня.', volumeRun: 'Обработать аудио', volumeAnalyzing: 'Анализируем пиковый уровень…', volumeApplying: 'Применяем настройки громкости…', volumeFinalizing: 'Сохраняем WAV…', volumeDone: 'Обработанная запись готова.', volumeSourcePeak: 'Пик исходника', volumeOutputPeak: 'Пик результата', volumeAppliedGain: 'Фактическое усиление', volumeClippingPrevented: 'Клиппинг предотвращён: усиление автоматически снижено.', volumeSilent: 'В исходной записи цифровая тишина.', volumePeak: 'Пиковый уровень', volumeManual: 'Ручное усиление', volumeNormalization: 'Пиковая нормализация', volumeNoClip: 'Защита от клиппинга выключена.', mergeTitle: 'Объединение аудио', mergeDescription: 'Соедините несколько аудиофайлов в одну запись и задайте их порядок.', mergeFileLabel: 'Выберите аудиофайлы', mergeFileHint: 'От 2 до 20 файлов · общий размер до 128 МБ · WAV, MP3, FLAC, OGG, Opus, M4A — в зависимости от браузера', mergeOrder: 'Порядок объединения', mergeAtLeast: 'Выберите не менее двух аудиофайлов.', mergeTooMany: 'Можно объединить не более 20 файлов за один раз.', mergeTooLarge: 'Общий размер выбранных файлов не должен превышать 128 МБ.', mergeReady: 'Файлы готовы к объединению.', mergeSomeInvalid: 'Некоторые файлы не удалось прочитать. Удалите их или выберите другие.', mergeWorking: 'Объединяем записи в браузере…', mergeRun: 'Объединить файлы', mergeDone: 'Объединённая запись готова к скачиванию.', mergeUp: 'Вверх', mergeDown: 'Вниз', mergeRemove: 'Удалить', mergeSummary: 'Файлов: {count} · Общий размер: {size} · Длительность: {duration}', mergeChecking: 'Проверяем файл {index} из {total}…', mergeOutput: 'Результат: WAV · PCM 16-bit · 48 кГц · стерео', trimTitle: 'Обрезка аудио', trimDescription: 'Выберите начало и конец фрагмента, который нужно сохранить.', trimStart: 'Начало, сек.', trimEnd: 'Конец, сек.', trimRun: 'Обрезать аудио', trimRangeInvalid: 'Укажите корректный диапазон внутри длительности записи.', trimSource: 'Исходная запись', trimDone: 'Фрагмент готов к скачиванию.', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
     mono: 'моно', stereo: 'стерео', unknown: 'неизвестно', bytes: 'Размер' },
   en: { title: 'Audio tools in your browser', description: 'Free, no sign-up. Files stay on your device.',
-    preview: 'Five audio tools are ready. Processing runs in your browser without uploading files to a server.', availableCount: '5 tools available', localProcessing: 'Files stay on your device', free: 'Free', planned: 'In development', reset: 'Reset filters', tools: 'Audio tools',
+    planned: 'In development', reset: 'Reset filters', tools: 'Audio tools',
     search: 'Search tools', placeholder: 'Tool name', filters: 'Tool categories',
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
@@ -72,8 +72,6 @@ export function audioCatalogContent(lang: Lang, base: string) {
   }).join('');
   const tabs = Object.entries(audioCategories).map(([id, names]) => catalogTab(id,names[lang],id==='all'?audioTools.length:audioTools.filter(tool=>tool.category===id).length,id==='all')).join('');
   return '<div class="container utility-home audio-home" id="audio-catalog">'+catalogIntro(t.title,t.description)+
-    '<div class="audio-home__trust" aria-label="'+esc(t.title)+'"><span class="audio-home__trust-item">'+icon('checkCircle',16)+esc(t.availableCount)+'</span><span class="audio-home__trust-item">'+icon('shield',16)+esc(t.localProcessing)+'</span><span class="audio-home__trust-item">'+icon('heart',16)+esc(t.free)+'</span></div>'+
-    '<p class="audio-preview-note" role="note">'+esc(t.preview)+'</p>'+
     '<div class="directory-toolbar"><div class="cat-tabs" id="audio-categories" role="group" aria-label="'+esc(t.filters)+'">'+tabs+'</div>'+
     searchField('audio-search',t.search,t.placeholder)+'</div>'+
     '<section class="u-section" aria-labelledby="audio-tools-heading"><h2 class="u-section-title" id="audio-tools-heading">'+esc(t.tools)+'</h2>'+
@@ -82,13 +80,11 @@ export function audioCatalogContent(lang: Lang, base: string) {
     '<section class="u-faq home-faq" aria-labelledby="home-faq-title">'+faqBody(t.faq,faq[lang],'home-faq-title')+'</section></div>';
 }
 function audioWorkspaceShell(lang: Lang, base: string, tool: AudioRoute, title: string, description: string, content: string) {
-  const t=copy[lang];
-  return '<div class="container ws-body audio-workspace" data-audio-tool="'+tool+'">'+
-    '<nav class="audio-breadcrumb" aria-label="'+(lang==='ru'?'Навигация инструмента':'Tool navigation')+'">'+
-    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">'+icon('arrowLeft',16)+esc(t.backToCatalog)+'</a></nav>'+
-    '<div class="audio-workspace__heading"><h1 id="tool-title">'+esc(title)+'</h1><p>'+esc(description)+'</p></div>'+
+  const t=copy[lang],home=base+(lang==='en'?'en/':'');
+  return workspaceHeading(title,t.backToCatalog,home,{description})+
+    '<div class="container audio-workspace" data-audio-tool="'+tool+'">'+
     '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+content+'</section>'+
-    '<p class="audio-local-note"><span class="audio-local-note__icon">'+icon('shield',16)+'</span><span>'+esc(t.privacy)+'</span></p></div>';
+    '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div></div>';
 }
 export function audioConverterContent(lang: Lang, base: string) {
   const t=copy[lang];

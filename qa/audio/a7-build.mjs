@@ -19,6 +19,19 @@ for(const lang of ['ru','en']){
     urls.push(origin+path);
   }
 }
+const homeRu=await readFile(new URL('index.html',dir),'utf8');
+const homeEn=await readFile(new URL('en/index.html',dir),'utf8');
+for(const html of [homeRu,homeEn]){
+  assert.doesNotMatch(html,/audio-home__trust|audio-preview-note|Пять аудиоинструментов|Five audio tools/);
+  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,5);
+}
+for(const path of ['trim/index.html','en/trim/index.html']){
+  const html=await readFile(new URL(path,dir),'utf8');
+  assert.ok(html.includes('class="subbar"'));
+  assert.ok(html.includes('class="audio-converter-panel"'));
+  assert.ok(html.includes('class="privacy-bar"'));
+  assert.doesNotMatch(html,/audio-breadcrumb|audio-local-note|audio-workspace__heading/);
+}
 const robots=await readFile(new URL('robots.txt',dir),'utf8');
 assert.ok(robots.includes('User-agent: *'));
 assert.ok(robots.includes('Allow: /'));

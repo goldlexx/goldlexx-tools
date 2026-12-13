@@ -31,6 +31,13 @@ try{
     assert.equal(await page.locator('script[type="application/ld+json"]').count(),1);
   }
   await page.goto(origin+'/',{waitUntil:'networkidle'});
+  assert.equal(await page.locator('#section-audio').count(),1,'AUDIO must appear in top navigation');
+  assert.equal(await page.locator('#section-images').count(),1,'PHOTO must appear in top navigation');
+  assert.equal(await page.locator('#section-documents').count(),1,'DOCUMENTS must appear in top navigation');
+  assert.equal(await page.locator('.audio-home__trust').count(),0,'redundant trust strip must be removed');
+  assert.equal(await page.locator('.audio-preview-note').count(),0,'redundant intro note must be removed');
+  assert.equal(await page.locator('.audio-active-card').count(),5,'five active audio tools');
+
   await page.waitForFunction(()=>Boolean(navigator.serviceWorker?.controller),null,{timeout:15000});
   await page.evaluate(()=>navigator.serviceWorker.ready);
   const state=await page.evaluate(async()=>({controller:Boolean(navigator.serviceWorker.controller),registrations:(await navigator.serviceWorker.getRegistrations()).length}));
@@ -38,6 +45,11 @@ try{
   assert.equal(state.registrations,1,'only one AUDIO service worker should be registered');
   await context.setOffline(true);
   await page.goto(origin+'/trim/',{waitUntil:'domcontentloaded'});
+  assert.equal(await page.locator('.subbar').count(),1,'audio workspace must use shared heading');
+  assert.equal(await page.locator('.audio-breadcrumb').count(),0,'legacy audio breadcrumb removed');
+  assert.equal(await page.locator('.audio-local-note').count(),0,'duplicate local-processing note removed');
+  assert.equal(await page.locator('.privacy-bar').count(),1,'shared privacy bar retained');
+
   assert.match(await page.locator('#tool-title').innerText(),/Обрезка аудио|Trim audio/);
   await page.goto(origin+'/en/speed/',{waitUntil:'domcontentloaded'});
   assert.match(await page.locator('#tool-title').innerText(),/Audio speed/);

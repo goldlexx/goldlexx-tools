@@ -64,11 +64,14 @@ export class StreamingWsola {
   private inputFrames = 0;
   private outputFrameCount = 0;
   constructor(
-    private readonly sampleRate: number,
-    private readonly channels: number,
-    private readonly speed: number,
+    sampleRate: number,
+    channels: number,
+    speed: number,
     totalInputFrames: number,
   ) {
+    this.sampleRate = sampleRate;
+    this.channels = channels;
+    this.speed = speed;
     if (![1, 2].includes(channels) || ![44100, 48000].includes(sampleRate) ||
       !Number.isFinite(speed) || speed < 0.5 || speed > 2 ||
       !Number.isSafeInteger(totalInputFrames) || totalInputFrames < 1) {

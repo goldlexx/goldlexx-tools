@@ -69,3 +69,8 @@ Deployment workflow получает полный commit SHA исходного 
 Целевое имя — `goldlexx-tools`. Это косметически небольшая, но важная организационная миграция. Она не требует разделять код на четыре репозитория.
 
 Перед переименованием нужно обновить ссылки в README и workflow всех deployment-репозиториев, затем переименовать репозиторий в GitHub и проверить checkout, CI, сборку, публикацию PHOTO/DOCUMENTS/AUDIO и передачу статических ресурсов.
+
+
+GitHub перенаправляет старые URL репозитория и Git-операции на новое имя, но рекомендует обновить локальные remote. URL GitHub Pages для project sites — исключение. У Goldlexx Tools используется собственный домен `tools.goldlexx.ru`; после переименования нужно проверить Settings → Pages и production-публикацию. Отдельно обновляются явные ссылки `repository: goldlexx/image-tools` в workflow других репозиториев — на автоматический редирект в CI полагаться не следует.
+
+Официальная инструкция: [Renaming a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).

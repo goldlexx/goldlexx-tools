@@ -6,38 +6,67 @@ import { audioCategories, audioTools } from './registry.ts';
 
 const copy = {
   ru: { title: 'Инструменты для аудио в браузере', description: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
-    preview: 'Предварительная версия каталога. Обработка аудио ещё не подключена.', tools: 'Инструменты в разработке',
+    preview: 'Первый инструмент уже доступен: конвертация аудио в WAV. Остальные инструменты готовятся.', tools: 'Аудиоинструменты',
     search: 'Поиск по инструментам', placeholder: 'Название инструмента', filters: 'Категории инструментов',
-    planned: 'В разработке', empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
-    privacy: 'Аудио будет обрабатываться локально, без загрузки на сервер и аналитики.', faq: 'Частые вопросы',
-    missing: 'Страница не найдена', back: 'К каталогу' },
+    empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
+    privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
+    missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио в WAV',
+    convertDescription: 'Преобразуйте поддерживаемую аудиозапись в WAV PCM 16-bit.',
+    fileLabel: 'Выберите аудиофайл', fileHint: 'До 128 МБ · MP3, WAV, FLAC, OGG, Opus, M4A — в зависимости от браузера',
+    convert: 'Преобразовать в WAV', cancel: 'Отменить', output: 'Результат', download: 'Скачать WAV',
+    working: 'Обработка выполняется в браузере…', probing: 'Проверяем аудиофайл…', ready: 'Файл готов к обработке.',
+    noFile: 'Сначала выберите аудиофайл.', invalid: 'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
+    unsupported: 'Этот формат или аудиокодек не поддерживается данным браузером.',
+    limits: 'Файл или результат превышает текущие ограничения. Попробуйте файл меньшего размера или длительности.',
+    quota: 'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
+    engine: 'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
+    failed: 'Не удалось обработать файл. Попробуйте другую запись.',
+    cancelled: 'Обработка отменена.', details: 'Параметры исходного файла', outputReady: 'WAV готов к скачиванию.',
+    backToCatalog: 'Все инструменты', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
+    mono: 'моно', stereo: 'стерео', unknown: 'неизвестно', bytes: 'Размер' },
   en: { title: 'Audio tools in your browser', description: 'Free, no sign-up. Files stay on your device.',
-    preview: 'Catalog preview. Audio processing is not connected yet.', tools: 'Tools in development',
+    preview: 'The first tool is available: convert audio to WAV. More tools are in development.', tools: 'Audio tools',
     search: 'Search tools', placeholder: 'Tool name', filters: 'Tool categories',
-    planned: 'In development', empty: 'No matching tools.', skip: 'Skip to tools',
-    privacy: 'Audio will be processed locally, without uploads or analytics.', faq: 'Frequently asked questions',
-    missing: 'Page not found', back: 'Back to catalog' },
+    empty: 'No matching tools.', skip: 'Skip to tools',
+    privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
+    missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio to WAV converter',
+    convertDescription: 'Convert a supported audio recording to WAV PCM 16-bit.',
+    fileLabel: 'Choose an audio file', fileHint: 'Up to 128 MB · MP3, WAV, FLAC, OGG, Opus, M4A — depending on your browser',
+    convert: 'Convert to WAV', cancel: 'Cancel', output: 'Result', download: 'Download WAV',
+    working: 'Processing locally in your browser…', probing: 'Checking audio file…', ready: 'File is ready to process.',
+    noFile: 'Choose an audio file first.', invalid: 'Could not read this audio file. Check its format and integrity.',
+    unsupported: 'This format or audio codec is not supported by this browser.',
+    limits: 'The file or output exceeds current limits. Try a smaller or shorter file.',
+    quota: 'Not enough local storage. Free up space and try again.',
+    engine: 'Could not load the audio engine. Reload the page and try again.',
+    failed: 'Could not process this file. Try another recording.',
+    cancelled: 'Processing cancelled.', details: 'Source file details', outputReady: 'WAV is ready to download.',
+    backToCatalog: 'All tools', sampleRate: 'Sample rate', channels: 'Channels', duration: 'Duration', codec: 'Codec',
+    mono: 'mono', stereo: 'stereo', unknown: 'unknown', bytes: 'Size' },
 } as const;
 const faq = {
   ru: [
-    ['Когда можно будет обработать файл?', 'Инструменты появятся после реализации, проверки форматов и приёмки. Сейчас доступен предварительный каталог.'],
-    ['Будут ли файлы отправляться на сервер?', 'Нет. Обработка будет локальной в браузере. Временные результаты могут храниться на устройстве.'],
-    ['Какие форматы будут доступны?', 'Поддержка зависит от браузера и профиля файла. Проверенные форматы будут указаны в каждом готовом инструменте.'],
+    ['Какие форматы можно открыть?', 'Проверяются реальные возможности браузера. Поддержка MP3, FLAC, OGG, Opus и M4A зависит от браузера и кодека.'],
+    ['Куда отправляется файл?', 'Никуда. Декодирование и создание WAV выполняются локально в выделенном Worker.'],
+    ['Почему доступен только WAV на выходе?', 'Это первый проверенный путь обработки. Другие выходные кодеки появятся после технической и лицензионной приёмки.'],
   ],
   en: [
-    ['When can I process files?', 'Tools will become available after implementation, format verification and acceptance. This is a catalog preview.'],
-    ['Will files be uploaded?', 'No. Processing will take place locally in your browser. Temporary outputs may be stored on your device.'],
-    ['Which formats will be supported?', 'Support depends on your browser and the file profile. Each released tool will list verified formats.'],
+    ['Which formats can I open?', 'The browser is checked at runtime. MP3, FLAC, OGG, Opus and M4A support depends on the browser and codec.'],
+    ['Where is my file uploaded?', 'Nowhere. Decoding and WAV creation run locally in a dedicated Worker.'],
+    ['Why is WAV the only output format?', 'This is the first verified processing path. Other output codecs will be added after technical and license acceptance.'],
   ],
 } as const;
-export function audioCatalogContent(lang: Lang) {
+export function audioCatalogContent(lang: Lang, base: string) {
   const t = copy[lang];
-  const cards = audioTools.map(tool => {
+  const cards = audioTools.map((tool, index) => {
     const [title, description, meta] = tool[lang];
     const search = [...tool.ru, ...tool.en].join(' ');
-    return '<article class="tool-card compact-tile audio-planned-card" data-audio-category="'+tool.category+'" data-audio-search="'+esc(search)+'">'+
-      '<span class="tool-card__icon">'+icon(tool.icon,24)+'</span><div class="tool-card__body"><h3 class="compact-tile__title">'+esc(title)+'</h3>'+
-      '<p>'+esc(description)+'</p><small>'+esc(meta)+'</small></div></article>';
+    const attrs = ' data-audio-category="'+tool.category+'" data-audio-search="'+esc(search)+'"';
+    const body = '<span class="tool-card__icon">'+icon(tool.icon,24)+'</span><div class="tool-card__body"><h3 class="compact-tile__title">'+esc(title)+'</h3>'+
+      '<p>'+esc(description)+'</p><small>'+esc(meta)+'</small></div>';
+    return index === 0
+      ? '<a class="tool-card compact-tile audio-active-card" href="'+esc(base+(lang==='en'?'en/':'')+'convert/')+'"'+attrs+'>'+body+'</a>'
+      : '<article class="tool-card compact-tile audio-planned-card"'+attrs+'>'+body+'</article>';
   }).join('');
   const tabs = Object.entries(audioCategories).map(([id, names]) => catalogTab(id,names[lang],id==='all'?audioTools.length:audioTools.filter(tool=>tool.category===id).length,id==='all')).join('');
   return '<div class="container utility-home audio-home" id="audio-catalog">'+catalogIntro(t.title,t.description)+
@@ -49,19 +78,47 @@ export function audioCatalogContent(lang: Lang) {
     '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div>'+
     '<section class="u-faq home-faq" aria-labelledby="home-faq-title">'+faqBody(t.faq,faq[lang],'home-faq-title')+'</section></div>';
 }
-export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false) {
+export function audioConverterContent(lang: Lang, base: string) {
   const t=copy[lang];
-  const title=missing?t.missing:t.title;
-  // No indexing or claims of working tools during A1. No analytics.
-  const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
+  return '<div class="container ws-body audio-workspace" data-audio-tool="convert">'+
+    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">← '+esc(t.backToCatalog)+'</a>'+
+    '<div class="audio-workspace__heading"><h1>'+esc(t.convertTitle)+'</h1><p>'+esc(t.convertDescription)+'</p></div>'+
+    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+
+    '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
+    '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
+    '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
+    '<input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><dl>'+
+    '<div><dt>'+esc(t.bytes)+'</dt><dd id="audio-info-size"></dd></div>'+
+    '<div><dt>'+esc(t.duration)+'</dt><dd id="audio-info-duration"></dd></div>'+
+    '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
+    '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
+    '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
+    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(t.convert)+'</button>'+
+    '<button type="button" class="btn btn--secondary" id="audio-convert-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
+    '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
+    '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
+    '<section id="audio-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
+    '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.outputReady)+'</p>'+
+    '<audio id="audio-preview" controls preload="none"></audio>'+
+    '<button type="button" class="btn btn--primary" id="audio-download">'+esc(t.download)+'</button></section>'+
+    '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
+}
+export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: 'convert') {
+  const t=copy[lang];
+  const title=missing?t.missing:tool==='convert'?t.convertTitle:t.title;
+  const head='<meta http-equiv="Content-Security-Policy" content="default-src \\'none\\'; script-src \\'self\\'; style-src \\'self\\' \\'unsafe-inline\\'; img-src \\'self\\' blob: data:; font-src \\'self\\'; connect-src \\'self\\'; media-src \\'self\\' blob:; worker-src \\'self\\'; child-src \\'self\\'; object-src \\'none\\'; base-uri \\'none\\'; form-action \\'none\\'">'+
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' — AUDIO TOOLS</title>'+
     '<meta name="description" content="'+esc(t.description)+'">';
+  const content = missing
+    ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
+    : tool==='convert' ? audioConverterContent(lang,base) : audioCatalogContent(lang,base);
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))
     .replace('<div id="shared-header-slot"></div>',()=>renderHeader(lang,base,'audio'))
     .replace('<div id="shared-footer-slot"></div>',()=>renderFooter(lang,base,true,'audio'))
-    .replace('<!--AUDIO_CONTENT-->',()=>missing?'<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>':audioCatalogContent(lang));
+    .replace('<!--AUDIO_CONTENT-->',()=>content);
 }
 export function bindAudioCatalog(lang: Lang) {
   const catalog=document.getElementById('audio-catalog');

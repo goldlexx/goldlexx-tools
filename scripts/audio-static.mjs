@@ -8,9 +8,12 @@ for(const lang of ['ru','en']){
   const dir=lang==='en'?'en/':'';
   await mkdir(new URL(dir,dist),{recursive:true});
   await writeFile(new URL(dir+'index.html',dist),renderAudioHtml(template,lang,base));
+  const convertDir=dir+'convert/';
+  await mkdir(new URL(convertDir,dist),{recursive:true});
+  await writeFile(new URL(convertDir+'index.html',dist),renderAudioHtml(template,lang,base,false,'convert'));
 }
 await writeFile(new URL('404.html',dist),renderAudioHtml(template,'ru',base,true));
-// The preview is never indexed and never stages photo/document codecs or assets.
+// Internal preview: noindex, no analytics, and no production offline manifest yet.
 await writeFile(new URL('robots.txt',dist),'User-agent: *\nDisallow: /\n');
 for(const name of await readdir(dist)){
   if(/^og-.*\.png$/.test(name)||['audio.html','pdf-engines','sitemap.xml','sw.js','.vite'].includes(name)){
@@ -18,4 +21,8 @@ for(const name of await readdir(dist)){
   }
 }
 const fontLicense=await readFile(new URL('fonts/manrope-LICENSE.txt',dist),'utf8');
-await writeFile(new URL('THIRD-PARTY-NOTICES.txt',dist),'AUDIO TOOLS — internal A1 preview\nNo audio codecs are distributed by this preview.\n\nManrope font license\n'+fontLicense);
+await writeFile(new URL('THIRD-PARTY-NOTICES.txt',dist),
+  'AUDIO TOOLS — internal A1 preview\n'+
+  'Mediabunny 1.66.7 — MPL-2.0. Source: https://github.com/Vanilagy/mediabunny/tree/v1.66.7\n'+
+  'No optional FLAC or MP3 encoder extensions are distributed by this preview.\n\n'+
+  'Manrope font license\n'+fontLicense);

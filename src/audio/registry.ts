@@ -1,11 +1,9 @@
 import type { Lang } from '../i18n.ts';
 
-// Internal preview only. A tool becomes public only after implementation,
-// format-pair acceptance and release/license gates. No planned route is linked.
 export const audioTools = [
   { id: 'audio-convert', icon: 'convert', category: 'format',
-    ru: ['Конвертация аудио', 'Преобразование аудио в другой формат.', 'Формат результата'],
-    en: ['Convert audio', 'Convert audio into another format.', 'Output format'] },
+    ru: ['Конвертер в WAV', 'Преобразование аудио в WAV PCM 16-bit.', 'Выход: WAV · PCM16'],
+    en: ['Convert to WAV', 'Convert audio to WAV PCM 16-bit.', 'Output: WAV · PCM16'] },
   { id: 'audio-compress', icon: 'compress', category: 'format',
     ru: ['Сжатие аудио', 'Уменьшение размера аудиофайлов.', 'Битрейт · Качество'],
     en: ['Compress audio', 'Reduce audio file size.', 'Bitrate · Quality'] },

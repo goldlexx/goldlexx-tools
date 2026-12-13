@@ -40,11 +40,12 @@ export default defineConfig({
           } catch(error) { next(error); }
           return;
         }
-        if(includeAudio && (path===base || path===base+'en/')) {
+        if(includeAudio && [base,base+'en/',base+'convert/',base+'en/convert/'].includes(path)) {
           try {
             const template=await readFile(resolve(import.meta.dirname,'audio.html'),'utf8');
+            const tool=path.endsWith('/convert/')?'convert':undefined;
             res.setHeader('Content-Type','text/html; charset=utf-8');
-            res.end(await server.transformIndexHtml(path,renderAudioHtml(template,lang,base)));
+            res.end(await server.transformIndexHtml(path,renderAudioHtml(template,lang,base,false,tool)));
           } catch(error) { next(error); }
           return;
         }

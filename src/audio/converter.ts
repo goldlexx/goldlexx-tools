@@ -1,0 +1,122 @@
+import { AudioDispatcher, AudioError } from './dispatcher.ts';
+import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
+import { audioLimits } from './limits.ts';
+
+const messages = {
+  ru: {
+    probing:'Проверяем аудиофайл…', ready:'Файл готов к обработке.', working:'Обработка выполняется в браузере…',
+    done:'WAV готов к скачиванию.', noFile:'Сначала выберите аудиофайл.', invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
+    unsupported:'Этот формат или аудиокодек не поддерживается данным браузером.',
+    limits:'Файл или результат превышает текущие ограничения. Попробуйте файл меньшего размера или длительности.',
+    quota:'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
+    engine:'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
+    failed:'Не удалось обработать файл. Попробуйте другую запись.', cancelled:'Обработка отменена.',
+    sampleRate:'Частота',channels:'Каналы',duration:'Длительность',codec:'Кодек',mono:'моно',stereo:'стерео',
+    bytes:'Размер',opfs:'локальный временный файл',buffer:'память браузера',
+  },
+  en: {
+    probing:'Checking audio file…', ready:'File is ready to process.', working:'Processing locally in your browser…',
+    done:'WAV is ready to download.', noFile:'Choose an audio file first.', invalid:'Could not read this audio file. Check its format and integrity.',
+    unsupported:'This format or audio codec is not supported by this browser.',
+    limits:'The file or output exceeds current limits. Try a smaller or shorter file.',
+    quota:'Not enough local storage. Free up space and try again.',
+    engine:'Could not load the audio engine. Reload the page and try again.',
+    failed:'Could not process this file. Try another recording.', cancelled:'Processing cancelled.',
+    sampleRate:'Sample rate',channels:'Channels',duration:'Duration',codec:'Codec',mono:'mono',stereo:'stereo',
+    bytes:'Size',opfs:'local temporary file',buffer:'browser memory',
+  },
+} as const;
+function formatBytes(bytes:number) {
+  if(bytes<1024)return bytes+' B';
+  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/1024**2).toFixed(1)+' MB';
+}
+function formatDuration(seconds:number) {
+  const safe=Math.max(0,Math.floor(seconds));
+  return Math.floor(safe/60)+':'+String(safe%60).padStart(2,'0');
+}
+function errorText(code:AudioErrorCode,t:typeof messages.ru) {
+  if(code==='input-invalid')return t.invalid;
+  if(code==='codec-unavailable')return t.unsupported;
+  if(code==='limits')return t.limits;
+  if(code==='quota')return t.quota;
+  if(code==='engine-load')return t.engine;
+  if(code==='cancelled')return t.cancelled;
+  return t.failed;
+}
+export function bindAudioConverter(lang:'ru'|'en') {
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"]');
+  if(!root)return;
+  const t=messages[lang];
+  const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
+  const info=root.querySelector<HTMLElement>('#audio-file-info')!;
+  const run=root.querySelector<HTMLButtonElement>('#audio-convert-run')!;
+  const cancel=root.querySelector<HTMLButtonElement>('#audio-convert-cancel')!;
+  const progress=root.querySelector<HTMLProgressElement>('#audio-progress')!;
+  const status=root.querySelector<HTMLElement>('#audio-status')!;
+  const resultPanel=root.querySelector<HTMLElement>('#audio-result')!;
+  const preview=root.querySelector<HTMLAudioElement>('#audio-preview')!;
+  const download=root.querySelector<HTMLButtonElement>('#audio-download')!;
+  const dispatcher=new AudioDispatcher();
+  let selected:File|undefined, profile:AudioInputProfile|undefined, result:AudioResult|undefined;
+  let controller:AbortController|undefined, objectUrl:string|undefined, generation=0;
+  const setStatus=(value:string,error=false)=>{status.textContent=value;status.dataset.state=error?'error':'info';};
+  const clearResult=()=>{
+    if(objectUrl)URL.revokeObjectURL(objectUrl);
+    objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
+  };
+  const setBusy=(busy:boolean)=>{
+    fileInput.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
+    if(!busy)progress.hidden=true;
+  };
+  const showProfile=(value:AudioInputProfile)=>{
+    info.hidden=false;
+    root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatBytes(value.fileBytes);
+    root.querySelector<HTMLElement>('#audio-info-duration')!.textContent=formatDuration(value.durationSeconds);
+    root.querySelector<HTMLElement>('#audio-info-rate')!.textContent=value.sampleRate.toLocaleString(lang==='ru'?'ru-RU':'en-US')+' Hz';
+    root.querySelector<HTMLElement>('#audio-info-channels')!.textContent=value.channels===1?t.mono:value.channels===2?t.stereo:String(value.channels);
+    root.querySelector<HTMLElement>('#audio-info-codec')!.textContent=value.codec;
+  };
+  const onProgress=(value:AudioProgress)=>{
+    progress.hidden=false;
+    if(value.totalFrames && value.totalFrames>0){progress.removeAttribute('value');progress.value=Math.min(100,value.processedFrames/value.totalFrames*100);}
+    else progress.removeAttribute('value');
+  };
+  fileInput.addEventListener('change',async()=>{
+    generation++;
+    const current=generation;
+    controller?.abort();dispatcher.cancel();clearResult();
+    selected=fileInput.files?.[0]??undefined;profile=undefined;info.hidden=true;run.disabled=true;
+    if(!selected){setStatus(t.noFile);return;}
+    if(selected.size<=0||selected.size>audioLimits.inputBytes){setStatus(t.limits,true);return;}
+    controller=new AbortController();setBusy(true);setStatus(t.probing);
+    try{
+      const value=await dispatcher.probe(selected,controller.signal,onProgress);
+      if(current!==generation)return;
+      profile=value;showProfile(value);setStatus(t.ready);run.disabled=false;
+    }catch(error){
+      if(current!==generation)return;
+      const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
+    }finally{if(current===generation){setBusy(false);controller=undefined;}}
+  });
+  run.addEventListener('click',async()=>{
+    if(!selected||!profile){setStatus(t.noFile,true);return;}
+    controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
+    try{
+      const value=await dispatcher.convertToWav(selected,controller.signal,onProgress);
+      result=value;objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
+      root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
+        t.done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
+      resultPanel.hidden=false;setStatus(t.done);
+    }catch(error){
+      const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
+    }finally{setBusy(false);controller=undefined;}
+  });
+  cancel.addEventListener('click',()=>{controller?.abort();dispatcher.cancel();});
+  download.addEventListener('click',()=>{
+    if(!result||!objectUrl)return;
+    const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=result.fileName;
+    document.body.append(anchor);anchor.click();anchor.remove();
+  });
+  window.addEventListener('pagehide',()=>{controller?.abort();dispatcher.dispose();if(objectUrl)URL.revokeObjectURL(objectUrl);},{once:true});
+}

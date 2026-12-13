@@ -110,7 +110,7 @@ export function audioConverterContent(lang: Lang, base: string) {
     '<section id="audio-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.outputReady)+'</p>'+
     '<audio id="audio-preview" controls preload="none"></audio>'+
-    '<button type="button" class="btn btn--primary" id="audio-download">'+esc(t.download)+'</button></section>'+
+    '<button type="button" class="btn btn--primary" id="audio-download">'+esc(t.download)+'</button></section>'
     );
 }
 export function audioTrimmerContent(lang: Lang, base: string) {
@@ -139,7 +139,7 @@ export function audioTrimmerContent(lang: Lang, base: string) {
     '<section id="audio-trim-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.trimDone)+'</p>'+
     '<audio id="audio-trim-preview" controls preload="none"></audio>'+
-    '<button type="button" class="btn btn--primary" id="audio-trim-download">'+esc(t.download)+'</button></section>'+
+    '<button type="button" class="btn btn--primary" id="audio-trim-download">'+esc(t.download)+'</button></section>'
     );
 }
 
@@ -160,7 +160,7 @@ export function audioMergerContent(lang: Lang, base: string) {
     '<section id="audio-merge-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.mergeOutput)+'</p>'+
     '<audio id="audio-merge-preview" controls preload="none"></audio>'+
-    '<button type="button" class="btn btn--primary" id="audio-merge-download">'+esc(t.download)+'</button></section>'+
+    '<button type="button" class="btn btn--primary" id="audio-merge-download">'+esc(t.download)+'</button></section>'
     );
 }
 
@@ -195,7 +195,7 @@ export function audioVolumeContent(lang: Lang, base: string) {
     '<section id="audio-volume-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-volume-result-details">'+esc(t.volumeDone)+'</p>'+
     '<audio id="audio-volume-preview" controls preload="none"></audio>'+
-    '<button type="button" class="btn btn--primary" id="audio-volume-download">'+esc(t.download)+'</button></section>'+
+    '<button type="button" class="btn btn--primary" id="audio-volume-download">'+esc(t.download)+'</button></section>'
     );
 }
 
@@ -229,7 +229,7 @@ export function audioSpeedContent(lang: Lang, base: string) {
     '<section id="audio-speed-result" class="audio-result" aria-labelledby="audio-speed-result-heading" hidden>'+
     '<h2 id="audio-speed-result-heading">'+esc(t.output)+'</h2><p id="audio-speed-result-details">'+esc(t.speedDone)+'</p>'+
     '<audio id="audio-speed-preview" controls preload="none"></audio>'+
-    '<button type="button" class="btn btn--primary" id="audio-speed-download">'+esc(t.download)+'</button></section>'+
+    '<button type="button" class="btn btn--primary" id="audio-speed-download">'+esc(t.download)+'</button></section>'
     );
 }
 export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: AudioRoute) {

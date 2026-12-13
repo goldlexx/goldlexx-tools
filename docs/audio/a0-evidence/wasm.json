@@ -1,0 +1,28 @@
+{
+  "mp3-encoder": {
+    "sha256": "8cdb32adfc0fbf02bf530e1510c26d8f461d00ab763b76aa04e9df8db8563f6f",
+    "wasmBytes": 226754,
+    "wasmGzipBytes": 95690,
+    "embeddedIn": "mediabunny-mp3-encoder-Ch8QnAMD.js"
+  },
+  "flac-encoder": {
+    "sha256": "0f1275da2fa046d33d4e3cabeea7054b418c4f7faa699404e8a3658158f87357",
+    "wasmBytes": 165986,
+    "wasmGzipBytes": 66762,
+    "embeddedIn": "mediabunny-flac-encoder-BntKQS5p.js"
+  },
+  "audiojs": [
+    {
+      "sha256": "750107982cb893b65572135a88fb18b1cba83e5e9c54a61765a6bf2e78bdc63b",
+      "wasmBytes": 457,
+      "wasmGzipBytes": 291,
+      "embeddedIn": "wav-CmJ1ncQk.js"
+    },
+    {
+      "sha256": "710d92ba42a2cd471cdce8be101d27c9116ddfd67227596a9d734c4403593127",
+      "wasmBytes": 526,
+      "wasmGzipBytes": 299,
+      "embeddedIn": "wav-CmJ1ncQk.js"
+    }
+  ]
+}

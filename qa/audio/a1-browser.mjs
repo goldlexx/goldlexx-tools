@@ -60,9 +60,11 @@ try{
   await page.locator('#audio-download').click();
   const download=await page.evaluate(() => window.__audioDownload);
   assert.equal(download.fileName,'a1-fixture.wav');
-  const outputBytes=await page.evaluate(async()=>Array.from(new Uint8Array(await window.__audioBlob.arrayBuffer())));
+  const outputInfo=await page.evaluate(async()=>({type:window.__audioBlob.type,bytes:Array.from(new Uint8Array(await window.__audioBlob.arrayBuffer()))}));
+  assert.equal(outputInfo.type,'audio/wav');
+  const outputBytes=outputInfo.bytes;
   const output=Buffer.from(outputBytes);
-  const previewInfo=await page.locator('#audio-preview').evaluate(audio=>({src:audio.currentSrc,duration:audio.duration,readyState:audio.readyState}));
+  const previewInfo=await page.locator('#audio-preview').evaluate(audio=>({src:audio.src,duration:audio.duration,readyState:audio.readyState}));
   assert.equal(download.href,previewInfo.src,'download must use the generated result');
   assert.ok(previewInfo.src.startsWith('blob:'));
   assert.equal(output.toString('ascii',0,4),'RIFF');

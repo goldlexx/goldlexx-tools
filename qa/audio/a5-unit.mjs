@@ -11,7 +11,7 @@ function sine(frames,channels=1){
 }
 function render(speed,frames=rate){
   const processor=new StreamingWsola(rate,1,speed,frames);
-  const chunks:Float32Array[]=[];
+  const chunks=[];
   const source=sine(frames);
   for(let offset=0;offset<frames;offset+=2048){
     const count=Math.min(2048,frames-offset);
@@ -22,7 +22,7 @@ function render(speed,frames=rate){
   let offset=0;for(const chunk of chunks){output.set(chunk,offset);offset+=chunk.length;}
   return output;
 }
-function estimateFrequency(data:Float32Array){
+function estimateFrequency(data){
   const start=Math.floor(rate*0.1),end=Math.min(data.length,Math.floor(rate*0.9));
   let crossings=0;
   for(let index=start+1;index<end;index++)if(data[index-1]<=0&&data[index]>0)crossings++;

@@ -27,6 +27,7 @@ const keywords: Record<string,string> = {
   'audio-compress':'аудио сжатие сжать размер битрейт compress bitrate reduce size',
   'audio-convert':'аудио конвертер конвертировать преобразовать wav mp3 flac ogg opus m4a',
   'audio-trim':'аудио обрезать вырезать фрагмент начало конец trim cut',
+  'audio-split':'аудио разделить разбить части split segment',
   'audio-merge':'аудио объединить соединить склеить несколько записей merge join',
   'audio-volume':'аудио громкость усилить тише громче нормализация normalize gain',
   'audio-speed':'аудио скорость ускорить замедлить темп высота тона pitch speed',

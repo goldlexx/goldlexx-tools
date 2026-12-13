@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB } from '../../src/audio/limits.ts';
+import { splitRanges } from '../../src/audio/splitter.ts';
 import { audioTools } from '../../src/audio/registry.ts';
-assert.equal(audioTools.length,6);
-assert.equal(new Set(audioTools.map(t=>t.id)).size,6);
+assert.equal(audioTools.length,7);
+assert.equal(new Set(audioTools.map(t=>t.id)).size,7);
 assert.equal(checkInputSize(1),null);
 assert.equal(checkInputSize(128*MiB),null);
 assert.equal(checkInputSize(128*MiB+1),'limits');
@@ -22,3 +23,9 @@ assert.equal(checkBaselineWav({...p,durationSeconds:60},'buffer'),null);
 assert.equal(checkBaselineWav({...p,sampleRate:96000},'opfs'),'codec-unavailable');
 assert.equal(checkBaselineWav({...p,durationSeconds:NaN},'opfs'),'input-invalid');
 console.log('AUDIO A1 unit checks passed');
+
+assert.deepEqual(splitRanges(2,48000,'count',2),[{start:0,end:1},{start:1,end:2}]);
+assert.deepEqual(splitRanges(2,48000,'duration',.75),[{start:0,end:.75},{start:.75,end:1.5},{start:1.5,end:2}]);
+assert.equal(splitRanges(2,48000,'count',21).length,0);
+assert.equal(splitRanges(2,48000,'duration',0).length,0);
+assert.equal(splitRanges(2,48000,'duration',3).length,0);

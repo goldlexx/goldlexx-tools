@@ -139,6 +139,22 @@ export function audioTrimmerContent(lang: Lang, base: string) {
     );
 }
 
+function splitCopy(lang: Lang) {
+  return lang==='ru'?{title:'Разделение аудио',description:'Разделите запись по длительности или количеству частей. Скачайте WAV-файлы отдельно или одним ZIP-архивом.',mode:'Способ разделения',count:'По количеству частей',duration:'По длительности (секунды)',value:'Количество или длительность',run:'Разделить аудио',zip:'Скачать все (ZIP)'}:{title:'Split audio',description:'Split a recording by duration or number of parts. Download WAV files individually or as a ZIP archive.',mode:'Split mode',count:'By number of parts',duration:'By duration (seconds)',value:'Count or duration',run:'Split audio',zip:'Download all (ZIP)'};
+}
+export function audioSplitterContent(lang: Lang, base: string) {
+  const t=copy[lang], s=splitCopy(lang);
+  return audioWorkspaceShell(lang,base,'split',s.title,s.description,
+    '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
+    '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span><span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small><input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<div class="audio-trim-controls" id="audio-split-controls" hidden><audio id="audio-split-source" controls preload="none"></audio><p id="audio-split-info"></p>'+
+    '<div class="audio-trim-range"><label for="audio-split-mode">'+esc(s.mode)+'<select id="audio-split-mode" class="select"><option value="count">'+esc(s.count)+'</option><option value="duration">'+esc(s.duration)+'</option></select></label>'+
+    '<label for="audio-split-value">'+esc(s.value)+'<input id="audio-split-value" type="number" min="2" max="20" step="1" value="2"></label></div><p id="audio-split-hint" class="audio-range-hint" role="status"></p></div>'+
+    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-split-run" disabled>'+esc(s.run)+'</button><button type="button" class="btn btn--secondary" id="audio-split-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
+    '<progress id="audio-progress" max="100" value="0" hidden></progress><p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
+    '<section id="audio-split-result" class="audio-result" aria-labelledby="audio-result-heading" hidden><h2 id="audio-result-heading">'+esc(t.output)+'</h2><ol class="audio-merge-list" id="audio-split-list"></ol><div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-split-zip">'+esc(s.zip)+'</button></div></section>');
+}
+
 export function audioMergerContent(lang: Lang, base: string) {
   const t=copy[lang];
   return audioWorkspaceShell(lang,base,'merge',t.mergeTitle,t.mergeDescription,
@@ -233,8 +249,8 @@ export function renderAudioHtml(
   production=false, siteOrigin?: string,
 ) {
   const t=copy[lang];
-  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='trim'?t.trimTitle:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
-  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='trim'?t.trimDescription:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
+  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='trim'?t.trimTitle:tool==='split'?splitCopy(lang).title:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
+  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='trim'?t.trimDescription:tool==='split'?splitCopy(lang).description:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
   if(production&&!siteOrigin)throw new Error('Production AUDIO pages require SITE_ORIGIN');
   const root=siteOrigin?.replace(/\/$/,'')??'';
   const route=(lang==='en'?'/en/':'/')+(tool?tool+'/':'');
@@ -286,7 +302,7 @@ export function renderAudioHtml(
       :'');
   const content = missing
     ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
-    : tool==='convert' || tool==='compress' ? audioConverterContent(lang,base,tool==='compress') : tool==='trim' ? audioTrimmerContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : audioCatalogContent(lang,base);
+    : tool==='convert' || tool==='compress' ? audioConverterContent(lang,base,tool==='compress') : tool==='trim' ? audioTrimmerContent(lang,base) : tool==='split' ? audioSplitterContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : audioCatalogContent(lang,base);
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))

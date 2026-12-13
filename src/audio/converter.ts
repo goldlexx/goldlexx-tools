@@ -105,7 +105,9 @@ export function bindAudioConverter(lang:'ru'|'en') {
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
       const value=await dispatcher.convertToWav(selected,controller.signal,onProgress);
-      result=value;objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
+      result=value;
+      root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
+      objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
         t.done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
       resultPanel.hidden=false;setStatus(t.done);

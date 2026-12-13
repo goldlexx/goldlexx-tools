@@ -72,7 +72,7 @@ export function audioCatalogContent(lang: Lang, base: string) {
   }).join('');
   const tabs = Object.entries(audioCategories).map(([id, names]) => catalogTab(id,names[lang],id==='all'?audioTools.length:audioTools.filter(tool=>tool.category===id).length,id==='all')).join('');
   return '<div class="container utility-home audio-home" id="audio-catalog">'+catalogIntro(t.title,t.description)+
-    '<div class="audio-home__trust" aria-label="'+esc(t.title)+'"><span class="audio-home__trust-item">'+icon('check-circle',16)+esc(t.availableCount)+'</span><span class="audio-home__trust-item">'+icon('shield',16)+esc(t.localProcessing)+'</span><span class="audio-home__trust-item">'+icon('heart',16)+esc(t.free)+'</span></div>'+
+    '<div class="audio-home__trust" aria-label="'+esc(t.title)+'"><span class="audio-home__trust-item">'+icon('checkCircle',16)+esc(t.availableCount)+'</span><span class="audio-home__trust-item">'+icon('shield',16)+esc(t.localProcessing)+'</span><span class="audio-home__trust-item">'+icon('heart',16)+esc(t.free)+'</span></div>'+
     '<p class="audio-preview-note" role="note">'+esc(t.preview)+'</p>'+
     '<div class="directory-toolbar"><div class="cat-tabs" id="audio-categories" role="group" aria-label="'+esc(t.filters)+'">'+tabs+'</div>'+
     searchField('audio-search',t.search,t.placeholder)+'</div>'+

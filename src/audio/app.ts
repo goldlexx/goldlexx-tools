@@ -10,6 +10,7 @@ import { bindAudioCatalog } from './catalog.ts';
 import { bindAudioConverter } from './converter.ts';
 import { bindAudioTrimmer } from './trimmer.ts';
 import { bindAudioMerger } from './merger.ts';
+import { bindAudioVolume } from './volume.ts';
 
 const lang=document.documentElement.lang==='en'?'en':'ru';
 const toggle=required<HTMLButtonElement>('theme-toggle');
@@ -25,3 +26,4 @@ bindAudioCatalog(lang);
 bindAudioConverter(lang);
 bindAudioTrimmer(lang);
 bindAudioMerger(lang);
+bindAudioVolume(lang);

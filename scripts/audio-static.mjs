@@ -8,7 +8,7 @@ for(const lang of ['ru','en']){
   const dir=lang==='en'?'en/':'';
   await mkdir(new URL(dir,dist),{recursive:true});
   await writeFile(new URL(dir+'index.html',dist),renderAudioHtml(template,lang,base));
-  for (const [slug,tool] of [['convert','convert'],['trim','trim'],['merge','merge']]) {
+  for (const [slug,tool] of [['convert','convert'],['trim','trim'],['merge','merge'],['volume','volume']]) {
     const toolDir=dir+slug+'/';
     await mkdir(new URL(toolDir,dist),{recursive:true});
     await writeFile(new URL(toolDir+'index.html',dist),renderAudioHtml(template,lang,base,false,tool));

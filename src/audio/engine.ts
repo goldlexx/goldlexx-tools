@@ -1,5 +1,6 @@
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
 import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName } from './limits.ts';
+import { resolveVolumeGain } from './volume-math.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -214,7 +215,7 @@ class StreamingMergeResampler {
   }
 }
 
-export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' = 'convert'): Promise<AudioInputProfile> {
+export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' | 'volume' = 'convert'): Promise<AudioInputProfile> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
   throwIfAborted(signal);
@@ -498,3 +499,156 @@ export async function mergeToWav(
   }
 }
 
+
+export type AudioVolumeOptions = {
+  gainDb: number;
+  normalizePeak: boolean;
+  targetPeakDb: number;
+  protectClipping: boolean;
+};
+export async function volumeToWav(
+  file: File, jobId: string, signal: AbortSignal,
+  progress: (value: AudioProgress) => void,
+  options: AudioVolumeOptions,
+): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
+  appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean;
+  output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
+  const sizeError = checkInputSize(file.size);
+  if (sizeError) throw new AudioEngineError(sizeError);
+  if (!Number.isFinite(options.gainDb) || options.gainDb < -24 || options.gainDb > 24 ||
+      !Number.isFinite(options.targetPeakDb) || options.targetPeakDb < -12 || options.targetPeakDb > -0.1) {
+    throw new AudioEngineError('processing');
+  }
+  throwIfAborted(signal);
+  progress({ phase: 'engine', processedFrames: 0 });
+  const media = await loadMedia();
+  throwIfAborted(signal);
+  const formats = [media.WAVE, media.MP3, media.FLAC, media.OGG, media.MP4];
+  let sampleRate = 0, channels = 0, durationSeconds = 0, sourcePeak = 0, analyzedFrames = 0;
+  const analyzeInput = new media.Input({
+    source: new media.BlobSource(file, { maxCacheSize: 4 * 1024 ** 2 }),
+    formats,
+  });
+  try {
+    progress({ phase: 'probe', processedFrames: 0 });
+    if (!await analyzeInput.canRead()) throw new AudioEngineError('input-invalid');
+    const track = await analyzeInput.getPrimaryAudioTrack();
+    if (!track) throw new AudioEngineError('input-invalid');
+    if (!await track.canDecode()) throw new AudioEngineError('codec-unavailable');
+    const metadata = await Promise.all([
+      track.getSampleRate(), track.getNumberOfChannels(), track.getDurationFromMetadata(),
+    ]);
+    sampleRate = metadata[0]; channels = metadata[1];
+    durationSeconds = metadata[2] && metadata[2] > 0 ? metadata[2] : await track.computeDuration();
+    if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) throw new AudioEngineError('input-invalid');
+    if (![44100, 48000].includes(sampleRate) || ![1, 2].includes(channels)) throw new AudioEngineError('codec-unavailable');
+    if (durationSeconds > 24 * 60 * 60) throw new AudioEngineError('limits');
+    const sink = new media.AudioSampleSink(track);
+    for await (const sample of sink.samples()) {
+      throwIfAborted(signal);
+      const frames = sample.numberOfFrames;
+      const data = new Float32Array(frames * channels);
+      try {
+        sample.copyTo(data, { format: 'f32', planeIndex: 0 });
+        for (let index = 0; index < data.length; index++) {
+          const value = Math.abs(data[index] ?? 0);
+          if (value > sourcePeak) sourcePeak = value;
+        }
+      } finally { sample.close(); }
+      analyzedFrames += frames;
+      progress({ phase: 'probe', processedFrames: analyzedFrames });
+    }
+  } catch (error) {
+    if (error instanceof AudioEngineError) throw error;
+    if (signal.aborted) throw new AudioEngineError('cancelled');
+    const message = error instanceof Error ? error.message.toLowerCase() : '';
+    if (message.includes('quota')) throw new AudioEngineError('quota');
+    if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
+    throw new AudioEngineError('input-invalid');
+  } finally { analyzeInput.dispose(); }
+  if (analyzedFrames <= 0) throw new AudioEngineError('input-invalid');
+  const gain = resolveVolumeGain(sourcePeak, options.gainDb, options.normalizePeak, options.targetPeakDb, options.protectClipping);
+  let writer: OutputWriter | undefined;
+  let output: InstanceType<typeof media.Output> | undefined;
+  let source: InstanceType<typeof media.AudioSampleSource> | undefined;
+  let finalized = false, processedFrames = 0;
+  try {
+    writer = await makeWriter(jobId);
+    const profileError = checkBaselineWav({ durationSeconds, sampleRate, channels }, writer.storage);
+    if (profileError) throw new AudioEngineError(profileError);
+    throwIfAborted(signal);
+    output = new media.Output({
+      format: new media.WavOutputFormat(),
+      target: new media.StreamTarget(new WritableStream<{ data: Uint8Array; position: number }>({
+        write(chunk) { writer!.write(chunk.data, chunk.position); },
+      })),
+    });
+    source = new media.AudioSampleSource({ codec: 'pcm-s16' });
+    output.addAudioTrack(source);
+    await output.start();
+    const processInput = new media.Input({
+      source: new media.BlobSource(file, { maxCacheSize: 4 * 1024 ** 2 }),
+      formats,
+    });
+    try {
+      if (!await processInput.canRead()) throw new AudioEngineError('input-invalid');
+      const track = await processInput.getPrimaryAudioTrack();
+      if (!track) throw new AudioEngineError('input-invalid');
+      if (!await track.canDecode()) throw new AudioEngineError('codec-unavailable');
+      const [actualRate, actualChannels] = await Promise.all([track.getSampleRate(), track.getNumberOfChannels()]);
+      if (actualRate !== sampleRate || actualChannels !== channels) throw new AudioEngineError('input-invalid');
+      const sink = new media.AudioSampleSink(track);
+      for await (const sample of sink.samples()) {
+        throwIfAborted(signal);
+        const frames = sample.numberOfFrames;
+        const data = new Float32Array(frames * channels);
+        try {
+          sample.copyTo(data, { format: 'f32', planeIndex: 0 });
+          for (let index = 0; index < data.length; index++) {
+            let value = (data[index] ?? 0) * gain.appliedGain;
+            if (options.protectClipping) {
+              const ceiling = 0.9885530946569389;
+              value = Math.max(-ceiling, Math.min(ceiling, value));
+            } else {
+              value = Math.max(-1, Math.min(1, value));
+            }
+            data[index] = value;
+          }
+          const block = new media.AudioSample({
+            data, format: 'f32', numberOfChannels: channels, sampleRate,
+            timestamp: processedFrames / sampleRate,
+          });
+          try { await source.add(block); }
+          finally { block.close(); }
+        } finally { sample.close(); }
+        processedFrames += frames;
+        progress({ phase: 'process', processedFrames });
+      }
+    } finally { processInput.dispose(); }
+    throwIfAborted(signal);
+    if (processedFrames <= 0) throw new AudioEngineError('input-invalid');
+    source.close();
+    progress({ phase: 'finalize', processedFrames });
+    await output.finalize();
+    finalized = true;
+    const result = await writer.finish();
+    return {
+      fileName: safeAudioBaseName(file.name) + (options.normalizePeak ? '-normalized' : '-volume') + '.wav',
+      bytes: result.bytes, durationSeconds: processedFrames / sampleRate, sampleRate, channels,
+      appliedGainDb: gain.appliedGain === 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(gain.appliedGain),
+      sourcePeakDb: gain.sourcePeakDb, outputPeakDb: gain.outputPeakDb,
+      clippingPrevented: gain.clippingPrevented,
+      output: result.output, storage: writer.storage,
+    };
+  } catch (error) {
+    if (output && !finalized) await output.cancel().catch(() => {});
+    await writer?.abort().catch(() => {});
+    if (error instanceof AudioEngineError) throw error;
+    if (signal.aborted) throw new AudioEngineError('cancelled');
+    const message = error instanceof Error ? error.message.toLowerCase() : '';
+    if (message.includes('quota')) throw new AudioEngineError('quota');
+    if (message.includes('limit') || message.includes('too large')) throw new AudioEngineError('limits');
+    if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
+    throw new AudioEngineError('processing');
+  }
+}

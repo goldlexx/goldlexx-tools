@@ -6,7 +6,7 @@ import { audioCategories, audioTools } from './registry.ts';
 
 const copy = {
   ru: { title: 'Инструменты для аудио в браузере', description: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
-    preview: 'Уже доступны конвертация в WAV, обрезка и объединение аудио. Остальные инструменты готовятся.', tools: 'Аудиоинструменты',
+    preview: 'Уже доступны конвертация в WAV, обрезка, объединение и регулировка громкости. Остальные инструменты готовятся.', tools: 'Аудиоинструменты',
     search: 'Поиск по инструментам', placeholder: 'Название инструмента', filters: 'Категории инструментов',
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
@@ -22,10 +22,10 @@ const copy = {
     engine: 'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
     failed: 'Не удалось обработать файл. Попробуйте другую запись.',
     cancelled: 'Обработка отменена.', details: 'Параметры исходного файла', outputReady: 'WAV готов к скачиванию.',
-    backToCatalog: 'Все инструменты', mergeTitle: 'Объединение аудио', mergeDescription: 'Соедините несколько аудиофайлов в одну запись и задайте их порядок.', mergeFileLabel: 'Выберите аудиофайлы', mergeFileHint: 'От 2 до 20 файлов · общий размер до 128 МБ · WAV, MP3, FLAC, OGG, Opus, M4A — в зависимости от браузера', mergeOrder: 'Порядок объединения', mergeAtLeast: 'Выберите не менее двух аудиофайлов.', mergeTooMany: 'Можно объединить не более 20 файлов за один раз.', mergeTooLarge: 'Общий размер выбранных файлов не должен превышать 128 МБ.', mergeReady: 'Файлы готовы к объединению.', mergeSomeInvalid: 'Некоторые файлы не удалось прочитать. Удалите их или выберите другие.', mergeWorking: 'Объединяем записи в браузере…', mergeRun: 'Объединить файлы', mergeDone: 'Объединённая запись готова к скачиванию.', mergeUp: 'Вверх', mergeDown: 'Вниз', mergeRemove: 'Удалить', mergeSummary: 'Файлов: {count} · Общий размер: {size} · Длительность: {duration}', mergeChecking: 'Проверяем файл {index} из {total}…', mergeOutput: 'Результат: WAV · PCM 16-bit · 48 кГц · стерео', trimTitle: 'Обрезка аудио', trimDescription: 'Выберите начало и конец фрагмента, который нужно сохранить.', trimStart: 'Начало, сек.', trimEnd: 'Конец, сек.', trimRun: 'Обрезать аудио', trimRangeInvalid: 'Укажите корректный диапазон внутри длительности записи.', trimSource: 'Исходная запись', trimDone: 'Фрагмент готов к скачиванию.', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
+    backToCatalog: 'Все инструменты', volumeTitle: 'Громкость аудио', volumeDescription: 'Измените уровень громкости или нормализуйте пики записи.', volumeGain: 'Изменение громкости', volumeGainHelp: 'Сдвиньте ползунок, чтобы увеличить или уменьшить уровень.', volumeGainValue: 'Усиление', volumeModeGain: 'Изменить громкость вручную', volumeModeNormalize: 'Пиковая нормализация', volumeTarget: 'Целевой пик, dBFS', volumeTargetHelp: 'Пиковый уровень готовой записи. Например, −1 dBFS оставляет небольшой запас до цифрового максимума.', volumeProtect: 'Защита от клиппинга', volumeProtectHelp: 'Если усиление перегружает сигнал, автоматически снизить его до безопасного пикового уровня.', volumeRun: 'Обработать аудио', volumeAnalyzing: 'Анализируем пиковый уровень…', volumeApplying: 'Применяем настройки громкости…', volumeFinalizing: 'Сохраняем WAV…', volumeDone: 'Обработанная запись готова.', volumeSourcePeak: 'Пик исходника', volumeOutputPeak: 'Пик результата', volumeAppliedGain: 'Фактическое усиление', volumeClippingPrevented: 'Клиппинг предотвращён: усиление автоматически снижено.', volumeSilent: 'В исходной записи цифровая тишина.', volumePeak: 'Пиковый уровень', volumeManual: 'Ручное усиление', volumeNormalization: 'Пиковая нормализация', volumeNoClip: 'Защита от клиппинга выключена.', mergeTitle: 'Объединение аудио', mergeDescription: 'Соедините несколько аудиофайлов в одну запись и задайте их порядок.', mergeFileLabel: 'Выберите аудиофайлы', mergeFileHint: 'От 2 до 20 файлов · общий размер до 128 МБ · WAV, MP3, FLAC, OGG, Opus, M4A — в зависимости от браузера', mergeOrder: 'Порядок объединения', mergeAtLeast: 'Выберите не менее двух аудиофайлов.', mergeTooMany: 'Можно объединить не более 20 файлов за один раз.', mergeTooLarge: 'Общий размер выбранных файлов не должен превышать 128 МБ.', mergeReady: 'Файлы готовы к объединению.', mergeSomeInvalid: 'Некоторые файлы не удалось прочитать. Удалите их или выберите другие.', mergeWorking: 'Объединяем записи в браузере…', mergeRun: 'Объединить файлы', mergeDone: 'Объединённая запись готова к скачиванию.', mergeUp: 'Вверх', mergeDown: 'Вниз', mergeRemove: 'Удалить', mergeSummary: 'Файлов: {count} · Общий размер: {size} · Длительность: {duration}', mergeChecking: 'Проверяем файл {index} из {total}…', mergeOutput: 'Результат: WAV · PCM 16-bit · 48 кГц · стерео', trimTitle: 'Обрезка аудио', trimDescription: 'Выберите начало и конец фрагмента, который нужно сохранить.', trimStart: 'Начало, сек.', trimEnd: 'Конец, сек.', trimRun: 'Обрезать аудио', trimRangeInvalid: 'Укажите корректный диапазон внутри длительности записи.', trimSource: 'Исходная запись', trimDone: 'Фрагмент готов к скачиванию.', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
     mono: 'моно', stereo: 'стерео', unknown: 'неизвестно', bytes: 'Размер' },
   en: { title: 'Audio tools in your browser', description: 'Free, no sign-up. Files stay on your device.',
-    preview: 'WAV conversion, audio trimming and merging are available. More tools are in development.', tools: 'Audio tools',
+    preview: 'WAV conversion, trimming, merging and volume adjustment are available. More tools are in development.', tools: 'Audio tools',
     search: 'Search tools', placeholder: 'Tool name', filters: 'Tool categories',
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
@@ -41,7 +41,7 @@ const copy = {
     engine: 'Could not load the audio engine. Reload the page and try again.',
     failed: 'Could not process this file. Try another recording.',
     cancelled: 'Processing cancelled.', details: 'Source file details', outputReady: 'WAV is ready to download.',
-    backToCatalog: 'All tools', mergeTitle: 'Merge audio', mergeDescription: 'Combine several audio files into one recording and arrange their order.', mergeFileLabel: 'Choose audio files', mergeFileHint: '2 to 20 files · 128 MB total · WAV, MP3, FLAC, OGG, Opus, M4A — depending on your browser', mergeOrder: 'Merge order', mergeAtLeast: 'Choose at least two audio files.', mergeTooMany: 'You can merge up to 20 files at a time.', mergeTooLarge: 'The total size of selected files must not exceed 128 MB.', mergeReady: 'Files are ready to merge.', mergeSomeInvalid: 'Some files could not be read. Remove them or choose different files.', mergeWorking: 'Merging recordings in your browser…', mergeRun: 'Merge files', mergeDone: 'The merged recording is ready to download.', mergeUp: 'Move up', mergeDown: 'Move down', mergeRemove: 'Remove', mergeSummary: 'Files: {count} · Total size: {size} · Duration: {duration}', mergeChecking: 'Checking file {index} of {total}…', mergeOutput: 'Output: WAV · PCM 16-bit · 48 kHz · stereo', trimTitle: 'Trim audio', trimDescription: 'Choose the start and end of the section you want to keep.', trimStart: 'Start, sec.', trimEnd: 'End, sec.', trimRun: 'Trim audio', trimRangeInvalid: 'Choose a valid range within the recording duration.', trimSource: 'Original recording', trimDone: 'The trimmed audio is ready to download.', sampleRate: 'Sample rate', channels: 'Channels', duration: 'Duration', codec: 'Codec',
+    backToCatalog: 'All tools', volumeTitle: 'Audio volume', volumeDescription: 'Adjust the recording level or normalize its peaks.', volumeGain: 'Volume adjustment', volumeGainHelp: 'Move the slider to increase or decrease the level.', volumeGainValue: 'Gain', volumeModeGain: 'Adjust volume manually', volumeModeNormalize: 'Peak normalization', volumeTarget: 'Target peak, dBFS', volumeTargetHelp: 'Peak level of the finished recording. For example, −1 dBFS leaves a little headroom below digital maximum.', volumeProtect: 'Clipping protection', volumeProtectHelp: 'If the requested gain would overload the signal, automatically reduce it to a safe peak level.', volumeRun: 'Process audio', volumeAnalyzing: 'Analyzing peak level…', volumeApplying: 'Applying volume settings…', volumeFinalizing: 'Saving WAV…', volumeDone: 'The processed recording is ready.', volumeSourcePeak: 'Source peak', volumeOutputPeak: 'Output peak', volumeAppliedGain: 'Applied gain', volumeClippingPrevented: 'Clipping prevented: gain was automatically reduced.', volumeSilent: 'The source recording is digital silence.', volumePeak: 'Peak level', volumeManual: 'Manual gain', volumeNormalization: 'Peak normalization', volumeNoClip: 'Clipping protection is off.', mergeTitle: 'Merge audio', mergeDescription: 'Combine several audio files into one recording and arrange their order.', mergeFileLabel: 'Choose audio files', mergeFileHint: '2 to 20 files · 128 MB total · WAV, MP3, FLAC, OGG, Opus, M4A — depending on your browser', mergeOrder: 'Merge order', mergeAtLeast: 'Choose at least two audio files.', mergeTooMany: 'You can merge up to 20 files at a time.', mergeTooLarge: 'The total size of selected files must not exceed 128 MB.', mergeReady: 'Files are ready to merge.', mergeSomeInvalid: 'Some files could not be read. Remove them or choose different files.', mergeWorking: 'Merging recordings in your browser…', mergeRun: 'Merge files', mergeDone: 'The merged recording is ready to download.', mergeUp: 'Move up', mergeDown: 'Move down', mergeRemove: 'Remove', mergeSummary: 'Files: {count} · Total size: {size} · Duration: {duration}', mergeChecking: 'Checking file {index} of {total}…', mergeOutput: 'Output: WAV · PCM 16-bit · 48 kHz · stereo', trimTitle: 'Trim audio', trimDescription: 'Choose the start and end of the section you want to keep.', trimStart: 'Start, sec.', trimEnd: 'End, sec.', trimRun: 'Trim audio', trimRangeInvalid: 'Choose a valid range within the recording duration.', trimSource: 'Original recording', trimDone: 'The trimmed audio is ready to download.', sampleRate: 'Sample rate', channels: 'Channels', duration: 'Duration', codec: 'Codec',
     mono: 'mono', stereo: 'stereo', unknown: 'unknown', bytes: 'Size' },
 } as const;
 const faq = {
@@ -64,7 +64,7 @@ export function audioCatalogContent(lang: Lang, base: string) {
     const attrs = ' data-audio-category="'+tool.category+'" data-audio-search="'+esc(search)+'"';
     const body = '<span class="tool-card__icon">'+icon(tool.icon,24)+'</span><div class="tool-card__body"><h3 class="compact-tile__title">'+esc(title)+'</h3>'+
       '<p>'+esc(description)+'</p><small>'+esc(meta)+'</small></div>';
-    const route = tool.id === 'audio-convert' ? 'convert/' : tool.id === 'audio-trim' ? 'trim/' : tool.id === 'audio-merge' ? 'merge/' : '';
+    const route = tool.id === 'audio-convert' ? 'convert/' : tool.id === 'audio-trim' ? 'trim/' : tool.id === 'audio-merge' ? 'merge/' : tool.id === 'audio-volume' ? 'volume/' : '';
     return route
       ? '<a class="tool-card compact-tile audio-active-card" href="'+esc(base+(lang==='en'?'en/':'')+route)+'"'+attrs+'>'+body+'</a>'
       : '<article class="tool-card compact-tile audio-planned-card"'+attrs+'>'+body+'</article>';
@@ -161,15 +161,53 @@ export function audioMergerContent(lang: Lang, base: string) {
     '<button type="button" class="btn btn--primary" id="audio-merge-download">'+esc(t.download)+'</button></section>'+
     '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
 }
-export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: 'convert' | 'trim' | 'merge') {
+
+export function audioVolumeContent(lang: Lang, base: string) {
   const t=copy[lang];
-  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='trim'?t.trimTitle:tool==='merge'?t.mergeTitle:t.title;
+  return '<div class="container ws-body audio-workspace" data-audio-tool="volume">'+
+    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">← '+esc(t.backToCatalog)+'</a>'+
+    '<div class="audio-workspace__heading"><h1>'+esc(t.volumeTitle)+'</h1><p>'+esc(t.volumeDescription)+'</p></div>'+
+    '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+
+    '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
+    '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
+    '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
+    '<input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><dl>'+
+    '<div><dt>'+esc(t.bytes)+'</dt><dd id="audio-info-size"></dd></div>'+
+    '<div><dt>'+esc(t.duration)+'</dt><dd id="audio-info-duration"></dd></div>'+
+    '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
+    '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
+    '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
+    '<div id="audio-volume-controls" class="audio-volume-controls" hidden>'+
+    '<h3>'+esc(t.volumeGain)+'</h3><audio id="audio-volume-source-preview" controls preload="none"></audio>'+
+    '<fieldset class="audio-volume-modes"><legend>'+esc(t.volumeGain)+'</legend>'+
+    '<label><input id="audio-volume-mode-gain" type="radio" name="audio-volume-mode" value="gain" checked> '+esc(t.volumeModeGain)+'</label>'+
+    '<label><input id="audio-volume-mode-normalize" type="radio" name="audio-volume-mode" value="normalize"> '+esc(t.volumeModeNormalize)+'</label></fieldset>'+
+    '<div id="audio-volume-gain-control" class="audio-volume-setting"><label for="audio-volume-gain">'+esc(t.volumeGainValue)+' <output id="audio-volume-gain-value" for="audio-volume-gain">0 dB</output></label>'+
+    '<input id="audio-volume-gain" type="range" min="-24" max="24" step="0.5" value="0"><p>'+esc(t.volumeGainHelp)+'</p></div>'+
+    '<div id="audio-volume-target-control" class="audio-volume-setting" hidden><label for="audio-volume-target">'+esc(t.volumeTarget)+'</label>'+
+    '<input id="audio-volume-target" type="number" min="-12" max="-0.1" step="0.1" value="-1"><p>'+esc(t.volumeTargetHelp)+'</p></div>'+
+    '<label class="audio-volume-protect"><input id="audio-volume-protect" type="checkbox" checked> <span><strong>'+esc(t.volumeProtect)+'</strong><small>'+esc(t.volumeProtectHelp)+'</small></span></label>'+
+    '</div>'+
+    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-volume-run" disabled>'+esc(t.volumeRun)+'</button>'+
+    '<button type="button" class="btn btn--secondary" id="audio-volume-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
+    '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
+    '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
+    '<section id="audio-volume-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
+    '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-volume-result-details">'+esc(t.volumeDone)+'</p>'+
+    '<audio id="audio-volume-preview" controls preload="none"></audio>'+
+    '<button type="button" class="btn btn--primary" id="audio-volume-download">'+esc(t.download)+'</button></section>'+
+    '</section><p class="audio-local-note">'+esc(t.privacy)+'</p></div>';
+}
+export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: 'convert' | 'trim' | 'merge' | 'volume') {
+  const t=copy[lang];
+  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='trim'?t.trimTitle:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:t.title;
   const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' — AUDIO TOOLS</title>'+
     '<meta name="description" content="'+esc(t.description)+'">';
   const content = missing
     ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
-    : tool==='convert' ? audioConverterContent(lang,base) : tool==='trim' ? audioTrimmerContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : audioCatalogContent(lang,base);
+    : tool==='convert' ? audioConverterContent(lang,base) : tool==='trim' ? audioTrimmerContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : audioCatalogContent(lang,base);
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))

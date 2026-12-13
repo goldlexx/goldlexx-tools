@@ -12,10 +12,11 @@ export type AudioInputProfile = {
   outputStorage: AudioStorage;
 };
 export type AudioWorkerRequest =
-  | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' | 'merge' }
+  | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' | 'merge' | 'volume' }
   | { type: 'convert-wav'; jobId: string; file: File }
   | { type: 'trim-wav'; jobId: string; file: File; startSeconds: number; endSeconds: number }
   | { type: 'merge-wav'; jobId: string; files: File[] }
+  | { type: 'volume-wav'; jobId: string; file: File; gainDb: number; normalizePeak: boolean; targetPeakDb: number; protectClipping: boolean }
   | { type: 'cancel'; jobId: string };
 export type AudioProgress = {
   phase: 'engine' | 'probe' | 'process' | 'finalize';
@@ -27,7 +28,8 @@ export type AudioWorkerResponse =
   | { type: 'probe-complete'; jobId: string; profile: AudioInputProfile; canConvertToWav: true }
   | { type: 'complete'; jobId: string; fileName: string; mime: 'audio/wav'; bytes: number;
       durationSeconds: number; sampleRate: number; channels: number;
-      output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string } }
+      output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string };
+      appliedGainDb?: number; sourcePeakDb?: number; outputPeakDb?: number; clippingPrevented?: boolean }
   | { type: 'failed'; jobId: string; code: AudioErrorCode };
 export type AudioResult = {
   blob: Blob;
@@ -37,5 +39,9 @@ export type AudioResult = {
   sampleRate: number;
   channels: number;
   storage: AudioStorage;
+  appliedGainDb?: number;
+  sourcePeakDb?: number;
+  outputPeakDb?: number;
+  clippingPrevented?: boolean;
   cleanup?: () => Promise<void>;
 };

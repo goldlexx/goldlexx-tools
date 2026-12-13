@@ -75,3 +75,21 @@
   .audio-merge-item__actions { gap: .2rem; }
   .audio-merge-item__actions button { min-width: 32px; min-height: 32px; padding: .25rem .4rem; }
 }
+
+.audio-volume-controls { margin: 1.25rem 0; padding: 1rem; border-radius: .75rem; background: var(--surface-secondary); }
+.audio-volume-controls h3 { margin: 0 0 .75rem; font-size: 1rem; }
+.audio-volume-controls audio { display: block; width: 100%; margin: .5rem 0 1rem; }
+.audio-volume-modes { display: grid; gap: .65rem; margin: 0 0 1rem; padding: .8rem; border: 1px solid var(--border); border-radius: .65rem; }
+.audio-volume-modes legend { padding: 0 .35rem; font-size: .88rem; font-weight: 600; }
+.audio-volume-modes label { display: flex; align-items: center; gap: .55rem; min-height: 32px; }
+.audio-volume-modes input, .audio-volume-protect input { width: 18px; height: 18px; accent-color: var(--accent); flex: 0 0 auto; }
+.audio-volume-setting { margin: 1rem 0; }
+.audio-volume-setting label { display: flex; justify-content: space-between; gap: .75rem; align-items: center; font-weight: 600; }
+.audio-volume-setting output { font-variant-numeric: tabular-nums; color: var(--accent); }
+.audio-volume-setting input[type="range"] { display: block; width: 100%; margin: .85rem 0; accent-color: var(--accent); }
+.audio-volume-setting input[type="number"] { display: block; width: min(100%, 220px); min-height: 44px; margin-top: .55rem; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .55rem; background: var(--surface); color: var(--text); font: inherit; }
+.audio-volume-setting p, .audio-volume-protect small { margin: .4rem 0 0; color: var(--muted); font-size: .85rem; line-height: 1.45; }
+.audio-volume-protect { display: flex; align-items: flex-start; gap: .65rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.audio-volume-protect span { display: grid; gap: .2rem; }
+.audio-volume-protect strong { font-size: .92rem; }
+.audio-volume-protect small { display: block; }

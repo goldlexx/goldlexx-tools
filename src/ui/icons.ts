@@ -40,6 +40,7 @@ const paths: Record<string, string> = {
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   layers: '<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/>',
+  'audio-wave': '<path d="M3 12h2m2-5v10m4-14v18m4-14v10m4-7v4h2"/>',
   close: '<path d="M18 6L6 18M6 6l12 12"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',

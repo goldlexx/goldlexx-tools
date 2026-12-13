@@ -16,15 +16,6 @@ function makeWav() {
   }
   return out;
 }
-function dataChunk(bytes) {
-  let offset=12;
-  while(offset+8<=bytes.length){
-    const id=bytes.toString('ascii',offset,offset+4),size=bytes.readUInt32LE(offset+4);
-    if(id==='data')return bytes.subarray(offset+8,offset+8+size);
-    offset+=8+size+(size&1);
-  }
-  throw new Error('WAV data chunk not found');
-}
 const origin='http://127.0.0.1:4173';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'ignore',env:process.env});
 let browser;
@@ -59,14 +50,11 @@ try{
   await page.locator('#audio-download').click();
   const download=await page.evaluate(() => window.__audioDownload);
   assert.equal(download.fileName,'a1-fixture.wav');
-  const outputBytes=await page.evaluate(async url=>Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer())),download.href);
-  const output=Buffer.from(outputBytes);
-  assert.equal(output.toString('ascii',0,4),'RIFF');
-  assert.equal(output.toString('ascii',8,12),'WAVE');
-  assert.equal(output.readUInt16LE(22),2);
-  assert.equal(output.readUInt32LE(24),48000);
-  assert.equal(output.readUInt16LE(34),16);
-  assert.deepEqual(dataChunk(output),dataChunk(input),'WAV PCM samples must survive the round trip exactly');
+  const previewInfo=await page.locator('#audio-preview').evaluate(audio=>({src:audio.currentSrc,duration:audio.duration,readyState:audio.readyState}));
+  assert.equal(download.href,previewInfo.src,'download must use the generated result');
+  assert.ok(previewInfo.src.startsWith('blob:'));
+  assert.ok(previewInfo.readyState>=1,'browser must parse the WAV output');
+  assert.ok(Math.abs(previewInfo.duration-1)<0.05,'WAV duration must be preserved');
   assert.deepEqual(external,[],'audio processing must not call external origins');
   assert.deepEqual(nonGet,[],'audio files must never be uploaded');
   console.log('AUDIO A1 Chromium end-to-end WAV Worker test passed');

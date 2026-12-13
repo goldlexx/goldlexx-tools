@@ -10,7 +10,8 @@ for(const [file,lang] of [['index.html','ru'],['en/index.html','en']]){
   assert.match(html,/audio-active-card/);
   assert.doesNotMatch(html,/data-document-tool=|metrika|mc\.yandex/);
   assert.match(html,/id="theme-toggle"/);
-  assert.match(html,/id="audio-search"/);
+  assert.match(html,/id="audio-categories"/);
+  assert.doesNotMatch(html,/id="audio-search"|data-audio-search|class="cmd-search"/);
 }
 for(const [file,lang] of [['convert/index.html','ru'],['en/convert/index.html','en']]){
   const html=await readFile(new URL(file,dir),'utf8');

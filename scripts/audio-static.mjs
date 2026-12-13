@@ -146,5 +146,6 @@ const serviceWorker=[
   "  })());",
   "});",
 ].join('\n')+'\n';
-await writeFile(new URL('sw.js',dist),serviceWorker);
-console.log('AUDIO static release built:',production?'production':'noindex preview','—',paths.length,'offline resources');
+if(production)await writeFile(new URL('sw.js',dist),serviceWorker);
+else await rm(new URL('sw.js',dist),{force:true});
+console.log('AUDIO static release built:',production?'production':'noindex preview','—',production?paths.length:0,'offline resources');

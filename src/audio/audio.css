@@ -120,9 +120,9 @@
 .audio-home .audio-grid .compact-tile__title { margin: 0 0 5px; font-size: .94rem; line-height: 1.35; }
 .audio-home .audio-grid .tool-card p { margin: 0; color: var(--ink-secondary); font-size: .82rem; line-height: 1.45; }
 .audio-tool-card__footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
-.audio-tool-card__footer small { color: var(--ink-muted); font-size: .75rem; }
+.audio-tool-card__footer small { color: var(--ink-secondary); font-size: .75rem; }
 .audio-tool-status { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-subtle); color: var(--ink-secondary); font-size: .68rem; font-weight: 700; }
-.audio-home .audio-planned-card { cursor: default; opacity: .88; }
+.audio-home .audio-planned-card { cursor: default; }
 .audio-home .audio-planned-card:hover { border-color: var(--border); background: var(--bg-surface); }
 .audio-workspace { width: 100%; max-width: 880px; padding-block: 22px 40px; }
 .audio-breadcrumb { margin: 0 0 14px; }

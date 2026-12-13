@@ -28,17 +28,17 @@ async function loadMedia() {
 async function detectOpfs(): Promise<boolean> {
   const storage = navigator.storage as unknown as { getDirectory?: () => Promise<unknown> };
   if (typeof storage.getDirectory !== 'function') return false;
-  let directory: any, key = 'probe-' + crypto.randomUUID(), handle: SyncHandle | undefined;
+  let directory: any, key = 'probe-' + crypto.randomUUID(), accessHandle: SyncHandle | undefined;
   try {
     const root: any = await storage.getDirectory();
     directory = await root.getDirectoryHandle(TEMP_DIRECTORY, { create: true });
     const file = await directory.getFileHandle(key, { create: true });
-    handle = await file.createSyncAccessHandle();
-    handle.close(); handle = undefined;
+    accessHandle = await file.createSyncAccessHandle() as SyncHandle;
+    accessHandle.close(); accessHandle = undefined;
     await directory.removeEntry(key);
     return true;
   } catch {
-    try { handle?.close(); } catch {}
+    try { accessHandle?.close(); } catch {}
     try { if (directory) await directory.removeEntry(key); } catch {}
     return false;
   }
@@ -69,7 +69,8 @@ function makeBufferWriter(): OutputWriter {
       const parts: Uint8Array[] = [];
       for (let offset = 0; offset < length; offset += blockSize) {
         const block = blocks[offset / blockSize] ?? new Uint8Array(blockSize);
-        parts.push(block.subarray(0, Math.min(blockSize, length - offset)));
+        const copy = block.subarray(0, Math.min(blockSize, length - offset)).slice();
+        parts.push(copy.buffer as ArrayBuffer);
       }
       return { bytes: length, output: { kind: 'blob', blob: new Blob(parts, { type: 'audio/wav' }) } };
     },
@@ -126,10 +127,11 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
     const track = await input.getPrimaryAudioTrack();
     if (!track) throw new AudioEngineError('input-invalid');
     if (!await track.canDecode()) throw new AudioEngineError('codec-unavailable');
-    const [sampleRate, channels, codec, metadataDuration, outputStorage] = await Promise.all([
+    const [sampleRate, channels, codec, metadataDuration, opfsAvailable] = await Promise.all([
       track.getSampleRate(), track.getNumberOfChannels(), track.getCodec(),
       track.getDurationFromMetadata(), detectOpfs(),
     ]);
+    const outputStorage: AudioStorage = opfsAvailable ? 'opfs' : 'buffer';
     const durationSeconds = metadataDuration && metadataDuration > 0 ? metadataDuration : await track.computeDuration();
     const profile: AudioInputProfile = {
       fileName: file.name, fileBytes: file.size, durationSeconds, sampleRate, channels,

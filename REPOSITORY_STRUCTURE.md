@@ -12,7 +12,7 @@ PHOTO, DOCUMENTS, AUDIO и VIDEO — это не четыре независим
 
 **Текущее имя: `goldlexx-tools`.**
 
-Переименование выполнено. Канонический URL: `https://github.com/goldlexx/goldlexx-tools`. Явные ссылки и поля `repository:` в deployment workflow обновляются на новое имя; полагаться только на GitHub redirect в автоматизированных сборках не следует.
+Переименование выполнено. Канонический URL: `https://github.com/goldlexx/goldlexx-tools`. Явные ссылки и поля `repository:` в deployment workflow обновлены на новое имя; полагаться только на GitHub redirect в автоматизированных сборках не следует.
 
 ## Продуктовые направления
 

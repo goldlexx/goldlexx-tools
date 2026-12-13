@@ -5,14 +5,13 @@ export class AudioError extends Error {
 }
 type WorkerFactory = () => Worker;
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
-async function readAndRemoveOpfsFile(key: string): Promise<File> {
+async function readOpfsFile(key: string): Promise<{ file: File; cleanup: () => Promise<void> }> {
   const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
   const root = await storage.getDirectory();
   const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
-  try {
-    const handle = await directory.getFileHandle(key);
-    return await handle.getFile();
-  } finally { await directory.removeEntry(key).catch(() => {}); }
+  const handle = await directory.getFileHandle(key);
+  const file = await handle.getFile();
+  return { file, cleanup: async () => { await directory.removeEntry(key).catch(() => {}); } };
 }
 export class AudioDispatcher {
   private stopActive: (() => void) | undefined;
@@ -77,7 +76,10 @@ export class AudioDispatcher {
         }
         if (data.type === 'complete') {
           try {
-            const rawBlob = data.output.kind === 'blob' ? data.output.blob : await readAndRemoveOpfsFile(data.output.key);
+            let cleanup: (() => Promise<void>) | undefined;
+            let rawBlob: Blob;
+            if (data.output.kind === 'blob') rawBlob = data.output.blob;
+            else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; }
             const blob = rawBlob.type === 'audio/wav' ? rawBlob : rawBlob.slice(0,rawBlob.size,'audio/wav');
             if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== 'audio/wav' ||
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {
@@ -86,7 +88,7 @@ export class AudioDispatcher {
             finish(undefined, {
               blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,
               sampleRate: data.sampleRate, channels: data.channels,
-              storage: data.output.kind === 'opfs' ? 'opfs' : 'buffer',
+              storage: data.output.kind === 'opfs' ? 'opfs' : 'buffer', cleanup,
             } as T);
           } catch { finish(new AudioError('quota')); }
         }

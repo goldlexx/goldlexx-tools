@@ -115,8 +115,8 @@ export class AudioDispatcher {
           finish(undefined, data.profile as T); return;
         }
         if (data.type === 'complete') {
+          let cleanup: (() => Promise<void>) | undefined;
           try {
-            let cleanup: (() => Promise<void>) | undefined;
             let rawBlob: Blob;
             let resultStorage:'opfs'|'buffer'=data.output.kind==='opfs'?'opfs':'buffer';
             if (data.output.kind === 'blob') rawBlob = data.output.blob;
@@ -137,7 +137,12 @@ export class AudioDispatcher {
               outputPeakDb: data.outputPeakDb, clippingPrevented: data.clippingPrevented,
               storage: resultStorage, cleanup,
             } as T);
-          } catch { finish(new AudioError('quota')); }
+          } catch {
+            // If an exception occurs after an OPFS snapshot was opened, release its
+            // reader lock before finish() starts job-file cleanup.
+            await cleanup?.().catch(()=>{});
+            finish(new AudioError('quota'));
+          }
         }
       };
       worker.onerror = event => { event.preventDefault(); finish(new AudioError('worker-error')); };

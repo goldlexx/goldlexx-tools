@@ -240,7 +240,7 @@ try{
  });
  if(splitTempFiles!==null)assert.deepEqual(splitTempFiles,[],'completed small split results must not leave OPFS job files behind');
  const [splitDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#audio-split-zip').click()]);
- assert.match(splitDownload.suggestedFilename(),/\\.zip$/i);
+ assert.match(splitDownload.suggestedFilename(),/\.zip$/i);
  const splitZipPath=await splitDownload.path();
  assert.ok(splitZipPath&&(await stat(splitZipPath)).size>100,'ZIP must contain the split result data after OPFS cleanup');
  await page.locator('#audio-split-value').fill('3');assert.equal(await page.locator('#audio-split-result').isVisible(),false);

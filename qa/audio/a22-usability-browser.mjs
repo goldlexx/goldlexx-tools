@@ -35,7 +35,7 @@ try{
  };
  for(const lang of ['ru','en'])for(const slug of ['',...tools]){
    const route=(lang==='en'?'/en/':'/')+(slug?slug+'/':'');
-   const response=await page.goto(origin+route,{waitUntil:'load'});
+   const response=await page.goto(origin+route,{waitUntil:'domcontentloaded'});
    if(!(await page.locator('.site-header').isVisible())){
      const debug=await page.evaluate(()=>({url:location.href,title:document.title,body:document.body.innerText.slice(0,1200),html:document.documentElement.outerHTML.slice(0,3500)}));
      console.error('A22 HEADER DEBUG '+JSON.stringify({status:response?.status(),debug,serverLog:log}));
@@ -123,10 +123,12 @@ try{
  const prior=await page.locator('html').getAttribute('data-theme');await page.locator('#theme-toggle').click();
  await page.waitForFunction(old=>document.documentElement.getAttribute('data-theme')!==old,prior);
  await page.evaluate(()=>localStorage.setItem('image-tools-theme','dark'));
- await page.reload({waitUntil:'load'});
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.documentElement.getAttribute('data-theme')==='dark');
  const darkTheme=await page.locator('html').getAttribute('data-theme');
  assert.equal(darkTheme,'dark');
- await page.goto(origin+'/',{waitUntil:'load'});
+ await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(theme=>document.documentElement.getAttribute('data-theme')===theme,darkTheme);
  const darkActiveColors=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
    const actual=getComputedStyle(el).backgroundColor;
    const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();
@@ -136,13 +138,13 @@ try{
  const themeAudit=await page.evaluate(()=>({direction:document.documentElement.dataset.direction,primary:getComputedStyle(document.documentElement).getPropertyValue('--ink-primary').trim(),surface:getComputedStyle(document.documentElement).getPropertyValue('--bg-surface').trim()}));
  assert.equal(themeAudit.primary,'#f1f5f9','dark theme must load readable foreground tokens');
  for(const slug of tools){
-   await page.goto(origin+'/'+slug+'/',{waitUntil:'load'});
+   await page.goto(origin+'/'+slug+'/',{waitUntil:'domcontentloaded'});
    await page.setViewportSize({width:320,height:780});await page.waitForFunction(theme=>document.documentElement.getAttribute('data-theme')===theme,darkTheme);await checkAxe();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  }
  const fixture={name:'voice.wav',mimeType:'audio/wav',buffer:wav()};
  async function prepare(slug,run){
-   await page.goto(origin+'/'+slug+'/',{waitUntil:'load'});
+   await page.goto(origin+'/'+slug+'/',{waitUntil:'domcontentloaded'});
    await page.setViewportSize({width:375,height:812});
    await page.locator('#audio-file').setInputFiles(fixture);
    await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
@@ -213,7 +215,7 @@ try{
  await page.locator('[data-speed-preset="1.5"]').click();assert.equal(await page.locator('#audio-speed-result').isVisible(),false);
  await prepare('volume','#audio-volume-run');await processAudio('#audio-volume-run','#audio-volume-result');
  await page.locator('#audio-volume-mode-normalize').check();assert.equal(await page.locator('#audio-volume-result').isVisible(),false);
- await page.goto(origin+'/merge/',{waitUntil:'load'});
+ await page.goto(origin+'/merge/',{waitUntil:'domcontentloaded'});
  const bytes=[...fixture.buffer];
  await drop(page.locator('.audio-file-picker'),[{name:fixture.name,mimeType:fixture.mimeType,bytes},{name:'second.wav',mimeType:fixture.mimeType,bytes}]);
  await page.waitForFunction(()=>!document.querySelector('#audio-merge-run').disabled,null,{timeout:30000});
@@ -226,7 +228,7 @@ try{
  assert.equal(await rows.first().locator('strong').textContent(),'second.wav');
  await mkdir('qa-results/a22',{recursive:true});
  await page.screenshot({path:'qa-results/a22/'+name+'-merge-mobile.png',fullPage:true});
- await page.goto(origin+'/',{waitUntil:'load'});await page.screenshot({path:'qa-results/a22/'+name+'-catalog-mobile.png',fullPage:true});
+ await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await page.screenshot({path:'qa-results/a22/'+name+'-catalog-mobile.png',fullPage:true});
  assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
  console.log('A22 '+name+': 34 localized routes, 4 widths, single accessible upload button, theme and WCAG checks, seven result invalidation scenarios passed');
 }finally{await browser?.close();server.kill('SIGTERM');}

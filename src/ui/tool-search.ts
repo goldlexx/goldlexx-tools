@@ -33,6 +33,7 @@ const keywords: Record<string,string> = {
   'audio-split':'аудио разделить разбить части split segment',
   'audio-merge':'аудио объединить соединить склеить несколько записей merge join',
   'audio-volume':'аудио громкость усилить тише громче нормализация normalize gain',
+  'audio-pitch':'аудио высота тональность тон голос полутона pitch shift key semitone',
   'audio-speed':'аудио скорость ускорить замедлить темп высота тона pitch speed',
 };
 

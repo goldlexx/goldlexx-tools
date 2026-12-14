@@ -4,7 +4,7 @@ import { checkInputSize, checkBaselineWav, checkConversionProfile, checkConversi
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
-import { readOpfsFile, cleanupStaleAudioTempFiles } from '../../src/audio/opfs-results.ts';
+import { acquireAudioResultLock, readOpfsFile, cleanupJobFiles, cleanupStaleAudioTempFiles } from '../../src/audio/opfs-results.ts';
 import { audioCategories, audioTools } from '../../src/audio/registry.ts';
 assert.equal(audioTools.length,16);
 assert.equal(new Set(audioTools.map(t=>t.id)).size,16);
@@ -118,6 +118,7 @@ assert.equal(formatRecordingTime(600),'10:00');
 
 const previousNavigator=Object.getOwnPropertyDescriptor(globalThis,'navigator');
 const heldResultLocks=new Set();
+const lockTails=new Map();
 const resultLockPrefix='goldlexx-audio-result:';
 const staleKey='job-00000000-0000-4000-8000-000000000001.wav';
 const smallKey='job-00000000-0000-4000-8000-000000000002.wav';
@@ -128,6 +129,7 @@ const opfsFiles=new Map([
   [staleKey,{blob:new Blob([Uint8Array.of(1)],{type:'audio/wav'}),lastModified:0}],
   [smallKey,{blob:smallBlob,lastModified:0}],
   [largeKey,{blob:largeBlob,lastModified:0}],
+  ['job-00000000-0000-4000-8000-000000000004.wav',{blob:new Blob([Uint8Array.of(9)],{type:'audio/wav'}),lastModified:0}],
 ]);
 const opfsDirectory={
   async getFileHandle(key){
@@ -150,11 +152,21 @@ try{
   Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
     storage:{getDirectory:async()=>({getDirectoryHandle:async()=>opfsDirectory})},
     locks:{request:async(name,options,callback)=>{
-      if(options.ifAvailable&&heldResultLocks.has(name))return callback(null);
+      if(options.ifAvailable&&lockTails.has(name))return callback(null);
+      const previous=lockTails.get(name)??Promise.resolve();
+      let releaseGate;
+      const gate=new Promise(resolve=>{releaseGate=resolve;});
+      const tail=previous.then(()=>gate);
+      lockTails.set(name,tail);
+      await previous;
       assert.equal(heldResultLocks.has(name),false,'unexpected duplicate result lock');
       heldResultLocks.add(name);
       try{return await callback({name});}
-      finally{heldResultLocks.delete(name);}
+      finally{
+        heldResultLocks.delete(name);
+        releaseGate();
+        if(lockTails.get(name)===tail)lockTails.delete(name);
+      }
     }},
   }});
   const small=await readOpfsFile(smallKey);
@@ -175,6 +187,15 @@ try{
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(heldResultLocks.has(largeLock),false,'clearing a large result must release its cross-tab lock');
   assert.equal(opfsFiles.has(largeKey),false,'clearing a large result must remove its OPFS file');
+
+  const cleanupKey='job-00000000-0000-4000-8000-000000000004.wav';
+  const cleanupLock=await acquireAudioResultLock(cleanupKey);
+  const pendingCleanup=cleanupJobFiles('00000000-0000-4000-8000-000000000004');
+  await Promise.resolve();
+  assert.equal(opfsFiles.has(cleanupKey),true,'error cleanup must wait for an active result reader instead of deleting its file');
+  cleanupLock();
+  await pendingCleanup;
+  assert.equal(opfsFiles.has(cleanupKey),false,'error cleanup must remove the file after the active reader releases its lock');
 }finally{
   if(previousNavigator)Object.defineProperty(globalThis,'navigator',previousNavigator);
   else delete globalThis.navigator;

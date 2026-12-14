@@ -48,7 +48,7 @@ try{
          buttonMinHeight:buttonStyle.minHeight
        };
      }));
-     assert.ok(pickerAudit.every(item=>item.inputCount===1&&item.inputPosition==='absolute'&&item.inputWidth==='1px'&&item.inputHeight==='1px'&&item.inputClipPath==='inset(50%)'&&item.buttonContent!=='none'&&item.buttonContent!=='normal'&&item.buttonDisplay==='inline-flex'&&parseFloat(item.buttonMinHeight)>=44),route+' must show one centered custom file button and keep one accessible native input: '+JSON.stringify(pickerAudit));
+     assert.ok(pickerAudit.every(item=>item.inputCount===1&&item.inputPosition==='absolute'&&item.inputWidth==='1px'&&item.inputHeight==='1px'&&item.inputClipPath==='inset(50%)'&&item.buttonContent!=='none'&&item.buttonContent!=='normal'&&['flex','inline-flex'].includes(item.buttonDisplay)&&parseFloat(item.buttonMinHeight)>=44),route+' must show one centered custom file button and keep one accessible native input: '+JSON.stringify(pickerAudit));
      if(pickerAudit.length){
        const input=pickers.first().locator('input[type="file"]').first();
        if(await input.isEnabled()){

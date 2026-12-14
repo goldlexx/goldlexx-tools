@@ -11,7 +11,13 @@ async function readOpfsFile(key: string): Promise<{ file: File; cleanup: () => P
   const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
   const handle = await directory.getFileHandle(key);
   const file = await handle.getFile();
-  return { file, cleanup: async () => { await directory.removeEntry(key).catch(() => {}); } };
+  return { file, cleanup: async () => {
+    try { await directory.removeEntry(key); }
+    catch (error) {
+      if (error instanceof DOMException && error.name === 'NotFoundError') return;
+      throw error;
+    }
+  } };
 }
 // Remove only the terminated job's own files. Retry briefly if a sync handle is
 // still closing after worker termination; do not touch other tabs or jobs.
@@ -146,13 +152,16 @@ export class AudioDispatcher {
             let rawBlob: Blob;
             if (data.output.kind === 'blob') rawBlob = data.output.blob;
             else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; }
-            if(settled||cancelling){await cleanup?.();finish(new AudioError('cancelled'));return;}
+            if(settled||cancelling){await cleanup?.().catch(()=>{});cleanup=undefined;finish(new AudioError('cancelled'));return;}
             const expectedMime = (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : (request.type === 'convert-m4a' || request.type === 'ringtone-m4r') ? 'audio/mp4' : request.type === 'convert-flac' ? 'audio/flac' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
             const blob = rawBlob.type === expectedMime ? rawBlob : rawBlob.slice(0,rawBlob.size,expectedMime);
             if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== expectedMime ||
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {
-              await cleanup?.();finish(new AudioError('worker-error')); return;
+              await cleanup?.().catch(()=>{});cleanup=undefined;finish(new AudioError('worker-error')); return;
             }
+            // getFile() returns an immutable File snapshot. Once the Blob has been validated,
+            // remove its OPFS directory entry immediately; the snapshot remains downloadable.
+            if(cleanup){try{await cleanup();cleanup=undefined;}catch{/* Keep the cleanup callback as a fallback for the UI lifecycle. */}}
             finish(undefined, {
               blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,
               sampleRate: data.sampleRate, channels: data.channels,

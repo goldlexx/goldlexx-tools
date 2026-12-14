@@ -3,11 +3,16 @@ import {spawn,execFileSync} from 'node:child_process';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {createServer} from 'node:net';
+import {once} from 'node:events';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {chromium} from 'playwright';
 import {readMp3Metadata,writeMp3Metadata} from '../../src/audio/id3.ts';
-const origin='http://127.0.0.1:4190',dir=await mkdtemp(join(tmpdir(),'goldlexx-id3-'));
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4190','--strictPort'],{stdio:'ignore',env:process.env});
+const socket=createServer();socket.listen(0,'127.0.0.1');await once(socket,'listening');
+const port=String(socket.address().port);await new Promise((resolve,reject)=>socket.close(e=>e?reject(e):resolve()));
+const origin='http://127.0.0.1:'+port,dir=await mkdtemp(join(tmpdir(),'goldlexx-id3-'));
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:['ignore','pipe','pipe'],env:process.env});
+let serverLog='';server.stdout.on('data',d=>serverLog+=d);server.stderr.on('data',d=>serverLog+=d);
 let browser;
 try{
   const path=join(dir,'fixture.mp3');
@@ -15,9 +20,9 @@ try{
   const input=await readFile(path),source=new Blob([input],{type:'audio/mpeg'});
   const before=await readMp3Metadata(source);
   assert.equal(before.fields.title,'Old title');assert.equal(before.fields.artist,'Old artist');
-  let ready=false;
-  for(let i=0;i<80;i++){try{if((await fetch(origin+'/metadata/')).ok){ready=true;break;}}catch{}if(server.exitCode!==null)break;await sleep(250);}
-  assert.ok(ready);
+  let ready=false,lastError='';
+  for(let i=0;i<120;i++){try{const response=await fetch(origin+'/metadata/');if(response.ok){ready=true;break;}lastError='HTTP '+response.status;}catch(e){lastError=String(e);}if(server.exitCode!==null)break;await sleep(250);}
+  assert.ok(ready,'Metadata preview unavailable: '+lastError+'\\n'+serverLog);
   browser=await chromium.launch({headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({acceptDownloads:true}),external=[],uploads=[];
   page.on('request',r=>{if(new URL(r.url()).origin!==origin)external.push(r.url());if(!['GET','HEAD'].includes(r.method()))uploads.push(r.method());});

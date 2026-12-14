@@ -82,6 +82,24 @@ try{
   assert.equal(ogg.toString('ascii',0,4),'OggS');
   assert.ok(ogg.includes(Buffer.from('OpusHead')));
   assert.ok(ogg.length<input.length,'Opus should reduce the WAV fixture size');
+  await page.locator('#audio-output-format').selectOption('mp3');
+  await page.locator('#audio-convert-run').click();
+  await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
+  const mp3=await page.evaluate(async()=>{
+    const blob=window.__audioBlob;
+    const context=new AudioContext();
+    try {
+      const decoded=await context.decodeAudioData(await blob.arrayBuffer());
+      return {type:blob.type,size:blob.size,duration:decoded.duration,channels:decoded.numberOfChannels};
+    } finally {await context.close();}
+  });
+  assert.equal(mp3.type,'audio/mpeg');
+  assert.ok(mp3.size>1000&&mp3.size<input.length);
+  assert.ok(Math.abs(mp3.duration-1)<.15,'MP3 must decode with the expected duration');
+  assert.equal(mp3.channels,2);
+  const mp3Download=page.waitForEvent('download');
+  await page.locator('#audio-download').click();
+  assert.equal((await mp3Download).suggestedFilename(),'a1-fixture.mp3');
   await page.locator('#audio-download').click();
   assert.equal((await page.evaluate(()=>window.__audioDownload)).fileName,'a1-fixture.ogg');
   await page.goto(origin+'/compress/',{waitUntil:'networkidle'});

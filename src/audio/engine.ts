@@ -2,6 +2,7 @@ import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioStorage } f
 import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
+import { StreamingPitchShift, validPitchSemitones } from './pitch-shift.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -532,7 +533,7 @@ export type AudioVolumeOptions = {
   protectClipping: boolean;
 };
 
-export type AudioSpeedOptions = { speed: number };
+export type AudioSpeedOptions = { speed: number; semitones?: number };
 export async function speedToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
@@ -541,6 +542,7 @@ export async function speedToWav(
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
+  if (options.semitones !== undefined && (!validPitchSemitones(options.semitones) || options.speed !== 1)) throw new AudioEngineError('processing');
   if (!Number.isFinite(options.speed) || options.speed < 0.5 || options.speed > 2) throw new AudioEngineError('processing');
   throwIfAborted(signal);
   progress({ phase: 'engine', processedFrames: 0 });
@@ -588,7 +590,9 @@ export async function speedToWav(
       formats,
     });
     let inputFrames = 0, outputFrames = 0;
-    const stretcher = options.speed === 1 ? undefined : new StreamingWsola(sampleRate, channels, options.speed, Math.max(1, Math.round(durationSeconds * sampleRate)));
+    const estimatedInputFrames = Math.max(1, Math.round(durationSeconds * sampleRate));
+    const pitch = options.semitones === undefined ? undefined : new StreamingPitchShift(sampleRate, channels, options.semitones, estimatedInputFrames);
+    const stretcher = options.speed === 1 ? undefined : new StreamingWsola(sampleRate, channels, options.speed, estimatedInputFrames);
     const addOutputBlock = async (data: Float32Array) => {
       if (!data.length) return;
       throwIfAborted(signal);
@@ -617,11 +621,13 @@ export async function speedToWav(
         try {
           sample.copyTo(data, { format: 'f32', planeIndex: 0 });
           inputFrames += frames;
-          const chunks = stretcher ? stretcher.push(data, frames) : [data];
+          const chunks = pitch ? pitch.push(data, frames) : stretcher ? stretcher.push(data, frames) : [data];
           for (const chunk of chunks) await addOutputBlock(chunk);
         } finally { sample.close(); }
       }
-      if (stretcher) {
+      if (pitch) {
+        for (const chunk of pitch.finish()) await addOutputBlock(chunk);
+      } else if (stretcher) {
         for (const chunk of stretcher.finish(inputFrames)) await addOutputBlock(chunk);
       }
     } finally { processInput.dispose(); }
@@ -634,7 +640,7 @@ export async function speedToWav(
     const result = await writer.finish();
     const speedLabel = String(options.speed).replace('.', 'p');
     return {
-      fileName: safeAudioBaseName(file.name) + '-speed-' + speedLabel + 'x.wav',
+      fileName: safeAudioBaseName(file.name) + (options.semitones === undefined ? '-speed-' + speedLabel + 'x.wav' : '-pitch-' + String(options.semitones).replace('.', 'p') + 'st.wav'),
       bytes: result.bytes, durationSeconds: outputFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

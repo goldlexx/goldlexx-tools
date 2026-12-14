@@ -1,5 +1,5 @@
 import type { AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
-import { audioLimits, checkBaselineWav, checkConversionProfile, checkInputSize, checkMergeInputs, checkOutputSize, checkTrimRange, safeAudioBaseName, isSupportedPcmRate, pcmFrameCountForDuration } from './limits.ts';
+import { audioLimits, checkBaselineWav, checkConversionOutputProfile, checkConversionProfile, checkInputSize, checkMergeInputs, checkOutputSize, checkTrimRange, safeAudioBaseName, isSupportedPcmRate, pcmFrameCountForDuration } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
 
@@ -350,10 +350,12 @@ export async function convertToWav(
     writer = await makeWriter(jobId, mime, extension);
     // WAV has a predictable PCM size and duration ceiling. Compressed formats
     // are limited by their actual encoded bytes in the selected writer below.
-    if (format === 'wav') {
-      const profileError = checkBaselineWav({ ...profile, sampleRate:outputRate, durationSeconds: outputDuration }, writer.storage);
-      if (profileError) throw new AudioEngineError(profileError);
-    }
+    const profileError=checkConversionOutputProfile(
+      {...profile,sampleRate:outputRate,durationSeconds:outputDuration},
+      writer.storage,
+      format==='wav'?'wav':'compressed',
+    );
+    if(profileError)throw new AudioEngineError(profileError);
     throwIfAborted(signal);
     output = new media.Output({
       format: format === 'm4a' ? new media.Mp4OutputFormat({fastStart:false}) : format === 'flac' ? new media.FlacOutputFormat() : format === 'mp3' ? new media.Mp3OutputFormat() : format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),

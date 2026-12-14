@@ -100,6 +100,18 @@ function pitchCopy(lang:Lang){
 function extractCopy(lang:Lang){
   return lang==='ru'?{title:'Извлечение аудио из видео',description:'Сохраните основную звуковую дорожку из видео в MP3, WAV или Ogg Opus.',file:'Выберите видеофайл',hint:'До 128 МБ · MP4, MOV, WebM, MKV — в зависимости от аудиокодека',run:'Извлечь аудио'}:{title:'Extract audio from video',description:'Save the primary audio track from a video as MP3, WAV or Ogg Opus.',file:'Choose a video file',hint:'Up to 128 MB · MP4, MOV, WebM, MKV — depending on the audio codec',run:'Extract audio'};
 }
+function recordCopy(lang:Lang){
+  return lang==='ru'?{title:'Диктофон',description:'Запишите звук с микрофона, прослушайте и скачайте запись.',heading:'Запись звука',hint:'До 10 минут. Формат WebM, Ogg или M4A зависит от браузера.',start:'Записать',pause:'Пауза',stop:'Остановить',time:'Длительность записи'}:{title:'Voice recorder',description:'Record microphone audio, listen and download your recording.',heading:'Record audio',hint:'Up to 10 minutes. WebM, Ogg or M4A depending on your browser.',start:'Record',pause:'Pause',stop:'Stop',time:'Recording duration'};
+}
+export function audioRecorderContent(lang:Lang,base:string){
+  const t=copy[lang],r=recordCopy(lang);
+  return audioWorkspaceShell(lang,base,'record',r.title,r.description,
+    '<h2 id="audio-file-heading">'+esc(r.heading)+'</h2>'+
+    '<div class="audio-trim-controls"><p class="audio-record-clock" id="audio-record-time" aria-label="'+esc(r.time)+'" aria-live="off">00:00</p><p>'+esc(r.hint)+'</p></div>'+
+    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-record-start" disabled>'+esc(r.start)+'</button><button type="button" class="btn btn--secondary" id="audio-record-pause" disabled>'+esc(r.pause)+'</button><button type="button" class="btn btn--secondary" id="audio-record-stop" disabled>'+esc(r.stop)+'</button></div>'+
+    '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
+    '<section id="audio-record-result" class="audio-result" aria-labelledby="audio-result-heading" hidden><h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details"></p><audio id="audio-record-preview" controls preload="metadata"></audio><button type="button" class="btn btn--primary" id="audio-record-download">'+esc(t.download)+'</button></section>');
+}
 function reverseCopy(lang:Lang){
   return lang==='ru'?{title:'Обратное воспроизведение',description:'Разверните аудиозапись от конца к началу с сохранением каналов и длительности.',hint:'До 60 секунд · WAV · 44,1 или 48 кГц · Моно и стерео',run:'Развернуть аудио'}:{title:'Reverse audio',description:'Reverse the recording while preserving its channels and duration.',hint:'Up to 60 seconds · WAV · 44.1 or 48 kHz · Mono and stereo',run:'Reverse audio'};
 }
@@ -273,8 +285,8 @@ export function renderAudioHtml(
   production=false, siteOrigin?: string,
 ) {
   const t=copy[lang];
-  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='silence'?silenceCopy(lang).title:tool==='denoise'?denoiseCopy(lang).title:tool==='equalizer'?equalizerCopy(lang).title:tool==='reverse'?reverseCopy(lang).title:tool==='pitch'?pitchCopy(lang).title:tool==='extract'?extractCopy(lang).title:tool==='ringtone'?ringtoneCopy(lang).title:tool==='trim'?t.trimTitle:tool==='split'?splitCopy(lang).title:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
-  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='silence'?silenceCopy(lang).description:tool==='denoise'?denoiseCopy(lang).description:tool==='equalizer'?equalizerCopy(lang).description:tool==='reverse'?reverseCopy(lang).description:tool==='pitch'?pitchCopy(lang).description:tool==='extract'?extractCopy(lang).description:tool==='ringtone'?ringtoneCopy(lang).description:tool==='trim'?t.trimDescription:tool==='split'?splitCopy(lang).description:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
+  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='silence'?silenceCopy(lang).title:tool==='denoise'?denoiseCopy(lang).title:tool==='equalizer'?equalizerCopy(lang).title:tool==='record'?recordCopy(lang).title:tool==='reverse'?reverseCopy(lang).title:tool==='pitch'?pitchCopy(lang).title:tool==='extract'?extractCopy(lang).title:tool==='ringtone'?ringtoneCopy(lang).title:tool==='trim'?t.trimTitle:tool==='split'?splitCopy(lang).title:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
+  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='silence'?silenceCopy(lang).description:tool==='denoise'?denoiseCopy(lang).description:tool==='equalizer'?equalizerCopy(lang).description:tool==='record'?recordCopy(lang).description:tool==='reverse'?reverseCopy(lang).description:tool==='pitch'?pitchCopy(lang).description:tool==='extract'?extractCopy(lang).description:tool==='ringtone'?ringtoneCopy(lang).description:tool==='trim'?t.trimDescription:tool==='split'?splitCopy(lang).description:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
   if(production&&!siteOrigin)throw new Error('Production AUDIO pages require SITE_ORIGIN');
   const root=siteOrigin?.replace(/\/$/,'')??'';
   const route=(lang==='en'?'/en/':'/')+(tool?tool+'/':'');
@@ -326,7 +338,7 @@ export function renderAudioHtml(
       :'');
   const content = missing
     ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
-    : tool==='convert' || tool==='compress' || tool==='silence' || tool==='denoise' || tool==='equalizer' || tool==='pitch' || tool==='extract' || tool==='reverse' ? audioConverterContent(lang,base,tool==='compress',tool==='silence',tool==='denoise',tool==='equalizer',tool==='pitch',tool==='extract',tool==='reverse') : (tool==='trim'||tool==='ringtone') ? audioTrimmerContent(lang,base,tool==='ringtone') : tool==='split' ? audioSplitterContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : audioCatalogContent(lang,base);
+    : tool==='convert' || tool==='compress' || tool==='silence' || tool==='denoise' || tool==='equalizer' || tool==='pitch' || tool==='extract' || tool==='reverse' ? audioConverterContent(lang,base,tool==='compress',tool==='silence',tool==='denoise',tool==='equalizer',tool==='pitch',tool==='extract',tool==='reverse') : (tool==='trim'||tool==='ringtone') ? audioTrimmerContent(lang,base,tool==='ringtone') : tool==='split' ? audioSplitterContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : tool==='record' ? audioRecorderContent(lang,base) : audioCatalogContent(lang,base);
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))

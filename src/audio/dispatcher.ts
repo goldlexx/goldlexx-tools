@@ -173,7 +173,8 @@ export class AudioDispatcher {
             }
             // getFile() returns an immutable File snapshot. Once the Blob has been validated,
             // remove its OPFS directory entry immediately; the snapshot remains downloadable.
-            if(cleanup){try{await cleanup();cleanup=undefined;}catch{/* Keep the cleanup callback as a fallback for the UI lifecycle. */}}
+            // Keep the OPFS entry alive while the result preview/download is in use.
+            // The owning tool removes it when the result is cleared or the page is left.
             finish(undefined, {
               blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,
               sampleRate: data.sampleRate, channels: data.channels,

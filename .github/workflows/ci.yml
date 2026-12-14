@@ -97,7 +97,7 @@ jobs:
           D3_SW_ONLY: '1'
           D3_BROWSER_RESULTS: qa-results/d3-sw-target
         run: node qa/d3-browser.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: d3-sw-target-${{ matrix.artifact }}
@@ -141,7 +141,7 @@ jobs:
         run: |
           python3 scripts/stage-legal-sources.py
           node qa/legal-release.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.base == '/'
         with:
           name: d7-3-license-materials
@@ -205,7 +205,7 @@ jobs:
           node qa/d4-unit.mjs
           node qa/d4-engine.mjs
           "$oracle" qa/d4-verify.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: document-engine-failures

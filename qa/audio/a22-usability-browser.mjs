@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
 import {once} from 'node:events';
-import {mkdir} from 'node:fs/promises';
-import {resolve} from 'node:path';
+import {mkdir,mkdtemp,open,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {chromium,firefox,webkit} from 'playwright';
 const socket=createServer();socket.listen(0,'127.0.0.1');await once(socket,'listening');const port=String(socket.address().port);await new Promise(r=>socket.close(r));
@@ -157,6 +158,13 @@ try{
  await page.locator('#audio-ringtone-format').selectOption('m4r');assert.equal(await page.locator('#audio-trim-result').isVisible(),false);
  await prepare('split','#audio-split-run');await processAudio('#audio-split-run','#audio-split-result');
  await page.locator('#audio-split-value').fill('3');assert.equal(await page.locator('#audio-split-result').isVisible(),false);
+ const oversizeDir=await mkdtemp(join(tmpdir(),'goldlexx-a22-split-'));
+ try{
+   const oversize=join(oversizeDir,'oversize.wav');const fd=await open(oversize,'w');await fd.truncate(128*1024*1024+1);await fd.close();
+   await page.locator('#audio-file').setInputFiles(oversize);
+   await page.locator('#audio-status[data-state="error"]').waitFor();
+   assert.match(await page.locator('#audio-status').textContent(),/128\s*МБ/);
+ }finally{await rm(oversizeDir,{recursive:true,force:true});}
  await prepare('speed','#audio-speed-run');await processAudio('#audio-speed-run','#audio-speed-result');
  await page.locator('[data-speed-preset="1.5"]').click();assert.equal(await page.locator('#audio-speed-result').isVisible(),false);
  await prepare('volume','#audio-volume-run');await processAudio('#audio-volume-run','#audio-volume-result');

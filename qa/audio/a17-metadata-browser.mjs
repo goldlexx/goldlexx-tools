@@ -47,6 +47,8 @@ try{
   await page.goto(origin+'/metadata/',{waitUntil:'networkidle'});
   await page.locator('#audio-file').setInputFiles({name:'fixture.mp3',mimeType:'audio/mpeg',buffer:input});
   await page.waitForFunction(()=>!document.querySelector('#audio-metadata-run').disabled);
+  assert.equal(await page.locator('#audio-metadata-source').textContent(),'fixture.mp3');
+  assert.doesNotMatch(await page.locator('#audio-status').textContent(),/fixture\.mp3/);
   assert.equal(await page.locator('#audio-meta-title').inputValue(),'Old title');
   assert.equal(await page.locator('#audio-meta-artist').inputValue(),'Old artist');
   const fields={title:'Новая песня',artist:'Исполнитель',album:'Альбом',year:'2026',track:'2/10',genre:'Rock'};

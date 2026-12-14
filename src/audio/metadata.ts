@@ -25,7 +25,7 @@ export function bindAudioMetadata(lang:'ru'|'en'){
     note.textContent=cover===null?(ru?'Обложка будет удалена.':'Front cover will be removed.'):value?(ru?'Обложка готова.':'Front cover ready.'):(ru?'Нет доступной обложки для предпросмотра.':'No previewable front cover.');
   };
   file.addEventListener('change',async()=>{
-    const token=++generation;coverGeneration++;clearResult();original=undefined;selected=file.files?.[0];cover=undefined;coverFile.value='';fieldsPanel.hidden=true;legacy.hidden=true;showCover();
+    const token=++generation;coverGeneration++;clearResult();original=undefined;selected=file.files?.[0];cover=undefined;coverFile.value='';sourceName.textContent='';fieldsPanel.hidden=true;legacy.hidden=true;showCover();
     file.value='';
     if(!selected){setStatus('');update();return;}
     busy=true;update();setStatus(ru?'Читаем теги MP3…':'Reading MP3 tags…');
@@ -33,7 +33,7 @@ export function bindAudioMetadata(lang:'ru'|'en'){
       const data=await readMp3Metadata(selected);
       if(token!==generation)return;
       original=data;for(const name of names)inputs[name].value=data.fields[name];sourceName.textContent=selected.name;fieldsPanel.hidden=false;legacy.hidden=!data.legacy;showCover();
-      setStatus((ru?'Выбран файл: ':'Selected file: ')+selected.name);
+      setStatus(ru?'Измените нужные поля.':'Edit the fields you need.');
     }catch(error){if(token!==generation)return;setStatus(error instanceof Error&&error.message==='unsupported-tag'?(ru?'Эти теги ID3 не поддерживаются. Исходный файл не изменён.':'These ID3 tags are unsupported. The original file is unchanged.'):(ru?'Не удалось прочитать MP3. Проверьте файл и размер до 128 МБ.':'Could not read the MP3. Check the file and 128 MB size limit.'),true);}
     finally{if(token===generation){busy=false;update();}}
   });

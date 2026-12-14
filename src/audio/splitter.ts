@@ -36,17 +36,21 @@ export function bindAudioSplitter(lang:'ru'|'en'){
     for(const part of old){URL.revokeObjectURL(part.url);await part.result.cleanup?.();}
   };
   const update=()=>{
-    ranges=profile?splitRanges(profile.durationSeconds,profile.sampleRate,mode.value,Number(value.value)):[];
-    if(profile&&ranges.length){
-      const size=ranges.reduce((sum,r)=>sum+wavPcm16Bytes(Math.round(r.end*profile!.sampleRate)-Math.round(r.start*profile!.sampleRate),profile!.channels),0);
-      if(size>(profile.outputStorage==='opfs'?audioLimits.opfsBytes:audioLimits.bufferBytes))ranges=[];
+    const rawRanges=profile?splitRanges(profile.durationSeconds,profile.sampleRate,mode.value,Number(value.value)):[];
+    const maxBytes=profile?.outputStorage==='opfs'?audioLimits.opfsBytes:audioLimits.bufferBytes;
+    let tooLarge=false;
+    ranges=rawRanges;
+    if(profile&&rawRanges.length){
+      const size=rawRanges.reduce((sum,r)=>sum+wavPcm16Bytes(Math.round(r.end*profile!.sampleRate)-Math.round(r.start*profile!.sampleRate),profile!.channels),0);
+      if(size>maxBytes){ranges=[];tooLarge=true;}
     }
     file.disabled=busy;mode.disabled=busy;value.disabled=busy;run.disabled=busy||!ranges.length;cancel.hidden=!busy;zip.disabled=busy;
-    hint.textContent=!profile?'':ranges.length?(ru?'Частей: ':'Parts: ')+ranges.length:(ru?'Укажите 2–20 частей или подходящую длительность; общий размер должен укладываться в лимит обработки.':'Choose 2–20 parts or a suitable duration; total size must fit the processing limit.');
+    const maxMb=Math.round(maxBytes/(1024*1024));
+    hint.textContent=!profile?'':ranges.length?(ru?'Частей: ':'Parts: ')+ranges.length:tooLarge?(ru?'Общий размер частей превышает лимит обработки '+maxMb+' МБ.':'Total size of parts exceeds the '+maxMb+' MB processing limit.'):(ru?'Укажите 2–20 частей или подходящую длительность.':'Choose 2–20 parts or a suitable duration.');
   };
   const setBusy=(state:boolean)=>{busy=state;update();if(!state)progress.hidden=true;};
   const download=(url:string,name:string)=>{const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();};
-  const fail=(e:unknown)=>setStatus(e instanceof AudioError&&e.code==='cancelled'?(ru?'Обработка отменена.':'Processing cancelled.'):(ru?'Не удалось обработать запись. Проверьте формат и ограничения.':'Could not process recording. Check its format and limits.'),true);
+  const fail=(e:unknown)=>setStatus(e instanceof AudioError&&e.code==='cancelled'?(ru?'Обработка отменена.':'Processing cancelled.'):e instanceof AudioError&&e.code==='limits'?(ru?'Файл или результат превышает ограничение размера (до 128 МБ) или длительности. Выберите файл меньше.':'The file or output exceeds the size (up to 128 MB) or duration limit. Choose a smaller or shorter file.'):(ru?'Не удалось обработать запись. Проверьте формат и ограничения.':'Could not process recording. Check its format and limits.'),true);
   file.addEventListener('change',async()=>{
     if(busy)return;
     const picked=file.files?.[0];
@@ -57,6 +61,10 @@ export function bindAudioSplitter(lang:'ru'|'en'){
       if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=undefined;source.removeAttribute('src');source.load();
       profile=undefined;selected=picked;controls.hidden=true;
       if(!selected)return;
+      if(selected.size>audioLimits.inputBytes){
+        setStatus(ru?'Файл превышает ограничение 128 МБ. Выберите файл меньшего размера.':'File exceeds the 128 MB limit. Choose a smaller file.',true);
+        return;
+      }
       controller=new AbortController();setStatus(ru?'Проверяем аудиофайл…':'Checking audio file…');
       profile=await dispatcher.probe(selected,controller.signal,undefined,'trim');
       sourceUrl=URL.createObjectURL(selected);source.src=sourceUrl;

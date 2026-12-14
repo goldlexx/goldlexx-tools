@@ -30,7 +30,7 @@ jobs:
           grep -F 'AAC-ENCODER-SOURCES.tar.gz' dist-audio/THIRD-PARTY-NOTICES.txt
           ! grep -F 'AAC-ENCODER-SOURCES.tar.gz' dist-audio/sw.js
           test "$(stat -c %s dist-audio/AAC-ENCODER-SOURCES.tar.gz)" -lt 400000000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: aac-corresponding-source
           path: |

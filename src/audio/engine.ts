@@ -262,7 +262,7 @@ export async function convertToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
   trimRange?: { startSeconds: number; endSeconds: number; fadeInSeconds?: number; fadeOutSeconds?: number },
-  format: 'wav' | 'opus' = 'wav',
+  format: 'wav' | 'opus' | 'mp3' = 'wav',
   bitrate = 96000,
   silence?: { thresholdDb: number; minPauseSeconds: number },
   denoise?: { strength: number },
@@ -313,17 +313,28 @@ export async function convertToWav(
       if (![32000,48000,64000,96000,128000,160000,192000].includes(bitrate)) throw new AudioEngineError('invalid-range');
       if (!await media.canEncodeAudio('opus', { sampleRate, numberOfChannels: channels, bitrate })) throw new AudioEngineError('codec-unavailable');
     }
-    writer = await makeWriter(jobId, format === 'opus' ? 'audio/ogg' : 'audio/wav', format === 'opus' ? 'ogg' : 'wav');
+    if (format === 'mp3') {
+      if (![32000,48000,64000,96000,128000,160000,192000,256000,320000].includes(bitrate)) throw new AudioEngineError('invalid-range');
+      const config = { sampleRate, numberOfChannels: channels, bitrate };
+      if (!await media.canEncodeAudio('mp3', config)) {
+        try { await (await import('./mp3-encoder.ts')).enableMp3Encoder(); }
+        catch { throw new AudioEngineError('engine-load'); }
+      }
+      if (!await media.canEncodeAudio('mp3', config)) throw new AudioEngineError('codec-unavailable');
+    }
+    const mime = format === 'mp3' ? 'audio/mpeg' : format === 'opus' ? 'audio/ogg' : 'audio/wav';
+    const extension = format === 'mp3' ? 'mp3' : format === 'opus' ? 'ogg' : 'wav';
+    writer = await makeWriter(jobId, mime, extension);
     const profileError = checkBaselineWav({ ...profile, durationSeconds: outputDuration }, writer.storage);
     if (profileError) throw new AudioEngineError(profileError);
     throwIfAborted(signal);
     output = new media.Output({
-      format: format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),
+      format: format === 'mp3' ? new media.Mp3OutputFormat() : format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),
       target: new media.StreamTarget(new WritableStream<{ data: Uint8Array; position: number }>({
         write(chunk) { writer!.write(chunk.data, chunk.position); },
       })),
     });
-    source = new media.AudioSampleSource(format === 'opus' ? { codec: 'opus', bitrate } : { codec: 'pcm-s16' });
+    source = new media.AudioSampleSource(format === 'mp3' ? { codec: 'mp3', bitrate } : format === 'opus' ? { codec: 'opus', bitrate } : { codec: 'pcm-s16' });
     output.addAudioTrack(source);
     await output.start();
     const sink = new media.AudioSampleSink(track);
@@ -371,7 +382,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (equalizer ? '-equalized' : denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (equalizer ? '-equalized' : denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + ('.' + extension), bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

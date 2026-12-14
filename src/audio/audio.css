@@ -138,3 +138,5 @@
   .audio-merge-item__actions { flex-wrap: wrap; }
   .audio-merge-item__actions button { min-width: 40px; min-height: 44px; }
 }
+
+.audio-record-clock { margin: .25rem 0 .65rem; font-size: clamp(2rem,7vw,3rem); font-variant-numeric: tabular-nums; font-weight: 600; }

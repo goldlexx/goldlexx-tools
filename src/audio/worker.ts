@@ -36,7 +36,7 @@ workerScope.addEventListener('message', event => {
   }, extras?: { appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean }) => {
     if (signal.aborted) return;
     emit({
-      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav',
+      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: request.type === 'convert-mp3' ? 'audio/mpeg' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav',
       bytes: result.bytes, durationSeconds: result.durationSeconds, sampleRate: result.sampleRate,
       channels: result.channels, output: result.output, ...extras,
     });
@@ -70,7 +70,7 @@ workerScope.addEventListener('message', event => {
           ? await mergeToWav(request.files, request.jobId, signal, progress)
           : request.type === 'trim-wav'
             ? await convertToWav(request.file, request.jobId, signal, progress, { startSeconds: request.startSeconds, endSeconds: request.endSeconds, fadeInSeconds: request.fadeInSeconds, fadeOutSeconds: request.fadeOutSeconds })
-            : await convertToWav(request.file, request.jobId, signal, progress, undefined, request.type === 'convert-opus' ? 'opus' : 'wav', request.type === 'convert-opus' ? request.bitrate : undefined);
+            : await convertToWav(request.file, request.jobId, signal, progress, undefined, request.type === 'convert-mp3' ? 'mp3' : request.type === 'convert-opus' ? 'opus' : 'wav', request.type === 'convert-mp3' || request.type === 'convert-opus' ? request.bitrate : undefined);
         emitComplete(result);
       }
     } catch (error) {

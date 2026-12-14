@@ -1,3 +1,4 @@
+import './a14-unit.mjs';
 import assert from 'node:assert/strict';
 import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB } from '../../src/audio/limits.ts';
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';

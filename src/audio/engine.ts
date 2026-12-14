@@ -2,7 +2,6 @@ import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioStorage } f
 import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
-import { StreamingPitchShift, validPitchSemitones } from './pitch-shift.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -542,7 +541,7 @@ export async function speedToWav(
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
-  if (options.semitones !== undefined && (!validPitchSemitones(options.semitones) || options.speed !== 1)) throw new AudioEngineError('processing');
+  if (options.semitones !== undefined && (!Number.isFinite(options.semitones) || options.semitones < -12 || options.semitones > 12 || options.speed !== 1)) throw new AudioEngineError('processing');
   if (!Number.isFinite(options.speed) || options.speed < 0.5 || options.speed > 2) throw new AudioEngineError('processing');
   throwIfAborted(signal);
   progress({ phase: 'engine', processedFrames: 0 });
@@ -591,7 +590,7 @@ export async function speedToWav(
     });
     let inputFrames = 0, outputFrames = 0;
     const estimatedInputFrames = Math.max(1, Math.round(durationSeconds * sampleRate));
-    const pitch = options.semitones === undefined ? undefined : new StreamingPitchShift(sampleRate, channels, options.semitones, estimatedInputFrames);
+    const pitch = options.semitones === undefined ? undefined : new (await import('./pitch-shift.ts')).StreamingPitchShift(sampleRate, channels, options.semitones, estimatedInputFrames);
     const stretcher = options.speed === 1 ? undefined : new StreamingWsola(sampleRate, channels, options.speed, estimatedInputFrames);
     const addOutputBlock = async (data: Float32Array) => {
       if (!data.length) return;

@@ -1,30 +1,60 @@
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult, AudioWorkerRequest, AudioWorkerResponse } from './contracts.ts';
+import { audioLimits } from './limits.ts';
 
 export class AudioError extends Error {
   constructor(readonly code: AudioErrorCode) { super(code); }
 }
 type WorkerFactory = () => Worker;
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
-async function readOpfsFile(key: string): Promise<{ file: File; cleanup: () => Promise<void> }> {
+const RESULT_LOCK_PREFIX = 'goldlexx-audio-result:';
+async function acquireResultLock(key:string):Promise<()=>void>{
+  if(!navigator.locks)return ()=>{};
+  let releaseGate:()=>void=()=>{};
+  let resolveAcquired!:(locked:boolean)=>void;
+  const acquired=new Promise<boolean>(resolve=>{resolveAcquired=resolve;});
+  const gate=new Promise<void>(resolve=>{releaseGate=resolve;});
+  const request=navigator.locks.request(RESULT_LOCK_PREFIX+key,{mode:'exclusive',ifAvailable:true},async lock=>{
+    resolveAcquired(Boolean(lock));
+    if(lock)await gate;
+  });
+  request.catch(()=>resolveAcquired(false));
+  const locked=await acquired;
+  if(!locked){await request.catch(()=>{});return ()=>{};}
+  let released=false;
+  return ()=>{if(!released){released=true;releaseGate();}};
+}
+async function readOpfsFile(key: string): Promise<{ file: Blob; cleanup: () => Promise<void> }> {
   const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
   const root = await storage.getDirectory();
   const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
   const handle = await directory.getFileHandle(key);
-  // getFile() returns an immutable snapshot. The preview and download use that
-  // snapshot, so the temporary OPFS entry is no longer needed after this point.
-  // Remove it immediately instead of relying on pagehide, which mobile browsers
-  // may interrupt. Keep an idempotent retry for transient filesystem failures.
   const file = await handle.getFile();
   let removed = false;
+  let releaseLock:()=>void=()=>{};
   const cleanup = async () => {
-    if (removed) return;
-    try { await directory.removeEntry(key); removed = true; }
-    catch (error) {
-      if (error instanceof DOMException && error.name === 'NotFoundError') removed = true;
-    }
+    if (removed) { releaseLock(); return; }
+    try {
+      for(let attempt=0;attempt<5;attempt++){
+        try{await directory.removeEntry(key);removed=true;break;}
+        catch(error){
+          if(error instanceof DOMException&&error.name==='NotFoundError'){removed=true;break;}
+          if(attempt<4)await new Promise<void>(resolve=>setTimeout(resolve,100*(attempt+1)));
+        }
+      }
+    } finally { releaseLock(); }
   };
-  await cleanup();
-  return { file, cleanup };
+  if(file.size<=audioLimits.bufferBytes){
+    // Small results fit the existing in-memory output budget. Materialize them
+    // before unlinking: Firefox may keep a File snapshot backed by the OPFS entry.
+    const bytes=await file.arrayBuffer();
+    const blob=new Blob([bytes],{type:file.type});
+    await cleanup();
+    return {file:blob,cleanup};
+  }
+  // Large results stay in OPFS to avoid duplicating up to 128 MiB in RAM.
+  // Hold a cross-tab Web Lock until the owning tool clears the result.
+  releaseLock=await acquireResultLock(key);
+  return {file,cleanup};
 }
 // Remove only the terminated job's own files. Retry briefly if a sync handle is
 // still closing after worker termination; do not touch other tabs or jobs.
@@ -52,12 +82,21 @@ export async function cleanupStaleAudioTempFiles(maxAgeMs=30*60*1000):Promise<vo
     const directory=await root.getDirectoryHandle(TEMP_DIRECTORY);
     const entries=(directory as {entries?:()=>AsyncIterableIterator<[string,any]>}).entries;
     if(typeof entries!=='function')return;
+    const locks=navigator.locks;
+    // Without cross-tab locks, wait longer before pruning so a long-lived result
+    // in another tab is not removed while it is still being previewed/downloaded.
+    const safeAge=locks?maxAgeMs:Math.max(maxAgeMs,24*60*60*1000);
     const now=Date.now();
     for await(const [name,handle] of entries.call(directory)){
       if(handle.kind!=='file'||!/^job-[a-f0-9-]{36}\.(?:wav|mp3|ogg|opus|flac|m4a|m4r)$/i.test(name))continue;
       try{
         const file=await handle.getFile();
-        if(now-file.lastModified>=maxAgeMs)await directory.removeEntry(name);
+        if(now-file.lastModified<safeAge)continue;
+        if(locks){
+          await locks.request(RESULT_LOCK_PREFIX+name,{mode:'exclusive',ifAvailable:true},async lock=>{
+            if(lock)await directory.removeEntry(name);
+          });
+        }else await directory.removeEntry(name);
       }catch{/* An active, locked or already removed file is left untouched. */}
     }
   }catch{/* OPFS is unavailable or not permitted in this browser. */}

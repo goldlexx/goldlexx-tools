@@ -18,7 +18,7 @@ export type AudioWorkerRequest =
   | { type: 'equalizer-wav'; jobId:string; file:File; gains:number[] }
   | { type: 'denoise-wav'; jobId:string; file:File; strength:number }
   | { type: 'silence-wav'; jobId: string; file: File; thresholdDb: number; minPauseSeconds: number }
-  | { type: 'trim-wav'; jobId: string; file: File; startSeconds: number; endSeconds: number }
+  | { type: 'trim-wav'; jobId: string; file: File; startSeconds: number; endSeconds: number; fadeInSeconds?: number; fadeOutSeconds?: number }
   | { type: 'merge-wav'; jobId: string; files: File[] }
   | { type: 'volume-wav'; jobId: string; file: File; gainDb: number; normalizePeak: boolean; targetPeakDb: number; protectClipping: boolean }
   | { type: 'pitch-wav'; jobId: string; file: File; semitones: number }

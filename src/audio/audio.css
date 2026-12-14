@@ -1,7 +1,6 @@
 .audio-home .audio-planned-card { cursor: default; }
 .audio-home .audio-planned-card:hover { transform: none; }
 .audio-home .audio-grid { margin-bottom: 1.25rem; }
-.audio-home .cat-tab[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .audio-converter-panel { padding: clamp(1rem,3vw,1.5rem); border: 1px solid var(--border); border-radius: 1rem; background: var(--bg-surface); }
 .audio-converter-panel h2 { margin: 0 0 1rem; font-size: 1.15rem; }
 .audio-file-picker { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .55rem; min-height: 170px; padding: 1.25rem; border: 1px dashed var(--border); border-radius: .85rem; text-align: center; cursor: pointer; background: var(--bg-subtle); }

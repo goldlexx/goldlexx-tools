@@ -473,7 +473,7 @@ export async function mergeToWav(
     } finally { input.dispose(); }
   }
   if (!Number.isFinite(totalDuration) || totalDuration <= 0) throw new AudioEngineError('input-invalid');
-  const totalFrames = Math.max(1, Math.ceil(totalDuration * MERGE_SAMPLE_RATE));
+  const totalFrames = Math.max(1, pcmFrameCountForDuration(totalDuration,MERGE_SAMPLE_RATE));
   let writer: OutputWriter | undefined;
   let output: InstanceType<typeof media.Output> | undefined;
   let source: InstanceType<typeof media.AudioSampleSource> | undefined;

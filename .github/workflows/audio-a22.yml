@@ -1,0 +1,38 @@
+name: AUDIO A22 usability
+on:
+  push:
+    branches: ['audio/a22-usability']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE_TOOLS_DIRECTION: audio
+      IMAGE_TOOLS_BASE: /
+      IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+      AUDIO_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node qa/audio/a22-usability-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a22-${{ matrix.browser }}
+          path: qa-results/a22/
+          if-no-files-found: warn

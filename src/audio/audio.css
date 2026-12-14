@@ -17,7 +17,7 @@
 .audio-converter-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
 .audio-converter-actions .btn { min-height: 44px; }
 .audio-status { min-height: 1.5rem; margin: .75rem 0 0; }
-.audio-status[data-state="error"] { color: var(--danger, #b42318); }
+.audio-status[data-state="error"] { color: var(--error); }
 #audio-progress { display: block; width: 100%; height: 8px; margin-top: 1rem; accent-color: var(--accent); }
 .audio-result { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
 .audio-result h2 { margin-bottom: .5rem; }
@@ -36,7 +36,7 @@
 .audio-trim-range label { display: grid; gap: .35rem; color: var(--ink-secondary); font-size: .88rem; }
 .audio-trim-range input { width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .55rem; background: var(--bg-surface); color: var(--ink-primary); font: inherit; }
 .audio-trim-range input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.audio-range-hint { min-height: 1.25rem; margin: .5rem 0 0; color: var(--danger, #b42318); font-size: .85rem; }
+.audio-range-hint { min-height: 1.25rem; margin: .5rem 0 0; color: var(--ink-secondary); font-size: .85rem; }
 @media (max-width: 767px) { .audio-trim-range { grid-template-columns: 1fr; } }
 
 .audio-merge-controls { margin: 1.25rem 0; }
@@ -146,3 +146,24 @@
 .audio-metadata-grid input { width:100%; min-width:0; min-height:44px; padding:.55rem .65rem; border:1px solid var(--border-strong); border-radius:.55rem; background:var(--bg-surface); color:var(--ink-primary); font:inherit; }
 .audio-cover-preview { width: min(160px,100%); height:auto; border-radius:.5rem; margin-top:.75rem; }
 @media(max-width:480px){.audio-metadata-grid{grid-template-columns:1fr;}}
+
+/* A22: consistent workspace touch targets and format controls. */
+.audio-workspace .select { min-height:44px; min-width:0; max-width:100%; }
+.audio-workspace .audio-converter-panel > label:not(.audio-file-picker) { display:block; margin-top:1rem; margin-bottom:.35rem; font-weight:600; }
+#audio-mp3-quality { margin-top:.75rem; }
+#audio-mp3-quality label { display:block; margin-bottom:.35rem; font-weight:600; }
+.audio-workspace .audio-file-picker input[type="file"] { min-height:44px; }
+.audio-workspace .audio-file-picker input[type="file"]::file-selector-button { min-height:40px; max-width:100%; padding:.5rem .75rem; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--bg-surface); color:var(--ink-primary); font:inherit; cursor:pointer; }
+.audio-workspace .audio-status:empty { min-height:0; margin:0; }
+.audio-workspace .audio-merge-item__actions button { min-width:44px; min-height:44px; }
+.audio-workspace .audio-result .btn { white-space:normal; text-align:center; }
+@media(max-width:640px){
+  .audio-workspace input:not([type="file"]):not([type="radio"]):not([type="checkbox"]), .audio-workspace select { font-size:16px; }
+  .audio-workspace .audio-merge-item { flex-wrap:wrap; }
+  .audio-workspace .audio-result > .btn { width:100%; }
+}
+
+/* Keep the footer support button on one semantic foreground/background pair. */
+:root[data-direction="audio"] .support-btn,
+:root[data-direction="audio"] .support-btn:hover { color:var(--ink-primary); background:var(--bg-canvas); transition:none; }
+:root[data-direction="audio"] .support-btn #support-link-text { color:var(--ink-primary); transition:none; }

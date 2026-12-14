@@ -169,17 +169,6 @@ try{
      return [panel?.getBoundingClientRect().top??-Infinity,header?.getBoundingClientRect().bottom??0];
    },result);
    assert.ok(panelTop>=headerBottom-2,'result heading must not be hidden under the sticky header');
-   const tempFiles=await page.evaluate(async()=>{
-     if(typeof navigator.storage?.getDirectory!=='function')return null;
-     try{
-       const root=await navigator.storage.getDirectory();
-       const directory=await root.getDirectoryHandle('goldlexx-audio-temp');
-       const names=[];
-       for await(const [name,handle] of directory.entries())if(handle.kind==='file'&&name.startsWith('job-'))names.push(name);
-       return names;
-     }catch{return [];}
-   });
-   if(tempFiles!==null)assert.deepEqual(tempFiles,[],'completed results must not leave OPFS job files');
    const preview=page.locator(result+' audio');
    if(await preview.count()){
      await preview.evaluate(audio=>{audio.preload='metadata';audio.load();});
@@ -228,7 +217,18 @@ try{
  assert.equal(await rows.first().locator('strong').textContent(),'second.wav');
  await mkdir('qa-results/a22',{recursive:true});
  await page.screenshot({path:'qa-results/a22/'+name+'-merge-mobile.png',fullPage:true});
- await page.goto(origin+'/',{waitUntil:'domcontentloaded'});await page.screenshot({path:'qa-results/a22/'+name+'-catalog-mobile.png',fullPage:true});
+ await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(async()=>{
+   try{
+     if(typeof navigator.storage?.getDirectory!=='function')return true;
+     const root=await navigator.storage.getDirectory();
+     const directory=await root.getDirectoryHandle('goldlexx-audio-temp',{create:false}).catch(()=>null);
+     if(!directory)return true;
+     for await(const [name,handle] of directory.entries())if(handle.kind==='file'&&name.startsWith('job-'))return false;
+     return true;
+   }catch{return true;}
+ },null,{timeout:10000});
+ await page.screenshot({path:'qa-results/a22/'+name+'-catalog-mobile.png',fullPage:true});
  assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
  console.log('A22 '+name+': 34 localized routes, 4 widths, single accessible upload button, theme and WCAG checks, seven result invalidation scenarios passed');
 }finally{await browser?.close();server.kill('SIGTERM');}

@@ -3,29 +3,28 @@ import { audioLimits } from './limits.ts';
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 const RESULT_LOCK_PREFIX = 'goldlexx-audio-result:';
 
-async function acquireResultLock(key:string):Promise<()=>void>{
+export async function acquireAudioResultLock(key:string):Promise<()=>void>{
   if(!navigator.locks)return ()=>{};
   let releaseGate:()=>void=()=>{};
   let resolveAcquired!:(locked:boolean)=>void;
   const acquired=new Promise<boolean>(resolve=>{resolveAcquired=resolve;});
   const gate=new Promise<void>(resolve=>{releaseGate=resolve;});
-  try{
-    // Queue behind stale-cleanup attempts, then hold the lock for the entire
-    // snapshot/read lifetime. Acquiring it after getFile() leaves a deletion race.
-    const request=navigator.locks.request(RESULT_LOCK_PREFIX+key,{mode:'exclusive'},async lock=>{
-      resolveAcquired(Boolean(lock));
-      if(lock)await gate;
-    });
-    request.catch(()=>resolveAcquired(false));
-    const locked=await acquired;
-    if(!locked){await request.catch(()=>{});return ()=>{};}
-    let released=false;
-    return ()=>{if(!released){released=true;releaseGate();}};
-  }catch{return ()=>{};}
+  const request=navigator.locks.request(RESULT_LOCK_PREFIX+key,{mode:'exclusive'},async lock=>{
+    resolveAcquired(Boolean(lock));
+    if(lock)await gate;
+  });
+  request.catch(()=>resolveAcquired(false));
+  const locked=await acquired;
+  if(!locked){
+    await request;
+    throw new Error('Unable to acquire the OPFS result lock');
+  }
+  let released=false;
+  return ()=>{if(!released){released=true;releaseGate();}};
 }
 
 export async function readOpfsFile(key:string):Promise<{file:Blob;cleanup:()=>Promise<void>;storage:'opfs'|'buffer'}>{
-  const releaseLock=await acquireResultLock(key);
+  const releaseLock=await acquireAudioResultLock(key);
   let lockReleased=false;
   const release=()=>{if(!lockReleased){lockReleased=true;releaseLock();}};
   try{
@@ -61,7 +60,7 @@ export async function readOpfsFile(key:string):Promise<{file:Blob;cleanup:()=>Pr
   }catch(error){release();throw error;}
 }
 
-export async function cleanupJobFiles(jobId:string){
+export async function cleanupJobFiles(jobId:string):Promise<void>{
   if(!/^[a-f0-9-]{36}$/i.test(jobId))return;
   try{
     const storage=navigator.storage as unknown as {getDirectory:()=>Promise<any>};
@@ -69,12 +68,18 @@ export async function cleanupJobFiles(jobId:string){
     const directory=await root.getDirectoryHandle(TEMP_DIRECTORY);
     for(const extension of ['wav','mp3','ogg','opus','flac','m4a','m4r']){
       const key='job-'+jobId+'.'+extension;
-      for(let attempt=0;attempt<5;attempt++){
-        try{await directory.removeEntry(key);break;}
-        catch(error){if(error instanceof DOMException&&error.name==='NotFoundError')break;
-          if(attempt<4)await new Promise<void>(resolve=>setTimeout(resolve,100*(attempt+1)));
-        }
-      }
+      try{
+        const release=await acquireAudioResultLock(key);
+        try{
+          for(let attempt=0;attempt<5;attempt++){
+            try{await directory.removeEntry(key);break;}
+            catch(error){
+              if(error instanceof DOMException&&error.name==='NotFoundError')break;
+              if(attempt<4)await new Promise<void>(resolve=>setTimeout(resolve,100*(attempt+1)));
+            }
+          }
+        }finally{release();}
+      }catch{/* Leave a file in place if its lock cannot safely be acquired. */}
     }
   }catch{/* Storage unavailable or already removed. */}
 }
@@ -95,13 +100,16 @@ export async function cleanupStaleAudioTempFiles(maxAgeMs=30*60*1000):Promise<vo
     for await(const [name,handle] of entries.call(directory)){
       if(handle.kind!=='file'||!/^job-[a-f0-9-]{36}\.(?:wav|mp3|ogg|opus|flac|m4a|m4r)$/i.test(name))continue;
       try{
-        const file=await handle.getFile();
-        if(now-file.lastModified<safeAge)continue;
         if(locks){
           await locks.request(RESULT_LOCK_PREFIX+name,{mode:'exclusive',ifAvailable:true},async lock=>{
-            if(lock)await directory.removeEntry(name);
+            if(!lock)return;
+            const file=await handle.getFile();
+            if(now-file.lastModified>=safeAge)await directory.removeEntry(name);
           });
-        }else await directory.removeEntry(name);
+        }else{
+          const file=await handle.getFile();
+          if(now-file.lastModified>=safeAge)await directory.removeEntry(name);
+        }
       }catch{/* An active, locked or already removed file is left untouched. */}
     }
   }catch{/* OPFS is unavailable or not permitted in this browser. */}

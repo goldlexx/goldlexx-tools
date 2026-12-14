@@ -258,7 +258,8 @@ try{
    const warning=document.querySelector('#audio-trim-range-error');
    if(!warning?.textContent?.trim())return false;
    const rect=warning.getBoundingClientRect();
-   return rect.top>=0&&rect.bottom<=innerHeight+1;
+   const headerBottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom??0;
+   return rect.top>=headerBottom-2&&rect.bottom<=innerHeight+1;
  },null,{timeout:5000});
  await page.evaluate(()=>{
    const start=document.querySelector('#audio-trim-start');

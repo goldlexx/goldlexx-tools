@@ -35,7 +35,39 @@ try{
      const progress=page.locator('#audio-progress');
      if(await progress.count())assert.ok(await progress.getAttribute('aria-label'),route+' missing progress name');
      assert.equal(await page.locator('.privacy-bar').count(),1);
-   }else assert.equal(await page.locator('.audio-active-card').count(),16);
+   }else {
+     assert.equal(await page.locator('.audio-active-card').count(),16);
+     const tabs=page.locator('#audio-categories [data-cat]');
+     const expectedTabs=lang==='ru'
+       ? ['Все (16)','Конвертация и сжатие (3)','Обрезка и склейка (5)','Звук и эффекты (6)','Запись и теги (2)']
+       : ['All (16)','Conversion & compression (3)','Trim & merge (5)','Sound & effects (6)','Recording & tags (2)'];
+     assert.deepEqual((await tabs.allTextContents()).map(value=>value.trim()),expectedTabs,route+' category labels');
+     for(const [id,count] of [['format',3],['cut',5],['sound',6],['record',2]]){
+       await page.locator('#audio-categories [data-cat="'+id+'"]').click();
+       assert.equal(await page.locator('.audio-active-card:visible').count(),count,route+' '+id+' filter');
+     }
+     await page.locator('#audio-categories [data-cat="all"]').click();
+     assert.equal(await page.locator('.audio-active-card:visible').count(),16,route+' all filter');
+     const icons=await page.locator('.audio-active-card .tool-card__icon svg').evaluateAll(nodes=>nodes.map(node=>node.innerHTML));
+     assert.equal(new Set(icons).size,16,route+' icons must be unique');
+     const activePressed=await page.locator('#audio-categories [data-cat="all"]').getAttribute('aria-pressed');
+     assert.equal(activePressed,'true',route+' all tab must be pressed');
+     const activeTab=page.locator('#audio-categories [data-cat="all"]');
+     const expectedAccent=await page.evaluate(()=>{const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();document.body.append(probe);const value=getComputedStyle(probe).backgroundColor;probe.remove();return value;});
+     await activeTab.hover();
+     assert.equal(await activeTab.evaluate(el=>getComputedStyle(el).backgroundColor),expectedAccent,route+' active filter hover color');
+     await activeTab.focus();
+     assert.equal(await activeTab.evaluate(el=>getComputedStyle(el).backgroundColor),expectedAccent,route+' active filter focus color');
+     await page.mouse.move(0,0);
+     await activeTab.evaluate(el=>el.blur());
+     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+     const activeColors=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
+       const actual=getComputedStyle(el).backgroundColor;
+       const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();
+       document.body.append(probe);const expected=getComputedStyle(probe).backgroundColor;probe.remove();return {actual,expected};
+     });
+     assert.equal(activeColors.actual,activeColors.expected,route+' active filter must use the audio accent');
+   }
    await page.setViewportSize({width:375,height:812});await checkAxe();
  }
  // Use the real theme control, then test dark workspaces.
@@ -46,6 +78,13 @@ try{
  await page.reload({waitUntil:'networkidle'});
  const darkTheme=await page.locator('html').getAttribute('data-theme');
  assert.equal(darkTheme,'dark');
+ await page.goto(origin+'/',{waitUntil:'networkidle'});
+ const darkActiveColors=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
+   const actual=getComputedStyle(el).backgroundColor;
+   const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();
+   document.body.append(probe);const expected=getComputedStyle(probe).backgroundColor;probe.remove();return {actual,expected};
+ });
+ assert.equal(darkActiveColors.actual,darkActiveColors.expected,'dark theme active filter must use the audio accent');
  const themeAudit=await page.evaluate(()=>({direction:document.documentElement.dataset.direction,primary:getComputedStyle(document.documentElement).getPropertyValue('--ink-primary').trim(),surface:getComputedStyle(document.documentElement).getPropertyValue('--bg-surface').trim()}));
  assert.equal(themeAudit.primary,'#f1f5f9','dark theme must load readable foreground tokens');
  for(const slug of tools){

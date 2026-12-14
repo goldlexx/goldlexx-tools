@@ -92,7 +92,7 @@
 .audio-home .audio-grid .tool-card.compact-tile { background: var(--bg-surface); color: var(--ink-primary); transition: border-color var(--tr); }
 .audio-home .audio-grid .tool-card__body { display: flex; min-width: 0; width: 100%; flex-direction: column; align-self: stretch; }
 .audio-home .audio-grid .compact-tile__title { margin: 0 0 5px; font-size: .8125rem; line-height: 1.35; }
-.audio-home .audio-grid .tool-card p { margin: 0; color: var(--ink-secondary); font-size: .8125rem; line-height: 1.45; }
+.audio-home .audio-grid .tool-card p { margin: 0; color: var(--ink-secondary); font-size: .8125rem; line-height: 1.45; text-wrap: pretty; }
 .audio-tool-card__footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
 .audio-tool-card__footer small { color: var(--ink-secondary); font-size: .75rem; }
 .audio-tool-status { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-subtle); color: var(--ink-secondary); font-size: .68rem; font-weight: 700; }

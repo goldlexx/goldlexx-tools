@@ -4,9 +4,12 @@ import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
-import { audioTools } from '../../src/audio/registry.ts';
+import { audioCategories, audioTools } from '../../src/audio/registry.ts';
 assert.equal(audioTools.length,16);
 assert.equal(new Set(audioTools.map(t=>t.id)).size,16);
+assert.deepEqual(Object.keys(audioCategories),['all','format','cut','sound','record']);
+assert.deepEqual(Object.fromEntries(['format','cut','sound','record'].map(category=>[category,audioTools.filter(tool=>tool.category===category).length])),{format:3,cut:5,sound:6,record:2});
+assert.equal(new Set(audioTools.map(tool=>tool.icon)).size,16,'every audio catalog card must have a unique icon');
 assert.equal(checkInputSize(1),null);
 assert.equal(checkInputSize(128*MiB),null);
 assert.equal(checkInputSize(128*MiB+1),'limits');

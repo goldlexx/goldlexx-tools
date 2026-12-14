@@ -39,7 +39,7 @@ try{
   assert.equal(await page.locator('.audio-active-card').count(),16,'sixteen active tools');
   assert.equal(await page.locator('#audio-search, .audio-home .directory-toolbar .cmd-search').count(),0,'AUDIO catalog must match PHOTO and DOCUMENTS without an extra inline search field');
   assert.equal(await page.locator('#audio-categories [data-cat]').count(),5,'all plus four useful categories');
-  for(const [category,count] of [['format',3],['edit',5],['sound',6],['record',2]]){
+  for(const [category,count] of [['format',3],['cut',5],['sound',6],['record',2]]){
     await page.locator('#audio-categories [data-cat="'+category+'"]').click();
     assert.equal(await page.locator('.audio-active-card:visible').count(),count,category+' category count');
   }

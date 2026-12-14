@@ -244,7 +244,31 @@ try{
  assert.ok((await page.locator('#audio-mp3-bitrate').boundingBox()).height>=44);
  await processAudio('#audio-convert-run','#audio-result');
  await page.locator('#audio-mp3-bitrate').selectOption('320');assert.equal(await page.locator('#audio-result').isVisible(),false);
- await prepare('trim','#audio-trim-run');await processAudio('#audio-trim-run','#audio-trim-result');
+ await prepare('trim','#audio-trim-run');
+ await page.setViewportSize({width:375,height:320});
+ await page.evaluate(()=>{
+   window.scrollTo(0,0);
+   const start=document.querySelector('#audio-trim-start');
+   const end=document.querySelector('#audio-trim-end');
+   if(!start||!end)throw new Error('Trim range controls are missing');
+   start.value='1.5';end.value='1';
+   end.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ await page.waitForFunction(()=>{
+   const warning=document.querySelector('#audio-trim-range-error');
+   if(!warning?.textContent?.trim())return false;
+   const rect=warning.getBoundingClientRect();
+   return rect.top>=0&&rect.bottom<=innerHeight+1;
+ },null,{timeout:5000});
+ await page.evaluate(()=>{
+   const start=document.querySelector('#audio-trim-start');
+   const end=document.querySelector('#audio-trim-end');
+   if(!start||!end)return;
+   start.value='0';end.value='2';
+   end.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ await page.setViewportSize({width:375,height:812});
+ await processAudio('#audio-trim-run','#audio-trim-result');
  await page.locator('#audio-trim-end').fill('1');assert.equal(await page.locator('#audio-trim-result').isVisible(),false);
  await prepare('ringtone','#audio-trim-run');await processAudio('#audio-trim-run','#audio-trim-result');
  await page.locator('#audio-ringtone-format').selectOption('m4r');assert.equal(await page.locator('#audio-trim-result').isVisible(),false);

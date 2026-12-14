@@ -41,7 +41,10 @@ function outputName(inputName: string, extension: string) {
 
 async function cleanupStaleOpfsFiles(root: FileSystemDirectoryHandle) {
   try {
-    for await (const [name, entry] of root.entries()) {
+    const directory = root as unknown as { entries?: () => AsyncIterableIterator<[string, FileSystemHandle]> };
+    const entries = directory.entries?.call(root);
+    if (!entries) return;
+    for await (const [name, entry] of entries) {
       if (entry.kind !== 'file' || !name.startsWith(videoLimits.opfsTempPrefix)) continue;
       const timestamp = Number(name.slice(videoLimits.opfsTempPrefix.length).split('-')[0]);
       if (Number.isFinite(timestamp) && timestamp > 0 && Date.now() - timestamp > TEMP_RETENTION_MS) {
@@ -139,7 +142,8 @@ export async function convertVideo(
   });
 
   let output: InstanceType<Media['Output']> | undefined;
-  let conversion: InstanceType<Media['Conversion']> | undefined;
+  type ConversionInstance = Awaited<ReturnType<Media['Conversion']['init']>>;
+  let conversion: ConversionInstance | undefined;
   let root: FileSystemDirectoryHandle | undefined;
   let tempName: string | undefined;
   let fileHandle: FileSystemFileHandle | undefined;
@@ -237,7 +241,7 @@ export async function convertVideo(
     });
 
     progress({ phase: 'convert', value: 0 });
-    conversion.onProgress = (value, processedSeconds) => {
+    conversion.onProgress = (value: number, processedSeconds: number) => {
       if (signal.aborted) return;
       progress({
         phase: 'convert',

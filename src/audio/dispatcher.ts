@@ -23,7 +23,7 @@ async function acquireResultLock(key:string):Promise<()=>void>{
   let released=false;
   return ()=>{if(!released){released=true;releaseGate();}};
 }
-async function readOpfsFile(key: string): Promise<{ file: Blob; cleanup: () => Promise<void> }> {
+async function readOpfsFile(key: string): Promise<{ file: Blob; cleanup: () => Promise<void>; storage:'opfs'|'buffer' }> {
   const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
   const root = await storage.getDirectory();
   const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
@@ -49,12 +49,12 @@ async function readOpfsFile(key: string): Promise<{ file: Blob; cleanup: () => P
     const bytes=await file.arrayBuffer();
     const blob=new Blob([bytes],{type:file.type});
     await cleanup();
-    return {file:blob,cleanup};
+    return {file:blob,cleanup,storage:'buffer'};
   }
   // Large results stay in OPFS to avoid duplicating up to 128 MiB in RAM.
   // Hold a cross-tab Web Lock until the owning tool clears the result.
   releaseLock=await acquireResultLock(key);
-  return {file,cleanup};
+  return {file,cleanup,storage:'opfs'};
 }
 // Remove only the terminated job's own files. Retry briefly if a sync handle is
 // still closing after worker termination; do not touch other tabs or jobs.
@@ -214,8 +214,9 @@ export class AudioDispatcher {
           try {
             let cleanup: (() => Promise<void>) | undefined;
             let rawBlob: Blob;
+            let resultStorage:'opfs'|'buffer'=data.output.kind==='opfs'?'opfs':'buffer';
             if (data.output.kind === 'blob') rawBlob = data.output.blob;
-            else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; }
+            else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; resultStorage=stored.storage; }
             if(settled||cancelling){await cleanup?.().catch(()=>{});cleanup=undefined;finish(new AudioError('cancelled'));return;}
             const expectedMime = (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : (request.type === 'convert-m4a' || request.type === 'ringtone-m4r') ? 'audio/mp4' : request.type === 'convert-flac' ? 'audio/flac' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
             const blob = rawBlob.type === expectedMime ? rawBlob : rawBlob.slice(0,rawBlob.size,expectedMime);
@@ -223,16 +224,14 @@ export class AudioDispatcher {
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {
               await cleanup?.().catch(()=>{});cleanup=undefined;finish(new AudioError('worker-error')); return;
             }
-            // getFile() returns an immutable File snapshot. Once the Blob has been validated,
-            // remove its OPFS directory entry immediately; the snapshot remains downloadable.
-            // Keep the OPFS entry alive while the result preview/download is in use.
-            // The owning tool removes it when the result is cleared or the page is left.
+            // Small OPFS outputs are materialized in memory and unlinked immediately.
+            // Large outputs remain in OPFS under a cross-tab lock until the owning tool clears them.
             finish(undefined, {
               blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,
               sampleRate: data.sampleRate, channels: data.channels,
               appliedGainDb: data.appliedGainDb, sourcePeakDb: data.sourcePeakDb,
               outputPeakDb: data.outputPeakDb, clippingPrevented: data.clippingPrevented,
-              storage: data.output.kind === 'opfs' ? 'opfs' : 'buffer', cleanup,
+              storage: resultStorage, cleanup,
             } as T);
           } catch { finish(new AudioError('quota')); }
         }

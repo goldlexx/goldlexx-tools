@@ -5,8 +5,8 @@ import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-mat
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
 import { audioTools } from '../../src/audio/registry.ts';
-assert.equal(audioTools.length,14);
-assert.equal(new Set(audioTools.map(t=>t.id)).size,14);
+assert.equal(audioTools.length,15);
+assert.equal(new Set(audioTools.map(t=>t.id)).size,15);
 assert.equal(checkInputSize(1),null);
 assert.equal(checkInputSize(128*MiB),null);
 assert.equal(checkInputSize(128*MiB+1),'limits');
@@ -71,3 +71,11 @@ assert.deepEqual([...reverseFrames(new Float32Array([1,2,3]),1)],[3,2,1]);
 assert.deepEqual([...reverseFrames(new Float32Array([1,2,3,4,5,6]),2)],[5,6,3,4,1,2]);
 assert.deepEqual([...reverseFrames(new Float32Array([1,2]),2)],[1,2]);
 assert.throws(()=>reverseFrames(new Float32Array(3),2),RangeError);
+
+import {recordingExtension,formatRecordingTime} from '../../src/audio/recorder.ts';
+assert.equal(recordingExtension('audio/webm;codecs=opus'),'webm');
+assert.equal(recordingExtension('audio/ogg;codecs=opus'),'ogg');
+assert.equal(recordingExtension('audio/mp4;codecs=mp4a.40.2'),'m4a');
+assert.equal(recordingExtension('video/webm'),null);
+assert.equal(formatRecordingTime(65.8),'01:05');
+assert.equal(formatRecordingTime(600),'10:00');

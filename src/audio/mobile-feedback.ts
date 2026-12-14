@@ -69,15 +69,16 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
   let activePanel:HTMLElement|undefined;
   const updateJump=()=>{
     activePanel=panels.filter(panel=>!panel.hidden&&panel.isConnected).at(-1);
-    if(!activePanel){jump.hidden=true;return;}
+    if(!activePanel){if(!jump.hidden)jump.hidden=true;return;}
     jump.setAttribute('aria-controls',activePanel.id);
     const rect=activePanel.getBoundingClientRect();
     const visibleHeight=Math.max(0,Math.min(rect.bottom,window.innerHeight)-Math.max(rect.top,0));
     const requiredVisible=Math.min(120,Math.max(48,rect.height*.25));
-    jump.hidden=visibleHeight>=requiredVisible;
+    const shouldHide=visibleHeight>=requiredVisible;
+    if(jump.hidden!==shouldHide)jump.hidden=shouldHide;
   };
   const observer=new MutationObserver(updateJump);
-  observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+  for(const panel of panels)observer.observe(panel,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
   window.addEventListener('scroll',updateJump,{passive:true});
   window.addEventListener('resize',updateJump);
   jump.addEventListener('click',()=>{

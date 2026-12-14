@@ -77,6 +77,21 @@ try{
   assert.equal(output.readUInt16LE(34),16);
   assert.equal(dataChunk(output).length,(endFrame-startFrame)*channels*2);
   assert.deepEqual(dataChunk(output),dataChunk(input).subarray(startFrame*channels*2,endFrame*channels*2),'trimmed PCM must match the exact selected source frames');
+  await page.locator('#audio-fade-in').fill('0.4');
+  await page.locator('#audio-fade-out').fill('0.4');
+  assert.equal(await page.locator('#audio-trim-run').isDisabled(),true);
+  await page.locator('#audio-fade-in').fill('0.1');
+  await page.locator('#audio-fade-out').fill('0.1');
+  assert.equal(await page.locator('#audio-trim-run').isDisabled(),false);
+  await page.locator('#audio-trim-run').click();
+  await page.waitForSelector('#audio-trim-result:not([hidden])',{timeout:60000});
+  const faded=Buffer.from(await page.evaluate(async()=>Array.from(new Uint8Array(await window.__audioBlob.arrayBuffer()))));
+  const wet=dataChunk(faded),dry=dataChunk(output);
+  assert.equal(wet.length,dry.length);
+  for(let i=0;i<24000;i++){
+    const gain=Math.min(1,i/4799,(23999-i)/4799);
+    for(let ch=0;ch<2;ch++)assert.ok(Math.abs(wet.readInt16LE(i*4+ch*2)-dry.readInt16LE(i*4+ch*2)*gain)<2);
+  }
   await page.goto(origin+'/split/',{waitUntil:'networkidle'});
   await page.locator('#audio-file').setInputFiles({name:'split-fixture.wav',mimeType:'audio/wav',buffer:input});
   await page.waitForFunction(()=>document.querySelector('#audio-split-run')?.disabled===false,null,{timeout:30000});

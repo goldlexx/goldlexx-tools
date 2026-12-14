@@ -2,7 +2,6 @@ import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioStorage } f
 import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
-import { SilenceRemover, validSilenceOptions } from './silence-math.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -323,8 +322,12 @@ export async function convertToWav(
     await output.start();
     const sink = new media.AudioSampleSink(track);
     let processedFrames = 0, scannedFrames = 0;
-    if(silence&&!validSilenceOptions(silence.thresholdDb,silence.minPauseSeconds))throw new AudioEngineError('invalid-range');
-    const remover=silence?new SilenceRemover(sampleRate,channels,silence.thresholdDb,silence.minPauseSeconds):undefined;
+    let remover: import('./silence-math.ts').SilenceRemover | undefined;
+    if(silence){
+      const {SilenceRemover,validSilenceOptions}=await import('./silence-math.ts');
+      if(!validSilenceOptions(silence.thresholdDb,silence.minPauseSeconds))throw new AudioEngineError('invalid-range');
+      remover=new SilenceRemover(sampleRate,channels,silence.thresholdDb,silence.minPauseSeconds);
+    }
     if(denoise&&denoise.strength>0){try{denoiser=await (await import('./denoise.ts')).SpeechDenoiser.create(channels,denoise.strength,signal);}catch{if(signal.aborted)throw new AudioEngineError('cancelled');throw new AudioEngineError('engine-load');}}
     const write=async(data:Float32Array)=>{
       if(!data.length)return;

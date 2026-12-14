@@ -203,6 +203,30 @@ try{
   cleanupLock();
   await pendingCleanup;
   assert.equal(opfsFiles.has(cleanupKey),false,'error cleanup must remove the file after the active reader releases its lock');
+
+  let dispatcherErrorKey='';
+  class BrokenResultWorker{
+    onmessage=null;onerror=null;onmessageerror=null;
+    postMessage(request){
+      if(request.type==='cancel')return;
+      dispatcherErrorKey='job-'+request.jobId+'.wav';
+      opfsFiles.set(dispatcherErrorKey,{blob:{size:16*MiB+1,get type(){throw new Error('simulated OPFS snapshot metadata failure');},lastModified:Date.now()},lastModified:Date.now()});
+      queueMicrotask(()=>this.onmessage?.({data:{
+        type:'complete',jobId:request.jobId,fileName:'broken.wav',bytes:16*MiB+1,durationSeconds:1,
+        sampleRate:48000,channels:2,mime:'audio/wav',output:{kind:'opfs',key:dispatcherErrorKey},
+      }}));
+    }
+    terminate(){}
+  }
+  const dispatcher=new AudioDispatcher(()=>new BrokenResultWorker());
+  await assert.rejects(
+    dispatcher.convertToWav(new Blob([Uint8Array.of(1)])),
+    error=>error.code==='quota',
+    'a failure while validating a large OPFS result must reject with a recoverable quota error',
+  );
+  assert.equal(opfsFiles.has(dispatcherErrorKey),false,'dispatcher error handling must remove the OPFS file');
+  assert.equal(heldResultLocks.size,0,'dispatcher error handling must release the OPFS reader lock before job cleanup');
+  dispatcher.dispose();
 }finally{
   if(previousNavigator)Object.defineProperty(globalThis,'navigator',previousNavigator);
   else delete globalThis.navigator;

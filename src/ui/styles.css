@@ -588,6 +588,7 @@ body { min-width: 0; }
   .cat-tabs::-webkit-scrollbar { display: none; }
 }
 .cat-tab[aria-pressed="true"] { background: var(--ink-primary); color: var(--bg-surface); border-color: var(--ink-primary); }
+:root[data-direction="audio"] .cat-tab[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .feat-card h3 { line-height: 1.35; }
 .feat-card { min-height: 142px; }
 .fast-chip { justify-content: center; }

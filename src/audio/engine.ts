@@ -45,7 +45,7 @@ async function detectOpfs(): Promise<boolean> {
     return false;
   }
 }
-function makeBufferWriter(): OutputWriter {
+function makeBufferWriter(mime: string): OutputWriter {
   const blockSize = 256 * 1024;
   const blocks: Uint8Array[] = [];
   let length = 0, closed = false;
@@ -74,15 +74,15 @@ function makeBufferWriter(): OutputWriter {
         const copy = block.subarray(0, Math.min(blockSize, length - offset)).slice();
         parts.push(copy.buffer as ArrayBuffer);
       }
-      return { bytes: length, output: { kind: 'blob', blob: new Blob(parts, { type: 'audio/wav' }) } };
+      return { bytes: length, output: { kind: 'blob', blob: new Blob(parts, { type: mime }) } };
     },
     async abort() { closed = true; blocks.length = 0; length = 0; },
   };
 }
-async function makeOpfsWriter(jobId: string): Promise<OutputWriter> {
+async function makeOpfsWriter(jobId: string, extension: string): Promise<OutputWriter> {
   const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
   let directory: any, access: SyncHandle | undefined;
-  const key = 'job-' + jobId + '.wav';
+  const key = 'job-' + jobId + '.' + extension;
   try {
     const root = await storage.getDirectory();
     directory = await root.getDirectoryHandle(TEMP_DIRECTORY, { create: true });
@@ -116,9 +116,9 @@ async function makeOpfsWriter(jobId: string): Promise<OutputWriter> {
     throw error;
   }
 }
-async function makeWriter(jobId: string): Promise<OutputWriter> {
-  try { return await makeOpfsWriter(jobId); }
-  catch { return makeBufferWriter(); }
+async function makeWriter(jobId: string, mime = 'audio/wav', extension = 'wav'): Promise<OutputWriter> {
+  try { return await makeOpfsWriter(jobId, extension); }
+  catch { return makeBufferWriter(mime); }
 }
 
 const MERGE_SAMPLE_RATE = 48000;
@@ -262,6 +262,11 @@ export async function convertToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
   trimRange?: { startSeconds: number; endSeconds: number },
+  format: 'wav' | 'opus' = 'wav',
+  bitrate = 96000,
+  silence?: { thresholdDb: number; minPauseSeconds: number },
+  denoise?: { strength: number },
+  equalizer?: { gains: number[] },
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
@@ -278,6 +283,7 @@ export async function convertToWav(
   let source: InstanceType<typeof media.AudioSampleSource> | undefined;
   let writer: OutputWriter | undefined;
   let finalized = false;
+  let denoiser: import('./denoise.ts').SpeechDenoiser | undefined;
   try {
     progress({ phase: 'probe', processedFrames: 0 });
     if (!await input.canRead()) throw new AudioEngineError('input-invalid');
@@ -289,6 +295,8 @@ export async function convertToWav(
     ]);
     const durationSeconds = metadataDuration && metadataDuration > 0 ? metadataDuration : await track.computeDuration();
     const profile = { durationSeconds, sampleRate, channels };
+    if(denoise&&(sampleRate!==48000||![1,2].includes(channels)))throw new AudioEngineError('codec-unavailable');
+    if(denoise&&(!Number.isFinite(denoise.strength)||denoise.strength<0||denoise.strength>1))throw new AudioEngineError('invalid-range');
     const rangeError = trimRange ? checkTrimRange(trimRange.startSeconds, trimRange.endSeconds, durationSeconds) : null;
     if (rangeError) throw new AudioEngineError(rangeError);
     const sourceFrames = Math.ceil(durationSeconds * sampleRate);
@@ -296,21 +304,40 @@ export async function convertToWav(
     const endFrame = trimRange ? Math.min(sourceFrames, Math.round(trimRange.endSeconds * sampleRate)) : sourceFrames;
     if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
     const outputDuration = (endFrame - startFrame) / sampleRate;
-    writer = await makeWriter(jobId);
+    if (format === 'opus') {
+      if (![32000,48000,64000,96000,128000,160000,192000].includes(bitrate)) throw new AudioEngineError('invalid-range');
+      if (!await media.canEncodeAudio('opus', { sampleRate, numberOfChannels: channels, bitrate })) throw new AudioEngineError('codec-unavailable');
+    }
+    writer = await makeWriter(jobId, format === 'opus' ? 'audio/ogg' : 'audio/wav', format === 'opus' ? 'ogg' : 'wav');
     const profileError = checkBaselineWav({ ...profile, durationSeconds: outputDuration }, writer.storage);
     if (profileError) throw new AudioEngineError(profileError);
     throwIfAborted(signal);
     output = new media.Output({
-      format: new media.WavOutputFormat(),
+      format: format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),
       target: new media.StreamTarget(new WritableStream<{ data: Uint8Array; position: number }>({
         write(chunk) { writer!.write(chunk.data, chunk.position); },
       })),
     });
-    source = new media.AudioSampleSource({ codec: 'pcm-s16' });
+    source = new media.AudioSampleSource(format === 'opus' ? { codec: 'opus', bitrate } : { codec: 'pcm-s16' });
     output.addAudioTrack(source);
     await output.start();
     const sink = new media.AudioSampleSink(track);
-    let processedFrames = 0;
+    let processedFrames = 0, scannedFrames = 0;
+    let remover: import('./silence-math.ts').SilenceRemover | undefined;
+    if(silence){
+      const {SilenceRemover,validSilenceOptions}=await import('./silence-math.ts');
+      if(!validSilenceOptions(silence.thresholdDb,silence.minPauseSeconds))throw new AudioEngineError('invalid-range');
+      remover=new SilenceRemover(sampleRate,channels,silence.thresholdDb,silence.minPauseSeconds);
+    }
+    if(denoise&&denoise.strength>0){try{denoiser=await (await import('./denoise.ts')).SpeechDenoiser.create(channels,denoise.strength,signal);}catch{if(signal.aborted)throw new AudioEngineError('cancelled');throw new AudioEngineError('engine-load');}}
+    let eq: import('./equalizer.ts').AudioEqualizer | undefined;
+    if(equalizer){const {AudioEqualizer,validEqGains}=await import('./equalizer.ts');if(!validEqGains(equalizer.gains))throw new AudioEngineError('invalid-range');eq=new AudioEqualizer(sampleRate,channels,equalizer.gains);}
+    const write=async(data:Float32Array)=>{
+      if(!data.length)return;
+      const block=new media.AudioSample({data,format:'f32',numberOfChannels:channels,sampleRate,timestamp:processedFrames/sampleRate});
+      try{await source!.add(block);}finally{block.close();}
+      processedFrames+=data.length/channels;
+    };
     const totalFrames = Math.max(1, endFrame - startFrame);
     const samples = trimRange ? sink.samples(startFrame / sampleRate, endFrame / sampleRate) : sink.samples();
     for await (const sample of samples) {
@@ -323,17 +350,14 @@ export async function convertToWav(
       const data = new Float32Array(frames * channels);
       try {
         sample.copyTo(data, { format: 'f32', planeIndex: 0, frameOffset, frameCount: frames });
-        const block = new media.AudioSample({
-          data, format: 'f32', numberOfChannels: channels, sampleRate,
-          timestamp: processedFrames / sampleRate,
-        });
-        try { await source.add(block); }
-        finally { block.close(); }
+        await write(eq?eq.push(data):denoiser?denoiser.push(data):remover?remover.push(data):data);
       } finally { sample.close(); }
-      processedFrames += frames;
-      progress({ phase: 'process', processedFrames, totalFrames });
+      scannedFrames += frames;
+      progress({ phase: 'process', processedFrames:scannedFrames, totalFrames });
     }
     throwIfAborted(signal);
+    if(remover)await write(remover.finish());
+    if(denoiser)await write(denoiser.finish());
     if (processedFrames <= 0) throw new AudioEngineError('input-invalid');
     source.close();
     progress({ phase: 'finalize', processedFrames, totalFrames });
@@ -341,7 +365,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (trimRange ? '-trimmed' : '') + '.wav', bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (equalizer ? '-equalized' : denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };
@@ -355,7 +379,7 @@ export async function convertToWav(
     if (message.includes('limit') || message.includes('too large')) throw new AudioEngineError('limits');
     if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
     throw new AudioEngineError('processing');
-  } finally { input.dispose(); }
+  } finally { denoiser?.dispose(); input.dispose(); }
 }
 
 export async function mergeToWav(
@@ -508,7 +532,7 @@ export type AudioVolumeOptions = {
   protectClipping: boolean;
 };
 
-export type AudioSpeedOptions = { speed: number };
+export type AudioSpeedOptions = { speed: number; semitones?: number };
 export async function speedToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
@@ -517,6 +541,7 @@ export async function speedToWav(
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
+  if (options.semitones !== undefined && (!Number.isFinite(options.semitones) || options.semitones < -12 || options.semitones > 12 || options.speed !== 1)) throw new AudioEngineError('processing');
   if (!Number.isFinite(options.speed) || options.speed < 0.5 || options.speed > 2) throw new AudioEngineError('processing');
   throwIfAborted(signal);
   progress({ phase: 'engine', processedFrames: 0 });
@@ -564,7 +589,9 @@ export async function speedToWav(
       formats,
     });
     let inputFrames = 0, outputFrames = 0;
-    const stretcher = options.speed === 1 ? undefined : new StreamingWsola(sampleRate, channels, options.speed, Math.max(1, Math.round(durationSeconds * sampleRate)));
+    const estimatedInputFrames = Math.max(1, Math.round(durationSeconds * sampleRate));
+    const pitch = options.semitones === undefined ? undefined : new (await import('./pitch-shift.ts')).StreamingPitchShift(sampleRate, channels, options.semitones, estimatedInputFrames);
+    const stretcher = options.speed === 1 ? undefined : new StreamingWsola(sampleRate, channels, options.speed, estimatedInputFrames);
     const addOutputBlock = async (data: Float32Array) => {
       if (!data.length) return;
       throwIfAborted(signal);
@@ -593,11 +620,13 @@ export async function speedToWav(
         try {
           sample.copyTo(data, { format: 'f32', planeIndex: 0 });
           inputFrames += frames;
-          const chunks = stretcher ? stretcher.push(data, frames) : [data];
+          const chunks = pitch ? pitch.push(data, frames) : stretcher ? stretcher.push(data, frames) : [data];
           for (const chunk of chunks) await addOutputBlock(chunk);
         } finally { sample.close(); }
       }
-      if (stretcher) {
+      if (pitch) {
+        for (const chunk of pitch.finish()) await addOutputBlock(chunk);
+      } else if (stretcher) {
         for (const chunk of stretcher.finish(inputFrames)) await addOutputBlock(chunk);
       }
     } finally { processInput.dispose(); }
@@ -610,7 +639,7 @@ export async function speedToWav(
     const result = await writer.finish();
     const speedLabel = String(options.speed).replace('.', 'p');
     return {
-      fileName: safeAudioBaseName(file.name) + '-speed-' + speedLabel + 'x.wav',
+      fileName: safeAudioBaseName(file.name) + (options.semitones === undefined ? '-speed-' + speedLabel + 'x.wav' : '-pitch-' + String(options.semitones).replace('.', 'p') + 'st.wav'),
       bytes: result.bytes, durationSeconds: outputFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

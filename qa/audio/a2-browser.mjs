@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -76,6 +77,41 @@ try{
   assert.equal(output.readUInt16LE(34),16);
   assert.equal(dataChunk(output).length,(endFrame-startFrame)*channels*2);
   assert.deepEqual(dataChunk(output),dataChunk(input).subarray(startFrame*channels*2,endFrame*channels*2),'trimmed PCM must match the exact selected source frames');
+  await page.goto(origin+'/split/',{waitUntil:'networkidle'});
+  await page.locator('#audio-file').setInputFiles({name:'split-fixture.wav',mimeType:'audio/wav',buffer:input});
+  await page.waitForFunction(()=>document.querySelector('#audio-split-run')?.disabled===false,null,{timeout:30000});
+  await page.evaluate(()=>document.querySelector('[data-audio-tool="split"]').addEventListener('audio:split-result',event=>{window.__splitParts=event.detail;}));
+  await page.locator('#audio-split-mode').selectOption('duration');
+  await page.locator('#audio-split-value').fill('0.75');
+  await page.locator('#audio-split-run').click();
+  await page.waitForSelector('#audio-split-result:not([hidden])',{timeout:60000});
+  const parts=await page.evaluate(async()=>Promise.all(window.__splitParts.map(async p=>({name:p.name,bytes:Array.from(new Uint8Array(await p.blob.arrayBuffer()))}))));
+  assert.equal(parts.length,3);
+  assert.deepEqual(parts.map(p=>p.name),['split-fixture-part-01.wav','split-fixture-part-02.wav','split-fixture-part-03.wav']);
+  const chunks=parts.map(p=>dataChunk(Buffer.from(p.bytes)));
+  assert.deepEqual(chunks.map(x=>x.length),[144000,144000,96000]);
+  assert.deepEqual(Buffer.concat(chunks),dataChunk(input),'split must preserve all PCM samples without gaps or overlaps');
+  assert.equal(await page.locator('#audio-split-list a[download]').count(),3);
+  const zipPromise=page.waitForEvent('download');
+  await page.locator('#audio-split-zip').click();
+  const zip=await zipPromise;
+  assert.equal(zip.suggestedFilename(),'split-fixture-parts.zip');
+  const zb=await readFile(await zip.path());
+  let offset=0;
+  for(let i=0;i<parts.length;i++){
+    assert.equal(zb.readUInt32LE(offset),0x04034b50);
+    const size=zb.readUInt32LE(offset+18),nl=zb.readUInt16LE(offset+26),extra=zb.readUInt16LE(offset+28);
+    assert.equal(zb.toString('utf8',offset+30,offset+30+nl),parts[i].name);
+    const start=offset+30+nl+extra;
+    assert.deepEqual(zb.subarray(start,start+size),Buffer.from(parts[i].bytes));
+    offset=start+size;
+  }
+  assert.equal(zb.readUInt32LE(offset),0x02014b50);
+  await page.locator('#audio-split-mode').selectOption('count');
+  await page.locator('#audio-split-value').fill('2');
+  await page.locator('#audio-split-run').click();
+  await page.waitForSelector('#audio-split-result:not([hidden])',{timeout:60000});
+  assert.equal(await page.locator('#audio-split-list a[download]').count(),2);
   assert.deepEqual(external,[],'audio processing must not call external origins');
   assert.deepEqual(nonGet,[],'audio files must never be uploaded');
   console.log('AUDIO A2 Chromium trim Worker test passed');

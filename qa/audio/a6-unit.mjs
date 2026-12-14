@@ -3,15 +3,20 @@ import { audioTools, audioToolPath } from '../../src/audio/registry.ts';
 import { searchTools, searchResultLink } from '../../src/ui/tool-search.ts';
 
 const active=audioTools.filter(tool=>tool.route);
-assert.equal(active.length,5,'A1-A5 must remain five active tools');
-assert.equal(audioTools.filter(tool=>!tool.route).length,1,'compression stays clearly planned');
-for(const route of ['convert','trim','merge','volume','speed']){
+assert.equal(active.length,11,'eleven implemented audio tools');
+assert.equal(audioTools.filter(tool=>!tool.route).length,0,'all current catalog entries are implemented');
+for(const route of ['convert','compress','trim','split','silence','denoise','equalizer','pitch','merge','volume','speed']){
   assert.equal(audioToolPath(route,'ru'),'/'+route+'/');
   assert.equal(audioToolPath(route,'en'),'/en/'+route+'/');
 }
 const all=searchTools('ru','/','', 'audio');
 assert.deepEqual(all.filter(item=>item.direction==='audio').map(item=>item.id).sort(),active.map(item=>item.id).sort());
-assert.ok(!all.some(item=>item.id==='audio-compress'),'planned tools must not appear as working global-search results');
+assert.ok(all.some(item=>item.id==='audio-compress'&&item.href==='/compress/'));
+assert.ok(all.some(item=>item.id==='audio-split'&&item.href==='/split/'));
+assert.ok(all.some(item=>item.id==='audio-silence'&&item.href==='/silence/'));
+assert.ok(all.some(item=>item.id==='audio-denoise'&&item.href==='/denoise/'));
+assert.ok(all.some(item=>item.id==='audio-equalizer'&&item.href==='/equalizer/'));
+assert.ok(all.some(item=>item.id==='audio-pitch'&&item.href==='/pitch/'));
 const speed=searchTools('ru','/','скорость','audio');
 assert.equal(speed.length,1);
 assert.equal(speed[0].id,'audio-speed');

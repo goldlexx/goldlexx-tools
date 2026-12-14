@@ -24,10 +24,16 @@ const keywords: Record<string,string> = {
   'pdf-to-images':'сохранить страницы картинками image raster jpg jpeg png pdf',
   'pdf-protect':'зашифровать пароль encrypt password pdf',
   'pdf-unlock':'убрать пароль снять защиту decrypt password pdf',
+  'audio-compress':'аудио сжатие сжать размер битрейт compress bitrate reduce size',
   'audio-convert':'аудио конвертер конвертировать преобразовать wav mp3 flac ogg opus m4a',
   'audio-trim':'аудио обрезать вырезать фрагмент начало конец trim cut',
+  'audio-equalizer':'аудио эквалайзер басы частоты equalizer bass boost treble',
+  'audio-denoise':'аудио речь убрать шум шумоподавление denoise noise reduction speech',
+  'audio-silence':'аудио тишина пауза паузы удалить silence pause dead air',
+  'audio-split':'аудио разделить разбить части split segment',
   'audio-merge':'аудио объединить соединить склеить несколько записей merge join',
   'audio-volume':'аудио громкость усилить тише громче нормализация normalize gain',
+  'audio-pitch':'аудио высота тональность тон голос полутона pitch shift key semitone',
   'audio-speed':'аудио скорость ускорить замедлить темп высота тона pitch speed',
 };
 

@@ -36,7 +36,7 @@ workerScope.addEventListener('message', event => {
   }, extras?: { appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean }) => {
     if (signal.aborted) return;
     emit({
-      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: 'audio/wav',
+      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav',
       bytes: result.bytes, durationSeconds: result.durationSeconds, sampleRate: result.sampleRate,
       channels: result.channels, output: result.output, ...extras,
     });
@@ -46,6 +46,16 @@ workerScope.addEventListener('message', event => {
       if (request.type === 'probe') {
         const profile = await probeAudio(request.file, signal, progress, request.purpose ?? 'convert');
         if (!signal.aborted) emit({ type: 'probe-complete', jobId: request.jobId, profile, canConvertToWav: true });
+      } else if (request.type === 'equalizer-wav') {
+        emitComplete(await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,undefined,undefined,request));
+      } else if (request.type === 'denoise-wav') {
+        const result=await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,undefined,request);
+        emitComplete(result);
+      } else if (request.type === 'silence-wav') {
+        const result=await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,request);
+        emitComplete(result);
+      } else if (request.type === 'pitch-wav') {
+        emitComplete(await speedToWav(request.file, request.jobId, signal, progress, { speed: 1, semitones: request.semitones }));
       } else if (request.type === 'speed-wav') {
         const result = await speedToWav(request.file, request.jobId, signal, progress, request);
         emitComplete(result);
@@ -60,7 +70,7 @@ workerScope.addEventListener('message', event => {
           ? await mergeToWav(request.files, request.jobId, signal, progress)
           : request.type === 'trim-wav'
             ? await convertToWav(request.file, request.jobId, signal, progress, { startSeconds: request.startSeconds, endSeconds: request.endSeconds })
-            : await convertToWav(request.file, request.jobId, signal, progress);
+            : await convertToWav(request.file, request.jobId, signal, progress, undefined, request.type === 'convert-opus' ? 'opus' : 'wav', request.type === 'convert-opus' ? request.bitrate : undefined);
         emitComplete(result);
       }
     } catch (error) {

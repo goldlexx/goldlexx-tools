@@ -5,7 +5,7 @@ import { audioLimits } from './limits.ts';
 const messages = {
   ru: {
     probing:'Проверяем аудиофайл…', ready:'Файл готов к обработке.', working:'Обработка выполняется в браузере…',
-    done:'WAV готов к скачиванию.', noFile:'Сначала выберите аудиофайл.', invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
+    done:'Аудиофайл готов к скачиванию.', noFile:'Сначала выберите аудиофайл.', invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
     unsupported:'Этот формат или аудиокодек не поддерживается данным браузером.',
     limits:'Файл или результат превышает текущие ограничения. Попробуйте файл меньшего размера или длительности.',
     quota:'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
@@ -16,7 +16,7 @@ const messages = {
   },
   en: {
     probing:'Checking audio file…', ready:'File is ready to process.', working:'Processing locally in your browser…',
-    done:'WAV is ready to download.', noFile:'Choose an audio file first.', invalid:'Could not read this audio file. Check its format and integrity.',
+    done:'Audio file is ready to download.', noFile:'Choose an audio file first.', invalid:'Could not read this audio file. Check its format and integrity.',
     unsupported:'This format or audio codec is not supported by this browser.',
     limits:'The file or output exceeds current limits. Try a smaller or shorter file.',
     quota:'Not enough local storage. Free up space and try again.',
@@ -46,12 +46,29 @@ function errorText(code:AudioErrorCode,t:AudioMessages) {
   return t.failed;
 }
 export function bindAudioConverter(lang:'ru'|'en') {
-  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"]');
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"], [data-audio-tool="denoise"], [data-audio-tool="equalizer"], [data-audio-tool="pitch"]');
   if(!root)return;
   const t=messages[lang];
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
   const info=root.querySelector<HTMLElement>('#audio-file-info')!;
   const run=root.querySelector<HTMLButtonElement>('#audio-convert-run')!;
+  const compress=root.dataset.audioTool==='compress';
+  const silence=root.dataset.audioTool==='silence';
+  const denoise=root.dataset.audioTool==='denoise';
+  const equalizer=root.dataset.audioTool==='equalizer';
+  const pitch=root.dataset.audioTool==='pitch';
+  const pitchValue=root.querySelector<HTMLInputElement>('#audio-pitch-value');
+  const bands=[...root.querySelectorAll<HTMLInputElement>('[data-eq-band]')];
+  const preset=root.querySelector<HTMLSelectElement>('#audio-eq-preset');
+  const presets:Record<string,number[]>={flat:[0,0,0,0,0],bass:[8,4,0,0,0],voice:[-4,-2,3,5,0],treble:[0,0,0,4,7]};
+  preset?.addEventListener('change',()=>{const values=presets[preset.value];if(values)bands.forEach((band,i)=>band.value=String(values[i]));});
+  bands.forEach(band=>band.addEventListener('input',()=>{if(preset)preset.value='custom';}));
+  const strength=root.querySelector<HTMLInputElement>('#audio-denoise-strength');
+  const threshold=root.querySelector<HTMLInputElement>('#audio-silence-threshold');
+  const pause=root.querySelector<HTMLInputElement>('#audio-silence-duration');
+  const format=root.querySelector<HTMLSelectElement>('#audio-output-format');
+  const bitrate=root.querySelector<HTMLSelectElement>('#audio-bitrate');
+  const target=root.querySelector<HTMLInputElement>('#audio-target-size');
   const cancel=root.querySelector<HTMLButtonElement>('#audio-convert-cancel')!;
   const progress=root.querySelector<HTMLProgressElement>('#audio-progress')!;
   const status=root.querySelector<HTMLElement>('#audio-status')!;
@@ -68,7 +85,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
   const setBusy=(busy:boolean)=>{
-    fileInput.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
+    fileInput.disabled=busy;if(pitchValue)pitchValue.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;if(strength)strength.disabled=busy;if(preset)preset.disabled=busy;bands.forEach(band=>band.disabled=busy);run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;
   };
   const showProfile=(value:AudioInputProfile)=>{
@@ -95,6 +112,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     try{
       const value=await dispatcher.probe(selected,controller.signal,onProgress);
       if(current!==generation)return;
+      if(denoise&&value.sampleRate!==48000){setStatus(lang==='ru'?'Шумоподавление пока поддерживает записи 48 кГц.':'Speech denoising currently requires 48 kHz recordings.',true);return;}
       profile=value;showProfile(value);setStatus(t.ready);run.disabled=false;
     }catch(error){
       if(current!==generation)return;
@@ -103,15 +121,34 @@ export function bindAudioConverter(lang:'ru'|'en') {
   });
   run.addEventListener('click',async()=>{
     if(!selected||!profile){setStatus(t.noFile,true);return;}
+    if(pitch&&(!pitchValue?.value||!pitchValue.validity.valid)){setStatus(lang==='ru'?'Укажите от −12 до +12 полутонов.':'Choose −12 to +12 semitones.',true);return;}
+    if(equalizer&&(bands.length!==5||bands.some(band=>!band.value||!band.validity.valid))){setStatus(lang==='ru'?'Укажите усиление от −12 до +12 дБ.':'Choose gains between −12 and +12 dB.',true);return;}
+    if(denoise&&(!strength?.value||!strength.validity.valid)){setStatus(lang==='ru'?'Укажите силу от 0 до 100%.':'Choose strength from 0 to 100%.',true);return;}
+    if(silence&&(!threshold?.value||!pause?.value||!threshold.validity.valid||!pause.validity.valid)){setStatus(lang==='ru'?'Проверьте порог и длительность паузы.':'Check threshold and pause duration.',true);return;}
+    const targetKiB=target?.value?Number(target.value):undefined;
+    if(targetKiB!==undefined&&(!target!.validity.valid||!Number.isFinite(targetKiB)||targetKiB<1)){setStatus(lang==='ru'?'Укажите корректный целевой размер.':'Enter a valid target size.',true);return;}
+    const targetBytes=targetKiB===undefined?undefined:targetKiB*1024;
+    const rates=[32,48,64,96,128,160,192];
+    const rate=targetBytes===undefined?Number(bitrate?.value??96):rates.filter(n=>n<=targetBytes*8*.9/(profile!.durationSeconds*1000)).at(-1)??32;
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await dispatcher.convertToWav(selected,controller.signal,onProgress);
+      const value=await (pitch?dispatcher.pitchToWav(selected,Number(pitchValue!.value),controller.signal,onProgress):equalizer?dispatcher.equalizeToWav(selected,bands.map(band=>Number(band.value)),controller.signal,onProgress):denoise?dispatcher.denoiseToWav(selected,Number(strength!.value)/100,controller.signal,onProgress):silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
         t.done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
+      if(silence){
+        const removed=Math.max(0,profile.durationSeconds-value.durationSeconds);
+        root.querySelector<HTMLElement>('#audio-result-details')!.textContent+=' · '+(lang==='ru'?'Удалено: ':'Removed: ')+removed.toFixed(2)+(lang==='ru'?' сек.':' sec.');
+      }
+      if(compress){
+        const savings=(1-value.bytes/profile.fileBytes)*100;
+        const summary=lang==='ru'?'Исходный размер: '+formatBytes(profile.fileBytes)+' · '+(savings>0?'Уменьшение: '+savings.toFixed(1)+'%':'Файл не стал меньше'):'Original: '+formatBytes(profile.fileBytes)+' · '+(savings>0?'Reduction: '+savings.toFixed(1)+'%':'File did not get smaller');
+        const targetStatus=targetBytes===undefined?'':value.bytes<=targetBytes?(lang==='ru'?' · Целевой размер достигнут':' · Target size reached'):(lang==='ru'?' · Целевой размер не достигнут':' · Target size not reached');
+        root.querySelector<HTMLElement>('#audio-result-details')!.textContent+=' · '+summary+' · '+rate+' kbps'+targetStatus;
+      }
       resultPanel.hidden=false;setStatus(t.done);
     }catch(error){
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);

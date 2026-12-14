@@ -9,6 +9,7 @@ import { bindToolSearch } from '../ui/tool-search.ts';
 import { bindAudioCatalog } from './catalog.ts';
 import { bindAudioConverter } from './converter.ts';
 import { bindAudioTrimmer } from './trimmer.ts';
+import { bindAudioSplitter } from './splitter.ts';
 import { bindAudioMerger } from './merger.ts';
 import { bindAudioVolume } from './volume.ts';
 import { bindAudioSpeed } from './speed.ts';
@@ -23,9 +24,15 @@ toggle.addEventListener('click',()=>{
 bindHeaderMenu(required<HTMLButtonElement>('mobile-menu-toggle'),required('mobile-drawer'));
 bindToolSearch(()=>lang,import.meta.env.BASE_URL,()=>'audio');
 bindPrivatePrivacy(()=>lang,'audio');
-bindAudioCatalog(lang);
+bindAudioCatalog();
 bindAudioConverter(lang);
 bindAudioTrimmer(lang);
+bindAudioSplitter(lang);
 bindAudioMerger(lang);
 bindAudioVolume(lang);
 bindAudioSpeed(lang);
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{scope:import.meta.env.BASE_URL}).catch(()=>{});
+  },{once:true});
+}

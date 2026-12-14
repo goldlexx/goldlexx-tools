@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const origin='http://127.0.0.1:4178';
-const routes=['/','/convert/','/trim/','/merge/','/volume/','/speed/','/en/','/en/convert/','/en/trim/','/en/merge/','/en/volume/','/en/speed/'];
+const routes=['/','/convert/','/compress/','/trim/','/split/','/silence/','/denoise/','/equalizer/','/pitch/','/merge/','/volume/','/speed/','/en/','/en/convert/','/en/compress/','/en/trim/','/en/split/','/en/silence/','/en/denoise/','/en/equalizer/','/en/pitch/','/en/merge/','/en/volume/','/en/speed/'];
 const viewports=[{width:320,height:780},{width:375,height:812},{width:768,height:900},{width:1280,height:900}];
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4178','--strictPort'],{stdio:'ignore',env:process.env});
 let browser;
@@ -29,7 +29,7 @@ try{
     await page.goto(origin+route,{waitUntil:'networkidle'});
     assert.equal(await page.locator('.site-header').count(),1,'shared header missing on '+route);
     assert.equal(await page.locator('.site-footer').count(),1,'shared footer missing on '+route);
-    const slug=['convert','trim','merge','volume','speed'].find(value=>route.endsWith('/'+value+'/'));
+    const slug=['convert','compress','trim','split','silence','denoise','equalizer','pitch','merge','volume','speed'].find(value=>route.endsWith('/'+value+'/'));
     const expectedEn=(route.startsWith('/en/')?'/':'/en/')+(slug?slug+'/':'');
     const target=await page.locator('a[data-lang-switch="'+(route.startsWith('/en/')?'ru':'en')+'"]').first().getAttribute('href');
     assert.equal(target,expectedEn,'language switch must preserve tool route '+route);
@@ -53,15 +53,21 @@ try{
     await page.keyboard.press('Escape');
     assert.equal(await menu.getAttribute('aria-expanded'),'false','Escape should close mobile menu');
     if(route==='/'){
-      await page.locator('#audio-search').fill('скорость');
-      assert.equal(await page.locator('.audio-active-card:visible').count(),1,'catalog search should isolate speed tool');
-      assert.match(await page.locator('.audio-active-card:visible').getAttribute('href'),/speed/);
-      await page.locator('#audio-search').fill('no-such-audio-tool');
-      assert.equal(await page.locator('#audio-empty').isVisible(),true,'empty search should offer a reset');
-      await page.locator('#audio-reset-filters').click();
-      assert.equal(await page.locator('.audio-active-card:visible').count(),5,'reset should restore all active tools');
+      assert.equal(await page.locator('.audio-home__trust').count(),0,'redundant trust strip removed');
+      assert.equal(await page.locator('.audio-preview-note').count(),0,'redundant intro note removed');
+      assert.equal(await page.locator('.audio-active-card').count(),11,'eleven active tools');
+      assert.equal(await page.locator('#audio-search, .audio-home .directory-toolbar .cmd-search').count(),0,'catalog has no extra inline search field');
+      await page.locator('#audio-categories [data-cat="edit"]').click();
+      assert.equal(await page.locator('.audio-active-card:visible').count(),9,'edit category shows nine active tools');
+      await page.locator('#audio-categories [data-cat="format"]').click();
+      assert.equal(await page.locator('.audio-active-card:visible').count(),2,'format category shows two active tools');
+      await page.locator('#audio-categories [data-cat="all"]').click();
+      assert.equal(await page.locator('.audio-active-card:visible').count(),11,'eleven active tools');
     }
     if(route==='/speed/'){
+      assert.equal(await page.locator('.subbar').count(),1,'audio workspace uses shared heading');
+      assert.equal(await page.locator('.audio-breadcrumb').count(),0,'legacy breadcrumb removed');
+      assert.equal(await page.locator('.privacy-bar').count(),1,'shared privacy bar retained');
       await page.locator('#tool-search-toggle').click();
       await page.locator('#global-tool-search').fill('скорость');
       const result=page.locator('.search-result[data-tool-kind="audio"]');
@@ -100,7 +106,7 @@ try{
   assert.ok(await page.locator('.search-result[data-tool-kind="audio"]').count()>=1);
   assert.deepEqual(external,[],'AUDIO pages must not contact external origins');
   assert.deepEqual(nonGet,[],'AUDIO pages must not upload user files');
-  console.log('AUDIO A6 responsive, shared navigation, search and accessibility browser checks passed');
+  console.log('AUDIO A6 responsive, shared navigation, catalog categories, global search and accessibility browser checks passed');
 }finally{
   await browser?.close();
   server.kill('SIGTERM');

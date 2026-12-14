@@ -1,19 +1,18 @@
 import type { Lang } from '../i18n.ts';
-import { catalogIntro, catalogSearchText, catalogTab, escapeCatalogText as esc, faqBody, searchField } from '../ui/catalog-components.ts';
+import { catalogIntro, catalogTab, escapeCatalogText as esc, faqBody } from '../ui/catalog-components.ts';
 import { icon } from '../ui/icons.ts';
-import { renderHeader, renderFooter } from '../ui/shell.ts';
+import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { audioCategories, audioTools, audioToolPath, type AudioRoute } from './registry.ts';
 
 const copy = {
   ru: { title: 'Инструменты для аудио в браузере', description: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
-    preview: 'Пять аудиоинструментов уже доступны. Обработка выполняется прямо в браузере, без загрузки файлов на сервер.', availableCount: '5 инструментов доступны', localProcessing: 'Файлы остаются на устройстве', free: 'Бесплатно', planned: 'В разработке', reset: 'Сбросить фильтры', tools: 'Аудиоинструменты',
-    search: 'Поиск по инструментам', placeholder: 'Название инструмента', filters: 'Категории инструментов',
+    planned: 'В разработке', reset: 'Сбросить фильтры', tools: 'Аудиоинструменты', filters: 'Категории инструментов',
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
-    missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио в WAV',
-    convertDescription: 'Преобразуйте поддерживаемую аудиозапись в WAV PCM 16-bit.',
+    missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио',
+    convertDescription: 'Преобразуйте аудиозапись в WAV или Ogg Opus, если кодек доступен в браузере.',
     fileLabel: 'Выберите аудиофайл', fileHint: 'До 128 МБ · MP3, WAV, FLAC, OGG, Opus, M4A — в зависимости от браузера',
-    convert: 'Преобразовать в WAV', cancel: 'Отменить', output: 'Результат', download: 'Скачать WAV',
+    convert: 'Преобразовать', cancel: 'Отменить', output: 'Результат', download: 'Скачать аудио',
     working: 'Обработка выполняется в браузере…', probing: 'Проверяем аудиофайл…', ready: 'Файл готов к обработке.',
     noFile: 'Сначала выберите аудиофайл.', invalid: 'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
     unsupported: 'Этот формат или аудиокодек не поддерживается данным браузером.',
@@ -21,18 +20,17 @@ const copy = {
     quota: 'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
     engine: 'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
     failed: 'Не удалось обработать файл. Попробуйте другую запись.',
-    cancelled: 'Обработка отменена.', details: 'Параметры исходного файла', outputReady: 'WAV готов к скачиванию.',
+    cancelled: 'Обработка отменена.', details: 'Параметры исходного файла', outputReady: 'Аудиофайл готов к скачиванию.',
     backToCatalog: 'Все инструменты', speedTitle: 'Скорость аудио', speedDescription: 'Ускоряйте и замедляйте запись, сохраняя высоту голоса и музыки.', speedValue: 'Скорость воспроизведения', speedHelp: 'Выберите значение от 0,5× до 2×. Высота тона сохраняется.', speedRun: 'Изменить скорость', speedWorking: 'Меняем скорость с сохранением высоты тона…', speedProcessing: 'Обрабатываем аудио в браузере…', speedFinalizing: 'Сохраняем WAV…', speedDone: 'Запись с новой скоростью готова.', speedSource: 'Исходная длительность', speedResult: 'Длительность результата', speedPitch: 'Высота тона сохраняется', speedEstimate: 'Новая длительность', volumeTitle: 'Громкость аудио', volumeDescription: 'Измените уровень громкости или нормализуйте пики записи.', volumeGain: 'Изменение громкости', volumeGainHelp: 'Сдвиньте ползунок, чтобы увеличить или уменьшить уровень.', volumeGainValue: 'Усиление', volumeModeGain: 'Изменить громкость вручную', volumeModeNormalize: 'Пиковая нормализация', volumeTarget: 'Целевой пик, dBFS', volumeTargetHelp: 'Пиковый уровень готовой записи. Например, −1 dBFS оставляет небольшой запас до цифрового максимума.', volumeProtect: 'Защита от клиппинга', volumeProtectHelp: 'Если усиление перегружает сигнал, автоматически снизить его до безопасного пикового уровня.', volumeRun: 'Обработать аудио', volumeAnalyzing: 'Анализируем пиковый уровень…', volumeApplying: 'Применяем настройки громкости…', volumeFinalizing: 'Сохраняем WAV…', volumeDone: 'Обработанная запись готова.', volumeSourcePeak: 'Пик исходника', volumeOutputPeak: 'Пик результата', volumeAppliedGain: 'Фактическое усиление', volumeClippingPrevented: 'Клиппинг предотвращён: усиление автоматически снижено.', volumeSilent: 'В исходной записи цифровая тишина.', volumePeak: 'Пиковый уровень', volumeManual: 'Ручное усиление', volumeNormalization: 'Пиковая нормализация', volumeNoClip: 'Защита от клиппинга выключена.', mergeTitle: 'Объединение аудио', mergeDescription: 'Соедините несколько аудиофайлов в одну запись и задайте их порядок.', mergeFileLabel: 'Выберите аудиофайлы', mergeFileHint: 'От 2 до 20 файлов · общий размер до 128 МБ · WAV, MP3, FLAC, OGG, Opus, M4A — в зависимости от браузера', mergeOrder: 'Порядок объединения', mergeAtLeast: 'Выберите не менее двух аудиофайлов.', mergeTooMany: 'Можно объединить не более 20 файлов за один раз.', mergeTooLarge: 'Общий размер выбранных файлов не должен превышать 128 МБ.', mergeReady: 'Файлы готовы к объединению.', mergeSomeInvalid: 'Некоторые файлы не удалось прочитать. Удалите их или выберите другие.', mergeWorking: 'Объединяем записи в браузере…', mergeRun: 'Объединить файлы', mergeDone: 'Объединённая запись готова к скачиванию.', mergeUp: 'Вверх', mergeDown: 'Вниз', mergeRemove: 'Удалить', mergeSummary: 'Файлов: {count} · Общий размер: {size} · Длительность: {duration}', mergeChecking: 'Проверяем файл {index} из {total}…', mergeOutput: 'Результат: WAV · PCM 16-bit · 48 кГц · стерео', trimTitle: 'Обрезка аудио', trimDescription: 'Выберите начало и конец фрагмента, который нужно сохранить.', trimStart: 'Начало, сек.', trimEnd: 'Конец, сек.', trimRun: 'Обрезать аудио', trimRangeInvalid: 'Укажите корректный диапазон внутри длительности записи.', trimSource: 'Исходная запись', trimDone: 'Фрагмент готов к скачиванию.', sampleRate: 'Частота', channels: 'Каналы', duration: 'Длительность', codec: 'Кодек',
     mono: 'моно', stereo: 'стерео', unknown: 'неизвестно', bytes: 'Размер' },
   en: { title: 'Audio tools in your browser', description: 'Free, no sign-up. Files stay on your device.',
-    preview: 'Five audio tools are ready. Processing runs in your browser without uploading files to a server.', availableCount: '5 tools available', localProcessing: 'Files stay on your device', free: 'Free', planned: 'In development', reset: 'Reset filters', tools: 'Audio tools',
-    search: 'Search tools', placeholder: 'Tool name', filters: 'Tool categories',
+    planned: 'In development', reset: 'Reset filters', tools: 'Audio tools', filters: 'Tool categories',
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
-    missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio to WAV converter',
-    convertDescription: 'Convert a supported audio recording to WAV PCM 16-bit.',
+    missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio converter',
+    convertDescription: 'Convert an audio recording to WAV or Ogg Opus if the browser supports the codec.',
     fileLabel: 'Choose an audio file', fileHint: 'Up to 128 MB · MP3, WAV, FLAC, OGG, Opus, M4A — depending on your browser',
-    convert: 'Convert to WAV', cancel: 'Cancel', output: 'Result', download: 'Download WAV',
+    convert: 'Convert', cancel: 'Cancel', output: 'Result', download: 'Download audio',
     working: 'Processing locally in your browser…', probing: 'Checking audio file…', ready: 'File is ready to process.',
     noFile: 'Choose an audio file first.', invalid: 'Could not read this audio file. Check its format and integrity.',
     unsupported: 'This format or audio codec is not supported by this browser.',
@@ -40,28 +38,27 @@ const copy = {
     quota: 'Not enough local storage. Free up space and try again.',
     engine: 'Could not load the audio engine. Reload the page and try again.',
     failed: 'Could not process this file. Try another recording.',
-    cancelled: 'Processing cancelled.', details: 'Source file details', outputReady: 'WAV is ready to download.',
+    cancelled: 'Processing cancelled.', details: 'Source file details', outputReady: 'Audio file is ready to download.',
     backToCatalog: 'All tools', speedTitle: 'Audio speed', speedDescription: 'Speed up or slow down a recording while preserving voice and music pitch.', speedValue: 'Playback speed', speedHelp: 'Choose a value from 0.5× to 2×. Pitch is preserved.', speedRun: 'Change speed', speedWorking: 'Changing speed while preserving pitch…', speedProcessing: 'Processing audio in your browser…', speedFinalizing: 'Saving WAV…', speedDone: 'The recording with the new speed is ready.', speedSource: 'Original duration', speedResult: 'Result duration', speedPitch: 'Pitch is preserved', speedEstimate: 'New duration', volumeTitle: 'Audio volume', volumeDescription: 'Adjust the recording level or normalize its peaks.', volumeGain: 'Volume adjustment', volumeGainHelp: 'Move the slider to increase or decrease the level.', volumeGainValue: 'Gain', volumeModeGain: 'Adjust volume manually', volumeModeNormalize: 'Peak normalization', volumeTarget: 'Target peak, dBFS', volumeTargetHelp: 'Peak level of the finished recording. For example, −1 dBFS leaves a little headroom below digital maximum.', volumeProtect: 'Clipping protection', volumeProtectHelp: 'If the requested gain would overload the signal, automatically reduce it to a safe peak level.', volumeRun: 'Process audio', volumeAnalyzing: 'Analyzing peak level…', volumeApplying: 'Applying volume settings…', volumeFinalizing: 'Saving WAV…', volumeDone: 'The processed recording is ready.', volumeSourcePeak: 'Source peak', volumeOutputPeak: 'Output peak', volumeAppliedGain: 'Applied gain', volumeClippingPrevented: 'Clipping prevented: gain was automatically reduced.', volumeSilent: 'The source recording is digital silence.', volumePeak: 'Peak level', volumeManual: 'Manual gain', volumeNormalization: 'Peak normalization', volumeNoClip: 'Clipping protection is off.', mergeTitle: 'Merge audio', mergeDescription: 'Combine several audio files into one recording and arrange their order.', mergeFileLabel: 'Choose audio files', mergeFileHint: '2 to 20 files · 128 MB total · WAV, MP3, FLAC, OGG, Opus, M4A — depending on your browser', mergeOrder: 'Merge order', mergeAtLeast: 'Choose at least two audio files.', mergeTooMany: 'You can merge up to 20 files at a time.', mergeTooLarge: 'The total size of selected files must not exceed 128 MB.', mergeReady: 'Files are ready to merge.', mergeSomeInvalid: 'Some files could not be read. Remove them or choose different files.', mergeWorking: 'Merging recordings in your browser…', mergeRun: 'Merge files', mergeDone: 'The merged recording is ready to download.', mergeUp: 'Move up', mergeDown: 'Move down', mergeRemove: 'Remove', mergeSummary: 'Files: {count} · Total size: {size} · Duration: {duration}', mergeChecking: 'Checking file {index} of {total}…', mergeOutput: 'Output: WAV · PCM 16-bit · 48 kHz · stereo', trimTitle: 'Trim audio', trimDescription: 'Choose the start and end of the section you want to keep.', trimStart: 'Start, sec.', trimEnd: 'End, sec.', trimRun: 'Trim audio', trimRangeInvalid: 'Choose a valid range within the recording duration.', trimSource: 'Original recording', trimDone: 'The trimmed audio is ready to download.', sampleRate: 'Sample rate', channels: 'Channels', duration: 'Duration', codec: 'Codec',
     mono: 'mono', stereo: 'stereo', unknown: 'unknown', bytes: 'Size' },
 } as const;
 const faq = {
   ru: [
     ['Какие форматы можно открыть?', 'Проверяются реальные возможности браузера. Поддержка MP3, FLAC, OGG, Opus и M4A зависит от браузера и кодека.'],
-    ['Куда отправляется файл?', 'Никуда. Декодирование и создание WAV выполняются локально в выделенном Worker.'],
-    ['Почему доступен только WAV на выходе?', 'Это первый проверенный путь обработки. Другие выходные кодеки появятся после технической и лицензионной приёмки.'],
+    ['Куда отправляется файл?', 'Никуда. Декодирование и кодирование выполняются локально в выделенном Worker.'],
+    ['Какие выходные форматы доступны?', 'WAV PCM16 и Ogg Opus (96 кбит/с, при наличии нативного кодека). Другие форматы добавляются после проверки.'],
   ],
   en: [
     ['Which formats can I open?', 'The browser is checked at runtime. MP3, FLAC, OGG, Opus and M4A support depends on the browser and codec.'],
-    ['Where is my file uploaded?', 'Nowhere. Decoding and WAV creation run locally in a dedicated Worker.'],
-    ['Why is WAV the only output format?', 'This is the first verified processing path. Other output codecs will be added after technical and license acceptance.'],
+    ['Where is my file uploaded?', 'Nowhere. Decoding and encoding run locally in a dedicated Worker.'],
+    ['Which output formats are available?', 'WAV PCM16 and Ogg Opus (96 kbps, if the native encoder is available). Other formats require verification.'],
   ],
 } as const;
 export function audioCatalogContent(lang: Lang, base: string) {
   const t = copy[lang];
   const cards = audioTools.map(tool => {
     const [title, description, meta] = tool[lang];
-    const search = [...tool.ru, ...tool.en].join(' ');
-    const attrs = ' data-audio-category="'+tool.category+'" data-audio-search="'+esc(search)+'"';
+    const attrs = ' data-audio-category="'+tool.category+'"';
     const footer = '<div class="audio-tool-card__footer"><small>'+esc(meta)+'</small>'+
       (tool.route ? '' : '<span class="audio-tool-status">'+esc(t.planned)+'</span>')+'</div>';
     const body = '<span class="tool-card__icon">'+icon(tool.icon,24)+'</span><div class="tool-card__body"><h3 class="compact-tile__title">'+esc(title)+'</h3>'+
@@ -72,27 +69,37 @@ export function audioCatalogContent(lang: Lang, base: string) {
   }).join('');
   const tabs = Object.entries(audioCategories).map(([id, names]) => catalogTab(id,names[lang],id==='all'?audioTools.length:audioTools.filter(tool=>tool.category===id).length,id==='all')).join('');
   return '<div class="container utility-home audio-home" id="audio-catalog">'+catalogIntro(t.title,t.description)+
-    '<div class="audio-home__trust" aria-label="'+esc(t.title)+'"><span class="audio-home__trust-item">'+icon('checkCircle',16)+esc(t.availableCount)+'</span><span class="audio-home__trust-item">'+icon('shield',16)+esc(t.localProcessing)+'</span><span class="audio-home__trust-item">'+icon('heart',16)+esc(t.free)+'</span></div>'+
-    '<p class="audio-preview-note" role="note">'+esc(t.preview)+'</p>'+
-    '<div class="directory-toolbar"><div class="cat-tabs" id="audio-categories" role="group" aria-label="'+esc(t.filters)+'">'+tabs+'</div>'+
-    searchField('audio-search',t.search,t.placeholder)+'</div>'+
+    '<div class="directory-toolbar"><div class="cat-tabs" id="audio-categories" role="group" aria-label="'+esc(t.filters)+'">'+tabs+'</div></div>'+
     '<section class="u-section" aria-labelledby="audio-tools-heading"><h2 class="u-section-title" id="audio-tools-heading">'+esc(t.tools)+'</h2>'+
     '<div class="compact-grid audio-grid">'+cards+'</div><div id="audio-empty" class="u-empty" hidden aria-live="polite"><p>'+esc(t.empty)+'</p><button type="button" class="btn btn--secondary" id="audio-reset-filters">'+esc(t.reset)+'</button></div></section>'+
     '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div>'+
     '<section class="u-faq home-faq" aria-labelledby="home-faq-title">'+faqBody(t.faq,faq[lang],'home-faq-title')+'</section></div>';
 }
 function audioWorkspaceShell(lang: Lang, base: string, tool: AudioRoute, title: string, description: string, content: string) {
-  const t=copy[lang];
-  return '<div class="container ws-body audio-workspace" data-audio-tool="'+tool+'">'+
-    '<nav class="audio-breadcrumb" aria-label="'+(lang==='ru'?'Навигация инструмента':'Tool navigation')+'">'+
-    '<a class="audio-back-link" href="'+esc(base+(lang==='en'?'en/':''))+'">'+icon('arrowLeft',16)+esc(t.backToCatalog)+'</a></nav>'+
-    '<div class="audio-workspace__heading"><h1 id="tool-title">'+esc(title)+'</h1><p>'+esc(description)+'</p></div>'+
+  const t=copy[lang],home=base+(lang==='en'?'en/':'');
+  return workspaceHeading(title,t.backToCatalog,home,{description})+
+    '<div class="container audio-workspace" data-audio-tool="'+tool+'">'+
     '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+content+'</section>'+
-    '<p class="audio-local-note"><span class="audio-local-note__icon">'+icon('shield',16)+'</span><span>'+esc(t.privacy)+'</span></p></div>';
+    '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div></div>';
 }
-export function audioConverterContent(lang: Lang, base: string) {
-  const t=copy[lang];
-  return audioWorkspaceShell(lang,base,'convert',t.convertTitle,t.convertDescription,
+function compressionCopy(lang: Lang) {
+  return lang==='ru'?{title:'Сжатие аудио',description:'Уменьшите размер записи в формате Ogg Opus. Результат зависит от кодека браузера и содержания записи.',bitrate:'Битрейт',target:'Целевой размер, КиБ (необязательно)',hint:'При заданном размере битрейт подбирается приблизительно; фактический размер проверяется после обработки.',run:'Сжать аудио'}:{title:'Compress audio',description:'Reduce recording size in Ogg Opus. Results depend on browser codec support and audio content.',bitrate:'Bitrate',target:'Target size, KiB (optional)',hint:'If a target is specified, bitrate is estimated; actual size is checked after processing.',run:'Compress audio'};
+}
+function silenceCopy(lang:Lang){
+  return lang==='ru'?{title:'Удаление тишины',description:'Сократите длинные тихие паузы, сохранив короткие паузы и примерно 50 мс по краям длинных.',threshold:'Порог тишины (dBFS)',duration:'Минимальная пауза (сек.)',run:'Удалить тишину'}:{title:'Remove silence',description:'Shorten long quiet pauses while retaining short pauses and about 50 ms at each edge of longer ones.',threshold:'Silence threshold (dBFS)',duration:'Minimum pause (sec.)',run:'Remove silence'};
+}
+function denoiseCopy(lang:Lang){
+  return lang==='ru'?{title:'Шумоподавление речи',description:'Уменьшите фоновый шум в голосовой записи 48 кГц. RNNoise обрабатывает речь локально; результат зависит от характера шума.',strength:'Сила шумоподавления (%)',run:'Убрать шум'}:{title:'Speech denoising',description:'Reduce background noise in 48 kHz voice recordings. RNNoise processes speech locally; results depend on the noise.',strength:'Noise reduction strength (%)',run:'Reduce noise'};
+}
+function equalizerCopy(lang:Lang){
+  return lang==='ru'?{title:'Эквалайзер аудио',description:'Настройте пять частотных полос или выберите готовый пресет. Скачайте результат в WAV.',preset:'Пресет',flat:'Ровный',bass:'Усиление басов',voice:'Чёткая речь',treble:'Высокие частоты',run:'Применить эквалайзер'}:{title:'Audio equalizer',description:'Adjust five frequency bands or select a preset. Download the result as WAV.',preset:'Preset',flat:'Flat',bass:'Bass boost',voice:'Clear speech',treble:'Treble boost',run:'Apply equalizer'};
+}
+function pitchCopy(lang:Lang){
+  return lang==='ru'?{title:'Изменение тональности',description:'Повысьте или понизьте высоту тона, сохраняя длительность записи. Скачайте результат в WAV.',label:'Изменение тона (полутона)',run:'Изменить тональность'}:{title:'Change audio pitch',description:'Raise or lower the pitch while preserving the recording duration. Download the result as WAV.',label:'Pitch shift (semitones)',run:'Change pitch'};
+}
+export function audioConverterContent(lang: Lang, base: string, compress=false, silence=false, denoise=false, equalizer=false, pitch=false) {
+  const t=copy[lang], s=compressionCopy(lang), q=silenceCopy(lang), d=denoiseCopy(lang), e=equalizerCopy(lang), p=pitchCopy(lang);
+  return audioWorkspaceShell(lang,base,pitch?'pitch':equalizer?'equalizer':denoise?'denoise':silence?'silence':compress?'compress':'convert',pitch?p.title:equalizer?e.title:denoise?d.title:silence?q.title:compress?s.title:t.convertTitle,pitch?p.description:equalizer?e.description:denoise?d.description:silence?q.description:compress?s.description:t.convertDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
     '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
@@ -103,7 +110,8 @@ export function audioConverterContent(lang: Lang, base: string) {
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
     '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
     '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
-    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(t.convert)+'</button>'+
+    (pitch?'<div class="audio-trim-controls"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="opus">OGG · Opus · 96 kbps</option></select>')+
+    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(pitch?p.run:equalizer?e.run:denoise?d.run:silence?q.run:compress?s.run:t.convert)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-convert-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
     '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
     '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
@@ -141,6 +149,22 @@ export function audioTrimmerContent(lang: Lang, base: string) {
     '<audio id="audio-trim-preview" controls preload="none"></audio>'+
     '<button type="button" class="btn btn--primary" id="audio-trim-download">'+esc(t.download)+'</button></section>'
     );
+}
+
+function splitCopy(lang: Lang) {
+  return lang==='ru'?{title:'Разделение аудио',description:'Разделите запись по длительности или количеству частей. Скачайте WAV-файлы отдельно или одним ZIP-архивом.',mode:'Способ разделения',count:'По количеству частей',duration:'По длительности (секунды)',value:'Количество или длительность',run:'Разделить аудио',zip:'Скачать все (ZIP)'}:{title:'Split audio',description:'Split a recording by duration or number of parts. Download WAV files individually or as a ZIP archive.',mode:'Split mode',count:'By number of parts',duration:'By duration (seconds)',value:'Count or duration',run:'Split audio',zip:'Download all (ZIP)'};
+}
+export function audioSplitterContent(lang: Lang, base: string) {
+  const t=copy[lang], s=splitCopy(lang);
+  return audioWorkspaceShell(lang,base,'split',s.title,s.description,
+    '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
+    '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span><span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small><input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<div class="audio-trim-controls" id="audio-split-controls" hidden><audio id="audio-split-source" controls preload="none"></audio><p id="audio-split-info"></p>'+
+    '<div class="audio-trim-range"><label for="audio-split-mode">'+esc(s.mode)+'<select id="audio-split-mode" class="select"><option value="count">'+esc(s.count)+'</option><option value="duration">'+esc(s.duration)+'</option></select></label>'+
+    '<label for="audio-split-value">'+esc(s.value)+'<input id="audio-split-value" type="number" min="2" max="20" step="1" value="2"></label></div><p id="audio-split-hint" class="audio-range-hint" role="status"></p></div>'+
+    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-split-run" disabled>'+esc(s.run)+'</button><button type="button" class="btn btn--secondary" id="audio-split-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
+    '<progress id="audio-progress" max="100" value="0" hidden></progress><p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
+    '<section id="audio-split-result" class="audio-result" aria-labelledby="audio-result-heading" hidden><h2 id="audio-result-heading">'+esc(t.output)+'</h2><ol class="audio-merge-list" id="audio-split-list"></ol><div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-split-zip">'+esc(s.zip)+'</button></div></section>');
 }
 
 export function audioMergerContent(lang: Lang, base: string) {
@@ -232,15 +256,65 @@ export function audioSpeedContent(lang: Lang, base: string) {
     '<button type="button" class="btn btn--primary" id="audio-speed-download">'+esc(t.download)+'</button></section>'
     );
 }
-export function renderAudioHtml(template: string, lang: Lang, base: string, missing=false, tool?: AudioRoute) {
+export function renderAudioHtml(
+  template: string, lang: Lang, base: string, missing=false, tool?: AudioRoute,
+  production=false, siteOrigin?: string,
+) {
   const t=copy[lang];
-  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='trim'?t.trimTitle:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
-  const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
-    '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' — AUDIO TOOLS</title>'+
-    '<meta name="description" content="'+esc(t.description)+'">';
+  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='silence'?silenceCopy(lang).title:tool==='denoise'?denoiseCopy(lang).title:tool==='equalizer'?equalizerCopy(lang).title:tool==='pitch'?pitchCopy(lang).title:tool==='trim'?t.trimTitle:tool==='split'?splitCopy(lang).title:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
+  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='silence'?silenceCopy(lang).description:tool==='denoise'?denoiseCopy(lang).description:tool==='equalizer'?equalizerCopy(lang).description:tool==='pitch'?pitchCopy(lang).description:tool==='trim'?t.trimDescription:tool==='split'?splitCopy(lang).description:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
+  if(production&&!siteOrigin)throw new Error('Production AUDIO pages require SITE_ORIGIN');
+  const root=siteOrigin?.replace(/\/$/,'')??'';
+  const route=(lang==='en'?'/en/':'/')+(tool?tool+'/':'');
+  const canonical=root+base.slice(0,-1)+route;
+  const robots=production&&!missing?'index,follow':'noindex,nofollow';
+  const schema=production&&!missing?[
+    {
+      '@context':'https://schema.org',
+      '@type':'WebApplication',
+      name:(tool?title:'GOLDLEXX AUDIO TOOLS')+' — GOLDLEXX',
+      url:canonical,
+      inLanguage:lang,
+      applicationCategory:'MultimediaApplication',
+      operatingSystem:'Any',
+      isAccessibleForFree:true,
+      offers:{'@type':'Offer',price:'0'},
+      description,
+    },
+    ...(tool?[{
+      '@context':'https://schema.org',
+      '@type':'BreadcrumbList',
+      itemListElement:[
+        {'@type':'ListItem',position:1,name:lang==='en'?'Audio tools':'Аудиоинструменты',item:root+base.slice(0,-1)+(lang==='en'?'/en/':'/')},
+        {'@type':'ListItem',position:2,name:title,item:canonical},
+      ],
+    }]:[{
+      '@context':'https://schema.org',
+      '@type':'WebSite',
+      name:'GOLDLEXX AUDIO TOOLS',
+      url:canonical,
+      inLanguage:lang,
+    }]),
+  ]:[];
+  const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\''+(tool==='denoise'?" 'wasm-unsafe-eval'":'')+'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
+    '<meta name="referrer" content="no-referrer"><meta name="robots" content="'+robots+'"><title>'+esc(title)+' — GOLDLEXX AUDIO</title>'+
+    '<meta name="description" content="'+esc(description)+'">'+
+    (production&&!missing?
+      '<link rel="canonical" href="'+esc(canonical)+'">'+
+      '<link rel="alternate" hreflang="ru" href="'+esc(root+base.slice(0,-1)+'/'+(tool?tool+'/':''))+'">'+
+      '<link rel="alternate" hreflang="en" href="'+esc(root+base.slice(0,-1)+'/en/'+(tool?tool+'/':''))+'">'+
+      '<link rel="alternate" hreflang="x-default" href="'+esc(root+base.slice(0,-1)+'/'+(tool?tool+'/':''))+'">'+
+      '<meta property="og:type" content="website"><meta property="og:site_name" content="GOLDLEXX AUDIO TOOLS">'+
+      '<meta property="og:locale" content="'+(lang==='ru'?'ru_RU':'en_US')+'">'+
+      '<meta property="og:title" content="'+esc(title)+' — GOLDLEXX AUDIO">'+
+      '<meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+
+      '<meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(title)+' — GOLDLEXX AUDIO">'+
+      '<meta name="twitter:description" content="'+esc(description)+'">'+
+      '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>'
+      :'');
   const content = missing
     ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
-    : tool==='convert' ? audioConverterContent(lang,base) : tool==='trim' ? audioTrimmerContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : audioCatalogContent(lang,base);
+    : tool==='convert' || tool==='compress' || tool==='silence' || tool==='denoise' || tool==='equalizer' || tool==='pitch' ? audioConverterContent(lang,base,tool==='compress',tool==='silence',tool==='denoise',tool==='equalizer',tool==='pitch') : tool==='trim' ? audioTrimmerContent(lang,base) : tool==='split' ? audioSplitterContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : audioCatalogContent(lang,base);
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))
@@ -248,33 +322,30 @@ export function renderAudioHtml(template: string, lang: Lang, base: string, miss
     .replace('<div id="shared-footer-slot"></div>',()=>renderFooter(lang,base,true,'audio'))
     .replace('<!--AUDIO_CONTENT-->',()=>content);
 }
-export function bindAudioCatalog(lang: Lang) {
+export function bindAudioCatalog() {
   const catalog=document.getElementById('audio-catalog');
   if(!catalog)return;
-  const input=catalog.querySelector<HTMLInputElement>('#audio-search')!;
   const tabs=catalog.querySelector<HTMLElement>('#audio-categories')!;
   const cards=[...catalog.querySelectorAll<HTMLElement>('[data-audio-category]')];
   const empty=catalog.querySelector<HTMLElement>('#audio-empty')!;
   const reset=catalog.querySelector<HTMLButtonElement>('#audio-reset-filters')!;
   let category='all';
   function update(){
-    const query=catalogSearchText(input.value,lang);
     let count=0;
     for(const card of cards){
-      const matches=(category==='all'||category===card.dataset.audioCategory)&&catalogSearchText(card.dataset.audioSearch??'',lang).includes(query);
+      const matches=category==='all'||category===card.dataset.audioCategory;
       card.hidden=!matches;if(matches)count++;
     }
     empty.hidden=count>0;
     tabs.querySelectorAll<HTMLButtonElement>('[data-cat]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.cat===category)));
   }
-  input.addEventListener('input',update);
   tabs.addEventListener('click',event=>{
     const button=(event.target as Element).closest<HTMLButtonElement>('button[data-cat]');
     if(!button?.dataset.cat)return;
     category=button.dataset.cat;update();
   });
   reset.addEventListener('click',()=>{
-    category='all';input.value='';update();input.focus();
+    category='all';update();tabs.querySelector<HTMLButtonElement>('[data-cat="all"]')?.focus();
   });
   update();
 }

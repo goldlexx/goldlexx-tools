@@ -89,6 +89,8 @@ jobs:
                 video=true
                 non_audio=true
                 ;;
+              README*|docs/*|LIBRARIES.md|REPOSITORY_STRUCTURE.md)
+                ;;
               *)
                 non_audio=true
                 ;;

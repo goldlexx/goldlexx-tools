@@ -39,6 +39,9 @@ export class AudioDispatcher {
   silenceToWav(file: File, thresholdDb:number, minPauseSeconds:number, signal?:AbortSignal, onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
     return this.request({type:'silence-wav',jobId:crypto.randomUUID(),file,thresholdDb,minPauseSeconds},signal,onProgress);
   }
+  reverseToWav(file:File,signal?:AbortSignal,onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
+    return this.request({type:'reverse-wav',jobId:crypto.randomUUID(),file},signal,onProgress);
+  }
   ringtoneToMp3(file: File, startSeconds: number, endSeconds: number, fades: {fadeInSeconds:number;fadeOutSeconds:number}, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({type:'ringtone-mp3',jobId:crypto.randomUUID(),file,startSeconds,endSeconds,...fades},signal,onProgress);
   }

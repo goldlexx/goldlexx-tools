@@ -4,6 +4,8 @@
 
 This is the single consolidated independent acceptance run for PR #41, after implementation is complete. Do not spend Codex runs on intermediate checks. Audit the current head of branch `audio/a25-mobile-qa-final` (expected starting SHA: `a26a19157aba4a2cbcc2b24933162fed6477810c`; if the branch head differs, report the actual SHA and audit that exact head).
 
+Before starting, fetch PR #41 and the branch head; verify that both point to the same commit. Record that SHA and audit exactly that snapshot. If they differ, stop and report the mismatch instead of auditing an ambiguous revision.
+
 The task is **read-only**. Do not edit source, tests, documentation, lockfiles, build outputs or workflows. Do not commit, push, merge, close the PR, change Draft status, deploy or publish anything. Do not silently fix findings. Return evidence so the developer can fix all findings in one follow-up.
 
 ## 1. Establish the exact test environment

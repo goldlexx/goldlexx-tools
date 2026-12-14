@@ -12,7 +12,11 @@ export class StreamingResampler{
   private readonly phases:Float64Array;
   private readonly phaseCount:number;
   private readonly divisor:number;
-  constructor(readonly inputRate:number,readonly outputRate:number,readonly channels:number){
+  readonly inputRate:number;
+  readonly outputRate:number;
+  readonly channels:number;
+  constructor(inputRate:number,outputRate:number,channels:number){
+    this.inputRate=inputRate;this.outputRate=outputRate;this.channels=channels;
     if(!Number.isInteger(inputRate)||!Number.isInteger(outputRate)||inputRate<8000||inputRate>96000||outputRate<8000||outputRate>96000||![1,2].includes(channels))throw new RangeError('Invalid rate');
     this.divisor=gcd(inputRate,outputRate);
     this.phaseCount=outputRate/this.divisor;

@@ -17,9 +17,8 @@ type OutputWriter = {
   finish(): Promise<{ bytes: number; output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string } }>;
   abort(): Promise<void>;
 };
-export class AudioEngineError extends Error {
-  constructor(readonly code: AudioErrorCode) { super(code); }
-}
+import { AudioEngineError } from './engine-error.ts';
+export { AudioEngineError } from './engine-error.ts';
 function throwIfAborted(signal: AbortSignal) {
   if (signal.aborted) throw new AudioEngineError('cancelled');
 }

@@ -146,7 +146,8 @@ try{
  // The real conversion/preview scenarios below exercise OPFS snapshots after cleanup.
  async function prepare(slug,run){
    await page.goto(origin+'/'+slug+'/',{waitUntil:'domcontentloaded'});
-   await page.setViewportSize({width:375,height:812});
+   await page.setViewportSize({width:375,height:320});
+   await page.locator('.audio-file-picker').evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));
    await page.evaluate(()=>{
      const input=document.querySelector('#audio-file');if(!input)return;
      window.__audioQaFeedbackDelay=null;

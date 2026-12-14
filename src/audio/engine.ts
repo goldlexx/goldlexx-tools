@@ -267,6 +267,7 @@ export async function convertToWav(
   silence?: { thresholdDb: number; minPauseSeconds: number },
   denoise?: { strength: number },
   equalizer?: { gains: number[] },
+  reverse=false,
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
@@ -304,6 +305,10 @@ export async function convertToWav(
     const endFrame = trimRange ? Math.min(sourceFrames, Math.round(trimRange.endSeconds * sampleRate)) : sourceFrames;
     if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
     const outputDuration = (endFrame - startFrame) / sampleRate;
+    const reverseModule=reverse?await import('./reverse.ts'):undefined;
+    if(reverseModule&&(outputDuration>reverseModule.reverseMaxSeconds|| (endFrame-startFrame)*channels*4>reverseModule.reverseMaxBytes))throw new AudioEngineError('limits');
+    const reverseChunks:Float32Array[]=[];
+    let reverseBytes=0;
     const fadeIn = trimRange?.fadeInSeconds ?? 0, fadeOut = trimRange?.fadeOutSeconds ?? 0;
     const fadeProcessor = trimRange && (fadeIn!==0 || fadeOut!==0)
       ? (await import('./fade.ts')).createFadeProcessor(channels,sampleRate,endFrame-startFrame,fadeIn,fadeOut,trimRange.endSeconds-trimRange.startSeconds)
@@ -366,12 +371,14 @@ export async function convertToWav(
       try {
         sample.copyTo(data, { format: 'f32', planeIndex: 0, frameOffset, frameCount: frames });
         if (fadeProcessor) fadeProcessor(data, sampleStartFrame + frameOffset - startFrame);
-        await write(eq?eq.push(data):denoiser?denoiser.push(data):remover?remover.push(data):data);
+        if(reverseModule){reverseBytes+=data.byteLength;if(reverseBytes>reverseModule.reverseMaxBytes||reverseBytes/(channels*4)>reverseModule.reverseMaxSeconds*sampleRate)throw new AudioEngineError('limits');reverseChunks.push(data);}
+        else await write(eq?eq.push(data):denoiser?denoiser.push(data):remover?remover.push(data):data);
       } finally { sample.close(); }
       scannedFrames += frames;
       progress({ phase: 'process', processedFrames:scannedFrames, totalFrames });
     }
     throwIfAborted(signal);
+    if(reverseModule){while(reverseChunks.length){throwIfAborted(signal);await write(reverseModule.reverseFrames(reverseChunks.pop()!,channels));}}
     if(remover)await write(remover.finish());
     if(denoiser)await write(denoiser.finish());
     if (processedFrames <= 0) throw new AudioEngineError('input-invalid');
@@ -381,7 +388,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (equalizer ? '-equalized' : denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? (trimRange.ringtone ? '-ringtone' : '-trimmed') : '') + ('.' + extension), bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (reverse ? '-reversed' : equalizer ? '-equalized' : denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? (trimRange.ringtone ? '-ringtone' : '-trimmed') : '') + ('.' + extension), bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

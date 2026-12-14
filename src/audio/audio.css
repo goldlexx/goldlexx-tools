@@ -246,3 +246,6 @@ html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Ch
     grid-column:1/-1; justify-self:center; margin-top:4px;
   }
 }
+
+
+:root[data-direction="audio"][data-theme="dark"] .subbar__left .btn--ghost { color:#cbd5e1; }

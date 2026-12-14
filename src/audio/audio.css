@@ -223,6 +223,7 @@ html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Ch
 .audio-result-jump {
   position:static; display:inline-flex; align-items:center; justify-content:center;
   width:100%; min-height:48px; margin:0 0 8px; transform:none; box-shadow:none;
+  scroll-margin-top:88px;
 }
 .audio-result-jump[hidden],.audio-result-ready-status[hidden] { display:none; }
 .audio-result-ready-status {

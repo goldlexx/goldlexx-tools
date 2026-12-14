@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   quick-checks:
-    name: Fast checks (scoped build + Chromium smoke)
+    name: Fast checks (scoped build + browser smoke)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,8 +38,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            echo 'non_audio=true' >> "$GITHUB_OUTPUT"
             echo 'audio=true' >> "$GITHUB_OUTPUT"
+            echo 'documents=true' >> "$GITHUB_OUTPUT"
+            echo 'portal=true' >> "$GITHUB_OUTPUT"
+            echo 'non_audio=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
@@ -51,21 +53,42 @@ jobs:
             files="$(git diff-tree --no-commit-id --name-only -r "$HEAD_SHA")"
           fi
           audio=false
+          documents=false
+          portal=false
           non_audio=false
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
             case "$file" in
-              src/audio/*|audio.html|scripts/audio-static.mjs|qa/audio/*) audio=true ;;
-              src/ui/*) audio=true; non_audio=true ;;
-              *) non_audio=true ;;
+              src/audio/*|audio.html|scripts/audio-static.mjs|qa/audio/*)
+                audio=true
+                ;;
+              src/documents/basic.css|src/documents/basic-copy.ts|src/documents/catalog-ui.ts|src/documents/catalog.ts|documents.html|qa/d6-shared-ui.mjs)
+                documents=true
+                ;;
+              src/portal-content.ts|index.html|portal.html|qa/portal-static.mjs|qa/portal-browser.mjs|qa/d7-directions.mjs)
+                portal=true
+                ;;
+              src/ui/*|.github/workflows/*)
+                audio=true
+                documents=true
+                portal=true
+                non_audio=true
+                ;;
+              *)
+                non_audio=true
+                ;;
             esac
           done <<< "$files"
-          if [[ "$audio" == false && "$non_audio" == false ]]; then
+          if [[ "$audio" == false && "$documents" == false && "$portal" == false && "$non_audio" == false ]]; then
             non_audio=true
           fi
           echo "audio=$audio" >> "$GITHUB_OUTPUT"
+          echo "documents=$documents" >> "$GITHUB_OUTPUT"
+          echo "portal=$portal" >> "$GITHUB_OUTPUT"
           echo "non_audio=$non_audio" >> "$GITHUB_OUTPUT"
           echo "AUDIO validation required: $audio"
+          echo "DOCUMENTS validation required: $documents"
+          echo "PORTAL validation required: $portal"
           echo "Combined-site smoke required: $non_audio"
           printf '%s\n' "$files"
       - run: npm ci --ignore-scripts
@@ -79,12 +102,33 @@ jobs:
       - name: Install Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium
+
       - name: Build combined site and run type checks
         if: steps.changed.outputs.non_audio == 'true'
         run: npm run build
       - name: Responsive smoke test for portal, photo and documents
         if: steps.changed.outputs.non_audio == 'true'
         run: node qa/fast-browser.mjs
+
+      - name: DOCUMENTS catalog and shared UI checks
+        if: steps.changed.outputs.documents == 'true'
+        run: |
+          node qa/d6-shared-ui.mjs --static-only
+          node qa/d1-unit.mjs
+      - name: DOCUMENTS production Chromium smoke (RU/EN, responsive, offline and tool navigation)
+        if: steps.changed.outputs.documents == 'true'
+        env:
+          D1_BROWSER: chromium
+          VITE_YM_ID: '99999999'
+        run: node qa/d1-browser.mjs
+
+      - name: PORTAL cross-domain routing and readiness checks
+        if: steps.changed.outputs.portal == 'true'
+        run: node qa/d7-directions.mjs
+      - name: PORTAL production Chromium smoke (SW updates, SRI, offline and interactions)
+        if: steps.changed.outputs.portal == 'true'
+        run: node qa/portal-static.mjs
+
       - name: Build production AUDIO and run unit + SEO checks
         if: steps.changed.outputs.audio == 'true'
         env:
@@ -109,3 +153,13 @@ jobs:
           AUDIO_PRODUCTION: 'true'
           SITE_ORIGIN: https://audio.goldlexx.ru
         run: node qa/audio/a7-browser.mjs
+      - name: Install FFmpeg for real video-extraction acceptance
+        if: steps.changed.outputs.audio == 'true'
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Verify real video-to-audio extraction in Chromium
+        if: steps.changed.outputs.audio == 'true'
+        env:
+          IMAGE_TOOLS_DIRECTION: audio
+          IMAGE_TOOLS_BASE: /
+          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+        run: node qa/audio/a8-extract-browser.mjs

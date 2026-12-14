@@ -53,7 +53,7 @@ jobs:
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
             case "$file" in
-              src/ui/styles.css|src/ui/tokens.css|src/ui/icons.ts|src/ui/shell.ts|src/ui/catalog-components.ts|src/ui/catalog.ts|src/audio/*|qa/audio/*|src/documents/catalog.ts|src/portal-content.ts|src/photo/catalog.ts|index.html|audio.html|documents.html|portal.html|qa/fast-browser.mjs|README*|docs/*|.github/workflows/*) ;;
+              src/ui/styles.css|src/ui/tokens.css|src/ui/icons.ts|src/ui/shell.ts|src/ui/catalog-components.ts|src/ui/catalog.ts|src/audio/*|qa/audio/*|src/documents/catalog.ts|src/documents/basic.css|src/documents/basic-copy.ts|src/documents/catalog-ui.ts|qa/d6-shared-ui.mjs|qa/portal-browser.mjs|qa/portal-static.mjs|qa/d7-directions.mjs|src/portal-content.ts|src/photo/catalog.ts|index.html|audio.html|documents.html|portal.html|qa/fast-browser.mjs|README*|docs/*|.github/workflows/*) ;;
               src/*|scripts/*|qa/*|package.json|package-lock.json|vite.config.ts|tsconfig.json|public/*) full=true ;;
               *) ;;
             esac

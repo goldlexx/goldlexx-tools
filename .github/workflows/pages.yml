@@ -21,31 +21,38 @@ jobs:
       pages: read
       actions: read
     steps:
-      - name: Wait for successful CI on this commit
+      - name: Wait for successful CI and fast feedback on this commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
-          for attempt in $(seq 1 180); do
-            state=$(gh api --method GET "repos/$REPOSITORY/actions/workflows/ci.yml/runs" \
-              -f branch=main -f event=push -f head_sha="$RELEASE_SHA" -F per_page=1 \
-              --jq '.workflow_runs[0].conclusion // .workflow_runs[0].status // "missing"')
-            if [ "$state" = success ]; then
-              echo "CI for $RELEASE_SHA succeeded."
-              exit 0
+          set -euo pipefail
+          for workflow in ci.yml fast-feedback.yml; do
+            ready=false
+            for attempt in $(seq 1 180); do
+              state=$(gh api --method GET "repos/$REPOSITORY/actions/workflows/$workflow/runs" \
+                -f branch=main -f event=push -f head_sha="$RELEASE_SHA" -F per_page=1 \
+                --jq '.workflow_runs[0].conclusion // .workflow_runs[0].status // "missing"')
+              if [ "$state" = success ]; then
+                echo "$workflow for $RELEASE_SHA succeeded."
+                ready=true
+                break
+              fi
+              case "$state" in
+                failure|cancelled|timed_out|action_required|startup_failure|stale|neutral|skipped)
+                  echo "::error::$workflow for $RELEASE_SHA did not succeed (state: $state)."
+                  exit 1
+                  ;;
+              esac
+              echo "Waiting for $workflow for $RELEASE_SHA (state: $state, attempt: $attempt/180)."
+              sleep 10
+            done
+            if [ "$ready" != true ]; then
+              echo "::error::Timed out waiting for $workflow for $RELEASE_SHA."
+              exit 1
             fi
-            case "$state" in
-              failure|cancelled|timed_out|action_required|startup_failure|stale|neutral|skipped)
-                echo "::error::CI for $RELEASE_SHA did not succeed (state: $state)."
-                exit 1
-                ;;
-            esac
-            echo "Waiting for CI for $RELEASE_SHA (state: $state, attempt: $attempt/180)."
-            sleep 10
           done
-          echo "::error::Timed out waiting for CI for $RELEASE_SHA."
-          exit 1
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}

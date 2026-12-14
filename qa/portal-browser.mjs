@@ -5,8 +5,13 @@ export const waitForPortalWorker = page => page.waitForFunction(() => Boolean(na
 export async function verifyPortalInteraction(page) {
   await page.locator('#portal-title').waitFor();
   assert.equal(await page.locator('.portal-directions .direction-card').count(),4);
-  assert.equal(await page.locator('.portal-directions .direction-card--planned').count(),1);
+  const planned = page.locator('.portal-directions .direction-card--planned');
+  assert.equal(await planned.count(),1);
   assert.equal(await page.locator('.portal-directions a.direction-card--planned').count(),0);
+  const lang = await page.locator('html').getAttribute('lang');
+  assert.equal((await planned.locator('h3').innerText()).trim(),lang==='en'?'Video':'Видео');
+  assert.equal((await planned.locator('p').innerText()).trim(),lang==='en'?'Convert, compress and edit video.':'Конвертация, сжатие и редактирование видео.');
+  assert.equal(await planned.getAttribute('data-palette'),'orange');
   const viewport=page.viewportSize();
   const columns=()=>page.locator('.portal-directions').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(await columns(),1,'mobile direction grid');

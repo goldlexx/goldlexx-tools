@@ -261,7 +261,7 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
 export async function convertToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
-  trimRange?: { startSeconds: number; endSeconds: number; fadeInSeconds?: number; fadeOutSeconds?: number },
+  trimRange?: { startSeconds: number; endSeconds: number; fadeInSeconds?: number; fadeOutSeconds?: number; ringtone?: boolean },
   format: 'wav' | 'opus' | 'mp3' = 'wav',
   bitrate = 96000,
   silence?: { thresholdDb: number; minPauseSeconds: number },
@@ -381,7 +381,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (equalizer ? '-equalized' : denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + ('.' + extension), bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (equalizer ? '-equalized' : denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? (trimRange.ringtone ? '-ringtone' : '-trimmed') : '') + ('.' + extension), bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

@@ -107,9 +107,14 @@ function frame(id:string,payload:Uint8Array,version:3|4){
   return concat([enc.encode(id),size,new Uint8Array(2),payload]);
 }
 export function writeMp3Metadata(file:Blob,original:Mp3Metadata,fields:MetadataFields,cover:Cover|null|undefined):Blob{
-  const map=ids(original.version),managed=new Set(Object.values(map));
-  const parts:Uint8Array[]=original.frames.filter(f=>!managed.has(f.id)&&!(f.id==='APIC'&&cover!==undefined&&picture(f.payload).type===3)).map(f=>f.raw);
+  const map=ids(original.version);
+  const changed=new Set(keys.filter(key=>fields[key]!==original.fields[key]));
+  if(!changed.size&&cover===undefined)return file.slice(0,file.size,'audio/mpeg');
+  const changedIds=new Set([...changed].map(key=>map[key]));
+  const parts:Uint8Array[]=original.frames.filter(f=>!changedIds.has(f.id)&&!(f.id==='APIC'&&cover!==undefined&&picture(f.payload).type===3)).map(f=>f.raw);
   for(const key of keys){
+    // Leave original encoding, duplicate frames and multi-value separators intact.
+    if(!changed.has(key)&&original.frames.some(f=>f.id===map[key]))continue;
     const value=fields[key].trim();
     if(value.length>1024||value.includes('\0'))throw new Error('invalid-field');
     if(value)parts.push(frame(map[key],textPayload(value,original.version),original.version));
@@ -122,5 +127,5 @@ export function writeMp3Metadata(file:Blob,original:Mp3Metadata,fields:MetadataF
   const header=concat([enc.encode('ID3'),new Uint8Array([original.version,0,0]),syncBytes(bytes)]);
   // Keep the MPEG stream byte for byte; remove obsolete ID3v1 only after explicit UI disclosure.
   const end=original.legacy?file.size-128:file.size;
-  return new Blob([header.buffer as ArrayBuffer,...parts.map(p=>p.slice().buffer as ArrayBuffer),file.slice(original.audioOffset,end)],{type:'audio/mpeg'});
+  return new Blob([header.buffer as ArrayBuffer,...parts.map(p=>p as Uint8Array<ArrayBuffer>),file.slice(original.audioOffset,end)],{type:'audio/mpeg'});
 }

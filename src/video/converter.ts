@@ -1,0 +1,243 @@
+import { bindDrop, required } from '../ui/dom.ts';
+import { VideoDispatcher, VideoError } from './dispatcher.ts';
+import type { VideoOutputFormatId, VideoProgress } from './contracts.ts';
+
+type Copy = {
+  converterNoFile: string;
+  converterSelected: string;
+  converterWorking: string;
+  converterProgress: (n: number) => string;
+  converterFinalizing: string;
+  converterReady: string;
+  converterCancelled: string;
+  converterInvalid: string;
+  converterCodec: string;
+  converterTracks: string;
+  converterStorage: string;
+  converterQuota: string;
+  converterOutputLimit: string;
+  converterTimeout: string;
+  converterWorker: string;
+  converterFailed: string;
+  engine: string;
+  limits: string;
+  converterDownload: string;
+  audioTrack: string;
+};
+
+const copy: Record<'ru' | 'en', Copy> = {
+  ru: {
+    converterNoFile: 'Сначала выберите видеофайл.',
+    converterSelected: 'Файл выбран. Выберите формат и запустите конвертацию.',
+    converterWorking: 'Подготавливаем конвертацию…',
+    converterProgress: n => 'Конвертация: ' + n + '%',
+    converterFinalizing: 'Сохраняем результат…',
+    converterReady: 'Готово. Результат сохранён локально на вашем устройстве.',
+    converterCancelled: 'Конвертация отменена.',
+    converterInvalid: 'Не удалось прочитать видео. Проверьте формат и целостность файла.',
+    converterCodec: 'Браузер не может декодировать исходную дорожку или создать нужный кодек для выбранного формата.',
+    converterTracks: 'Выбранный формат не может сохранить все дорожки. Попробуйте другой формат.',
+    converterStorage: 'Для этого файла нужно потоковое временное хранилище OPFS. В текущем браузере оно недоступно; попробуйте файл до 64 МБ или другой браузер.',
+    converterQuota: 'Недостаточно свободного места в браузерном хранилище. Освободите место и повторите попытку.',
+    converterOutputLimit: 'Результат превысил безопасный лимит размера.',
+    converterTimeout: 'Конвертация заняла слишком много времени. Попробуйте файл меньшего размера.',
+    converterWorker: 'Видеодвижок завершился с ошибкой. Обновите страницу и повторите попытку.',
+    converterFailed: 'Не удалось завершить конвертацию. Попробуйте другой формат или файл.',
+    engine: 'Не удалось загрузить видеодвижок. Обновите страницу и повторите попытку.',
+    limits: 'Файл пустой или превышает текущий лимит 8 ГБ.',
+    converterDownload: 'Скачать результат',
+    audioTrack: 'Аудиодорожка',
+  },
+  en: {
+    converterNoFile: 'Choose a video file first.',
+    converterSelected: 'File selected. Choose a format and start the conversion.',
+    converterWorking: 'Preparing conversion…',
+    converterProgress: n => 'Converting: ' + n + '%',
+    converterFinalizing: 'Saving the result…',
+    converterReady: 'Done. The result was saved locally on your device.',
+    converterCancelled: 'Conversion cancelled.',
+    converterInvalid: 'Could not read this video. Check its format and file integrity.',
+    converterCodec: 'This browser cannot decode a source track or create the codec required by the selected format.',
+    converterTracks: 'The selected format cannot preserve every track. Try another format.',
+    converterStorage: 'This file requires OPFS streaming storage, which is unavailable in this browser. Try a file up to 64 MB or another browser.',
+    converterQuota: 'There is not enough free browser storage. Free up space and try again.',
+    converterOutputLimit: 'The result exceeded the safe output size limit.',
+    converterTimeout: 'Conversion took too long. Try a smaller file.',
+    converterWorker: 'The video engine stopped unexpectedly. Reload the page and try again.',
+    converterFailed: 'Could not complete the conversion. Try another format or file.',
+    engine: 'Could not load the video engine. Reload the page and try again.',
+    limits: 'The file is empty or exceeds the current 8 GB limit.',
+    converterDownload: 'Download result',
+    audioTrack: 'Audio track',
+  },
+};
+
+function formatBytes(bytes: number, lang: 'ru' | 'en') {
+  const units = lang === 'ru' ? ['Б', 'КБ', 'МБ', 'ГБ'] : ['B', 'KB', 'MB', 'GB'];
+  let value = bytes;
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; }
+  return new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 }).format(value) + ' ' + units[index];
+}
+
+function codecLabel(codec: string | null, lang: 'ru' | 'en') {
+  if (!codec) return lang === 'ru' ? 'Нет дорожки' : 'No track';
+  const names: Record<string, string> = {
+    avc: 'H.264 / AVC', aac: 'AAC', vp9: 'VP9', vp8: 'VP8', opus: 'Opus', vorbis: 'Vorbis',
+  };
+  return names[codec] ?? codec.toUpperCase();
+}
+
+function setText(id: string, value: string) {
+  required(id).textContent = value;
+}
+
+function errorMessage(error: unknown, t: Copy) {
+  if (!(error instanceof VideoError)) return t.converterFailed;
+  switch (error.code) {
+    case 'cancelled': return t.converterCancelled;
+    case 'engine-load': return t.engine;
+    case 'limits': return t.limits;
+    case 'timeout': return t.converterTimeout;
+    case 'worker-error': return t.converterWorker;
+    case 'input-invalid': return t.converterInvalid;
+    case 'codec-unavailable': return t.converterCodec;
+    case 'tracks-unavailable': return t.converterTracks;
+    case 'storage-unavailable': return t.converterStorage;
+    case 'storage-quota': return t.converterQuota;
+    case 'output-limit': return t.converterOutputLimit;
+    default: return t.converterFailed;
+  }
+}
+
+function phaseLabel(value: VideoProgress, t: Copy) {
+  if (value.phase === 'convert' && value.value !== undefined) {
+    return t.converterProgress(Math.round(Math.min(1, Math.max(0, value.value)) * 100));
+  }
+  if (value.phase === 'finalize') return t.converterFinalizing;
+  return t.converterWorking;
+}
+
+export function bindVideoConverter(lang: 'ru' | 'en') {
+  const input = document.getElementById('video-converter-file') as HTMLInputElement | null;
+  if (!input) return;
+
+  const t = copy[lang];
+  const dispatcher = new VideoDispatcher();
+  const picker = required('video-converter-picker');
+  const format = required<HTMLSelectElement>('video-converter-format');
+  const start = required<HTMLButtonElement>('video-converter-start');
+  const cancel = required<HTMLButtonElement>('video-converter-cancel');
+  const progress = required<HTMLProgressElement>('video-converter-progress');
+  const status = required<HTMLElement>('video-converter-status');
+  const details = required<HTMLElement>('video-converter-file-details');
+  const resultPanel = required<HTMLElement>('video-converter-result');
+  const preview = required<HTMLVideoElement>('video-converter-preview');
+  const download = required<HTMLAnchorElement>('video-converter-download');
+
+  let selectedFile: File | undefined;
+  let active: AbortController | undefined;
+  let resultUrl: string | undefined;
+
+  const setStatus = (message: string, state: 'working' | 'ready' | 'error' | 'idle') => {
+    status.textContent = message;
+    status.dataset.state = state;
+  };
+  const releaseResult = () => {
+    preview.pause();
+    preview.removeAttribute('src');
+    preview.load();
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+    resultUrl = undefined;
+    download.removeAttribute('href');
+    download.removeAttribute('download');
+    download.hidden = true;
+    resultPanel.hidden = true;
+  };
+  const refreshStart = () => { start.disabled = !selectedFile || Boolean(active); };
+
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    selectedFile = file;
+    releaseResult();
+    setText('video-converter-file-name', file.name);
+    setText('video-converter-file-size', formatBytes(file.size, lang));
+    details.hidden = false;
+    setStatus(t.converterSelected, 'idle');
+    refreshStart();
+  });
+
+  bindDrop(picker, files => {
+    const file = files[0];
+    if (!file || input.disabled) return;
+    const selection = new DataTransfer();
+    selection.items.add(file);
+    input.files = selection.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  start.addEventListener('click', async () => {
+    const file = selectedFile;
+    if (!file || active) {
+      if (!file) setStatus(t.converterNoFile, 'error');
+      return;
+    }
+
+    releaseResult();
+    const controller = new AbortController();
+    active = controller;
+    input.disabled = true;
+    format.disabled = true;
+    start.disabled = true;
+    cancel.hidden = false;
+    progress.hidden = false;
+    progress.value = 0;
+    setStatus(t.converterWorking, 'working');
+
+    try {
+      const result = await dispatcher.convert(
+        file,
+        format.value as VideoOutputFormatId,
+        controller.signal,
+        value => {
+          progress.value = value.value === undefined ? progress.value : Math.round(value.value * 100);
+          setStatus(phaseLabel(value, t), 'working');
+        },
+      );
+      if (controller.signal.aborted) return;
+      resultUrl = URL.createObjectURL(result.file);
+      preview.src = resultUrl;
+      preview.load();
+      setText('video-converter-result-name', result.fileName);
+      setText('video-converter-result-size', formatBytes(result.size, lang));
+      setText('video-converter-result-video-codec', codecLabel(result.videoCodec, lang));
+      setText('video-converter-result-audio-codec', codecLabel(result.audioCodec, lang));
+      download.href = resultUrl;
+      download.download = result.fileName;
+      download.hidden = false;
+      download.textContent = t.converterDownload + ' (' + formatBytes(result.size, lang) + ')';
+      resultPanel.hidden = false;
+      progress.value = 100;
+      setStatus(t.converterReady, 'ready');
+    } catch (error) {
+      setStatus(errorMessage(error, t), error instanceof VideoError && error.code === 'cancelled' ? 'idle' : 'error');
+    } finally {
+      if (active === controller) active = undefined;
+      input.disabled = false;
+      format.disabled = false;
+      cancel.hidden = true;
+      progress.hidden = true;
+      refreshStart();
+    }
+  });
+
+  cancel.addEventListener('click', () => active?.abort());
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    active?.abort();
+    dispatcher.dispose();
+    releaseResult();
+  }, { once: true });
+}

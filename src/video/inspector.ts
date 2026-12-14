@@ -164,6 +164,7 @@ export function bindVideoInspector(lang: 'ru' | 'en') {
   };
   const phaseLabel = (progressValue: VideoProgress) => ({
     engine: t.loading, probe: t.probe, tracks: t.tracks, duration: t.duration, capabilities: t.capabilities,
+    convert: t.probe, finalize: t.probe,
   })[progressValue.phase];
 
   const inspect = async (file: File) => {

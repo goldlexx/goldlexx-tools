@@ -70,6 +70,12 @@ try {
   await page.goto(origin + '/en/inspector/', { waitUntil: 'networkidle' });
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.match(await page.locator('h1').first().textContent(), /Video inspector/);
+  await page.goto(origin + '/converter/', { waitUntil: 'networkidle' });
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+  assert.match(await page.locator('h1').first().textContent(), /Конвертер видео/);
+  await page.goto(origin + '/en/converter/', { waitUntil: 'networkidle' });
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  assert.match(await page.locator('h1').first().textContent(), /Video converter/);
   await page.goto(origin + '/inspector/', { waitUntil: 'networkidle' });
 
   const encoded = await page.evaluate(async () => {

@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { VideoDispatcher, VideoError } from '../../src/video/dispatcher.ts';
+
+let checks = 0;
+async function test(name, fn) {
+  await fn();
+  checks++;
+  console.log('PASS', name);
+}
+
+const inputFile = new File(['small-webm-fixture'], 'source.webm', { type: 'video/webm' });
+const outputFile = new File(['converted-output'], 'source.mp4', { type: 'video/mp4' });
+const result = {
+  file: outputFile,
+  fileName: 'source.mp4',
+  format: 'mp4',
+  mimeType: 'video/mp4',
+  videoCodec: 'avc',
+  audioCodec: null,
+  size: outputFile.size,
+};
+
+class FakeWorker {
+  onmessage = null;
+  onerror = null;
+  onmessageerror = null;
+  messages = [];
+  terminated = false;
+
+  constructor(respondToCancel = true) { this.respondToCancel = respondToCancel; }
+
+  postMessage(message) {
+    this.messages.push(message);
+    if (message.type === 'convert') this.jobId = message.jobId;
+    if (message.type === 'cancel' && this.respondToCancel) {
+      queueMicrotask(() => this.onmessage?.({
+        data: { type: 'failed', jobId: this.jobId, code: 'cancelled' },
+      }));
+    }
+  }
+
+  emit(message) { this.onmessage?.({ data: message }); }
+  terminate() { this.terminated = true; }
+}
+
+await test('conversion returns the completed local file and reports progress', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const progress = [];
+  const pending = dispatcher.convert(inputFile, 'mp4', undefined, value => progress.push(value));
+  const jobId = worker.messages[0].jobId;
+  assert.equal(worker.messages[0].type, 'convert');
+  assert.equal(worker.messages[0].format, 'mp4');
+  assert.equal(dispatcher.busy, true);
+  worker.emit({ type: 'progress', jobId, progress: { phase: 'convert', value: 0.5 } });
+  worker.emit({ type: 'converted', jobId, result });
+  assert.equal(await pending, result);
+  assert.deepEqual(progress, [{ phase: 'convert', value: 0.5 }]);
+  assert.equal(dispatcher.busy, false);
+  assert.equal(worker.terminated, true);
+});
+
+await test('dispatcher rejects a second conversion while one is active', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.convert(inputFile, 'webm');
+  await assert.rejects(dispatcher.convert(inputFile, 'mp4'), error => error instanceof VideoError && error.code === 'worker-error');
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  await pending;
+  assert.equal(dispatcher.busy, false);
+});
+
+await test('already-aborted signals do not create a worker', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let created = 0;
+  const dispatcher = new VideoDispatcher(() => { created++; return new FakeWorker(); });
+  await assert.rejects(dispatcher.convert(inputFile, 'mp4', controller.signal), error => error instanceof VideoError && error.code === 'cancelled');
+  assert.equal(created, 0);
+});
+
+await test('active conversion cancels and terminates its worker', async () => {
+  const controller = new AbortController();
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.convert(inputFile, 'webm', controller.signal);
+  controller.abort();
+  await assert.rejects(pending, error => error instanceof VideoError && error.code === 'cancelled');
+  assert.equal(worker.terminated, true);
+  assert.equal(dispatcher.busy, false);
+});
+
+await test('dispose cancels active conversion and prevents reuse', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.convert(inputFile, 'mp4');
+  dispatcher.dispose();
+  await assert.rejects(pending, error => error instanceof VideoError && error.code === 'cancelled');
+  await assert.rejects(dispatcher.convert(inputFile, 'mp4'), error => error instanceof VideoError && error.code === 'cancelled');
+  assert.equal(worker.terminated, true);
+});
+
+await test('worker creation failures are surfaced', async () => {
+  const dispatcher = new VideoDispatcher(() => { throw new Error('worker unavailable'); });
+  await assert.rejects(dispatcher.convert(inputFile, 'mp4'), error => error instanceof VideoError && error.code === 'worker-error');
+});
+
+await test('unresponsive conversion worker is terminated after timeout', async () => {
+  const realSetTimeout = globalThis.setTimeout;
+  const realClearTimeout = globalThis.clearTimeout;
+  let timerId = 0;
+  globalThis.setTimeout = ((callback) => {
+    const id = ++timerId;
+    queueMicrotask(() => callback());
+    return id;
+  });
+  globalThis.clearTimeout = (() => undefined);
+  try {
+    const worker = new FakeWorker(false);
+    const dispatcher = new VideoDispatcher(() => worker);
+    const pending = dispatcher.convert(inputFile, 'mp4');
+    await assert.rejects(pending, error => error instanceof VideoError && error.code === 'timeout');
+    assert.equal(worker.terminated, true);
+    assert.equal(dispatcher.busy, false);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+    globalThis.clearTimeout = realClearTimeout;
+  }
+});
+
+await test('worker errors do not leave a conversion marked busy', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.convert(inputFile, 'webm');
+  worker.onerror?.({});
+  await assert.rejects(pending, error => error instanceof VideoError && error.code === 'worker-error');
+  assert.equal(dispatcher.busy, false);
+  assert.equal(worker.terminated, true);
+});
+
+console.log('VIDEO V1 converter unit checks passed:', checks);

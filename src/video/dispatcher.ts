@@ -1,4 +1,7 @@
-import type { VideoErrorCode, VideoInputProfile, VideoProgress, VideoWorkerRequest, VideoWorkerResponse } from './contracts.ts';
+import type {
+  VideoConversionResult, VideoErrorCode, VideoInputProfile, VideoOutputFormatId,
+  VideoProgress, VideoWorkerRequest, VideoWorkerResponse,
+} from './contracts.ts';
 import { videoLimits } from './limits.ts';
 
 export class VideoError extends Error {
@@ -19,11 +22,17 @@ export class VideoDispatcher {
 
   get busy() { return Boolean(this.stopActive); }
 
-  probe(file: File, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoInputProfile> {
+  private run<T>(
+    request: (jobId: string) => VideoWorkerRequest,
+    selectResult: (message: VideoWorkerResponse) => T | undefined,
+    signal?: AbortSignal,
+    onProgress?: (progress: VideoProgress) => void,
+    timeoutMs = videoLimits.workerTimeoutMs,
+  ): Promise<T> {
     if (this.disposed || signal?.aborted) return Promise.reject(new VideoError('cancelled'));
     if (this.stopActive) return Promise.reject(new VideoError('worker-error'));
 
-    return new Promise<VideoInputProfile>((resolve, reject) => {
+    return new Promise<T>((resolve, reject) => {
       let worker: Worker;
       try { worker = this.createWorker(); }
       catch { reject(new VideoError('worker-error')); return; }
@@ -33,7 +42,7 @@ export class VideoDispatcher {
       let cancelTimer: ReturnType<typeof setTimeout> | undefined;
       let timeout: ReturnType<typeof setTimeout> | undefined;
 
-      const finish = (error?: VideoError, profile?: VideoInputProfile) => {
+      const finish = (error?: VideoError, result?: T) => {
         if (settled) return;
         settled = true;
         if (timeout) clearTimeout(timeout);
@@ -45,7 +54,7 @@ export class VideoDispatcher {
         worker.terminate();
         this.stopActive = undefined;
         if (error) reject(error);
-        else resolve(profile!);
+        else resolve(result!);
       };
 
       const jobId = crypto.randomUUID();
@@ -63,7 +72,7 @@ export class VideoDispatcher {
       const abort = () => cancel('cancelled');
 
       this.stopActive = cancel;
-      timeout = setTimeout(() => cancel('timeout'), videoLimits.workerTimeoutMs);
+      timeout = setTimeout(() => cancel('timeout'), timeoutMs);
       signal?.addEventListener('abort', abort, { once: true });
       if (signal?.aborted) { finish(new VideoError('cancelled')); return; }
 
@@ -71,22 +80,48 @@ export class VideoDispatcher {
         const message = event.data as VideoWorkerResponse;
         if (!message || message.jobId !== jobId) return;
         if (message.type === 'progress') {
-          onProgress?.(message.progress);
-        } else if (message.type === 'complete') {
-          finish(undefined, message.profile);
-        } else {
+          try { onProgress?.(message.progress); } catch { /* UI callbacks must not break worker cleanup. */ }
+        } else if (message.type === 'failed') {
           finish(new VideoError(pendingCancelCode ?? message.code));
+        } else {
+          const result = selectResult(message);
+          if (result === undefined) finish(new VideoError('worker-error'));
+          else finish(undefined, result);
         }
       };
       worker.onerror = () => finish(new VideoError(pendingCancelCode ?? 'worker-error'));
       worker.onmessageerror = () => finish(new VideoError(pendingCancelCode ?? 'worker-error'));
 
       try {
-        worker.postMessage({ type: 'probe', jobId, file } satisfies VideoWorkerRequest);
+        worker.postMessage(request(jobId));
       } catch {
         finish(new VideoError('worker-error'));
       }
     });
+  }
+
+  probe(file: File, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoInputProfile> {
+    return this.run(
+      jobId => ({ type: 'probe', jobId, file }),
+      message => message.type === 'complete' ? message.profile : undefined,
+      signal,
+      onProgress,
+    );
+  }
+
+  convert(
+    file: File,
+    format: VideoOutputFormatId,
+    signal?: AbortSignal,
+    onProgress?: (progress: VideoProgress) => void,
+  ): Promise<VideoConversionResult> {
+    return this.run(
+      jobId => ({ type: 'convert', jobId, file, format }),
+      message => message.type === 'converted' ? message.result : undefined,
+      signal,
+      onProgress,
+      videoLimits.conversionTimeoutMs,
+    );
   }
 
   dispose() {

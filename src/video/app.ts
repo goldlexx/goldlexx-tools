@@ -7,6 +7,7 @@ import { bindToolSearch } from '../ui/tool-search.ts';
 import { readInitialTheme, saveThemePreference } from '../ui/theme.ts';
 import { required } from '../ui/dom.ts';
 import { bindVideoInspector } from './inspector.ts';
+import { bindVideoConverter } from './converter.ts';
 
 const lang = document.documentElement.lang === 'en' ? 'en' : 'ru';
 const toggle = required<HTMLButtonElement>('theme-toggle');
@@ -20,6 +21,7 @@ bindHeaderMenu(required<HTMLButtonElement>('mobile-menu-toggle'), required('mobi
 bindToolSearch(() => lang, import.meta.env.BASE_URL, () => 'video');
 bindPrivatePrivacy(() => lang, 'video');
 bindVideoInspector(lang);
+bindVideoConverter(lang);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

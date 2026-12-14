@@ -2,7 +2,7 @@ import type { Lang } from '../i18n.ts';
 import { escapeCatalogText as esc, faqBody } from '../ui/catalog-components.ts';
 import { icon } from '../ui/icons.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
-import { videoToolPath, type VideoRoute } from './registry.ts';
+import { videoTools, videoToolPath, type VideoRoute } from './registry.ts';
 
 const copy = {
   ru: {
@@ -12,6 +12,33 @@ const copy = {
     intro: 'Проверяйте параметры видео прямо в браузере. Без регистрации, загрузки файлов на сервер и водяных знаков.',
     inspectorTitle: 'Информация о видео',
     inspectorDescription: 'Узнайте контейнер, кодеки, разрешение, длительность, частоту кадров и аудиодорожки.',
+    converterTitle: 'Конвертер видео',
+    converterDescription: 'Преобразуйте видео в MP4 с H.264/AAC или WebM с VP9/Opus прямо в браузере.',
+    converterFileLabel: 'Выберите видеофайл для конвертации',
+    converterFileHint: 'MP4, MOV, MKV, WebM, TS · до 8 ГБ · файл остаётся на вашем устройстве',
+    converterOutputLabel: 'Формат результата',
+    converterOutputHint: 'Доступность кодеков проверяется на вашем устройстве. Если формат не поддерживается, конвертер сообщит об этом до обработки.',
+    converterStart: 'Конвертировать видео',
+    converterCancel: 'Отменить конвертацию',
+    converterNoFile: 'Сначала выберите видеофайл.',
+    converterSelected: 'Файл выбран. Выберите формат и запустите конвертацию.',
+    converterWorking: 'Подготавливаем конвертацию…',
+    converterProgress: (n: number) => 'Конвертация: ' + n + '%',
+    converterFinalizing: 'Сохраняем результат…',
+    converterReady: 'Готово. Результат сохранён локально на вашем устройстве.',
+    converterCancelled: 'Конвертация отменена.',
+    converterInvalid: 'Не удалось прочитать видео. Проверьте формат и целостность файла.',
+    converterCodec: 'Браузер не может декодировать исходную дорожку или создать нужный кодек для выбранного формата.',
+    converterTracks: 'Выбранный формат не может сохранить все дорожки. Попробуйте другой формат.',
+    converterStorage: 'Для этого файла нужно потоковое временное хранилище OPFS. В текущем браузере оно недоступно; попробуйте файл до 64 МБ или другой браузер.',
+    converterQuota: 'Недостаточно свободного места в браузерном хранилище. Освободите место и повторите попытку.',
+    converterOutputLimit: 'Результат превысил безопасный лимит размера.',
+    converterTimeout: 'Конвертация заняла слишком много времени. Попробуйте файл меньшего размера.',
+    converterWorker: 'Видеодвижок завершился с ошибкой. Обновите страницу и повторите попытку.',
+    converterFailed: 'Не удалось завершить конвертацию. Попробуйте другой формат или файл.',
+    converterResult: 'Результат',
+    converterResultHint: 'Воспроизведение зависит от кодека и возможностей браузера.',
+    converterDownload: 'Скачать результат',
     fileLabel: 'Выберите видеофайл',
     fileHint: 'MP4, MOV, MKV, WebM, TS · до 8 ГБ · содержимое проверяется независимо от расширения',
     choose: 'Выбрать видео',
@@ -68,6 +95,12 @@ const copy = {
       ['Почему файл можно проверить, но нельзя воспроизвести?', 'Чтение метаданных контейнера и декодирование видеокодека — разные операции. Браузер может прочитать сведения о файле, но не поддерживать его кодек.'],
       ['Почему список кодеков различается?', 'Список зависит от браузера, устройства, разрешения и частоты кадров. Inspector показывает возможности кодирования для текущих параметров, но это не гарантирует совместимость с каждым контейнером.'],
     ],
+    converterFaq: [
+      ['Какие выходные форматы доступны?', 'MP4 создаётся с H.264/AAC, WebM — с VP9/Opus, если нужные кодеки доступны. Для WebM могут использоваться VP8/Vorbis, когда исходные дорожки совместимы.'],
+      ['Файл отправляется на сервер?', 'Нет. Конвертация выполняется локально в браузере в отдельном Worker. Временный результат записывается в OPFS, если браузер его поддерживает.'],
+      ['Почему конвертация недоступна?', 'Нужный кодек может отсутствовать в браузере или устройство не поддерживает декодирование исходной дорожки. В этом случае конвертер не запускает обработку.'],
+      ['Почему результат может быть большим?', 'Конвертер меняет контейнер и при необходимости кодирует дорожки в выбранный профиль. Для уменьшения размера нужен отдельный инструмент сжатия.'],
+    ],
   },
   en: {
     title: 'Video tools in your browser',
@@ -76,6 +109,33 @@ const copy = {
     intro: 'Inspect video files right in your browser. No sign-up, server uploads or watermarks.',
     inspectorTitle: 'Video inspector',
     inspectorDescription: 'Inspect the container, codecs, resolution, duration, frame rate and audio tracks.',
+    converterTitle: 'Video converter',
+    converterDescription: 'Convert videos to MP4 with H.264/AAC or WebM with VP9/Opus right in your browser.',
+    converterFileLabel: 'Choose a video file to convert',
+    converterFileHint: 'MP4, MOV, MKV, WebM, TS · up to 8 GB · the file stays on your device',
+    converterOutputLabel: 'Output format',
+    converterOutputHint: 'Codec availability is checked on your device. If a format is not supported, the converter will explain before processing.',
+    converterStart: 'Convert video',
+    converterCancel: 'Cancel conversion',
+    converterNoFile: 'Choose a video file first.',
+    converterSelected: 'File selected. Choose a format and start the conversion.',
+    converterWorking: 'Preparing conversion…',
+    converterProgress: (n: number) => 'Converting: ' + n + '%',
+    converterFinalizing: 'Saving the result…',
+    converterReady: 'Done. The result was saved locally on your device.',
+    converterCancelled: 'Conversion cancelled.',
+    converterInvalid: 'Could not read this video. Check its format and file integrity.',
+    converterCodec: 'This browser cannot decode a source track or create the codec required by the selected format.',
+    converterTracks: 'The selected format cannot preserve every track. Try another format.',
+    converterStorage: 'This file requires OPFS streaming storage, which is unavailable in this browser. Try a file up to 64 MB or another browser.',
+    converterQuota: 'There is not enough free browser storage. Free up space and try again.',
+    converterOutputLimit: 'The result exceeded the safe output size limit.',
+    converterTimeout: 'Conversion took too long. Try a smaller file.',
+    converterWorker: 'The video engine stopped unexpectedly. Reload the page and try again.',
+    converterFailed: 'Could not complete the conversion. Try another format or file.',
+    converterResult: 'Result',
+    converterResultHint: 'Playback depends on the codec and browser capabilities.',
+    converterDownload: 'Download result',
     fileLabel: 'Choose a video file',
     fileHint: 'MP4, MOV, MKV, WebM, TS · up to 8 GB · file content is checked independently of its extension',
     choose: 'Choose video',
@@ -132,19 +192,29 @@ const copy = {
       ['Why can a file be inspected but not played?', 'Reading container metadata and decoding a video codec are different operations. The browser may read file details without supporting its codec.'],
       ['Why does the codec list vary?', 'It depends on the browser, device, resolution and frame rate. The inspector reports encoding capabilities for the current settings, but this does not guarantee compatibility with every container.'],
     ],
+    converterFaq: [
+      ['Which output formats are available?', 'MP4 uses H.264/AAC and WebM uses VP9/Opus when the required codecs are available. WebM may use VP8/Vorbis when the source tracks are already compatible.'],
+      ['Is my file uploaded to a server?', 'No. Conversion runs locally in a dedicated browser Worker. Temporary output is written to OPFS when the browser supports it.'],
+      ['Why is conversion unavailable?', 'The browser may lack the required encoder or may not be able to decode a source track. In that case, the converter will not start processing.'],
+      ['Why can the result be large?', 'The converter changes the container and may re-encode tracks to the selected profile. Use a separate compression tool to reduce file size.'],
+    ],
   },
 } as const;
 
 function catalogContent(lang: Lang, base: string) {
   const t = copy[lang];
-  const href = base.slice(0, -1) + videoToolPath('inspector', lang);
+  const cards = videoTools.map(tool => {
+    const data = tool[lang];
+    const href = base.slice(0, -1) + videoToolPath(tool.route, lang);
+    return '<a class="video-tool-card" href="' + esc(href) + '">' +
+      '<span class="video-tool-card__icon">' + icon(tool.icon, 26) + '</span><span class="video-tool-card__body"><strong>' + esc(data[0]) + '</strong><span>' + esc(data[1]) + '</span><small>' + esc(data[2]) + '</small></span>' +
+      '<span class="video-tool-card__arrow">' + icon('arrowRight', 20) + '</span></a>';
+  }).join('');
   return '<main id="main-content" class="video-home" tabindex="-1"><div class="container video-home__inner">' +
     '<section class="video-intro"><span class="video-eyebrow">GOLDLEXX VIDEO</span><h1 id="video-title">' + esc(t.heading) + '</h1><p>' + esc(t.intro) + '</p>' +
     '<div class="video-privacy-note">' + icon('shield', 20) + '<span>' + esc(t.privacy) + '</span></div></section>' +
     '<section class="video-tool-section" aria-labelledby="video-tools-heading"><h2 id="video-tools-heading">' + esc(lang === 'ru' ? 'Инструменты' : 'Tools') + '</h2>' +
-    '<div class="video-tool-grid"><a class="video-tool-card" href="' + esc(href) + '">' +
-    '<span class="video-tool-card__icon">' + icon('video', 26) + '</span><span class="video-tool-card__body"><strong>' + esc(t.inspectorTitle) + '</strong><span>' + esc(t.inspectorDescription) + '</span><small>MP4 · MOV · MKV · WebM · TS</small></span>' +
-    '<span class="video-tool-card__arrow">' + icon('arrowRight', 20) + '</span></a></div></section>' +
+    '<div class="video-tool-grid">' + cards + '</div></section>' +
     '<section class="u-faq video-faq">' + faqBody(t.faqTitle, t.faq) + '</section></div></main>';
 }
 
@@ -179,6 +249,28 @@ function inspectorContent(lang: Lang, base: string) {
     '</section></section><section class="u-faq video-faq">' + faqBody(t.faqTitle, t.faq) + '</section></div></main>';
 }
 
+function converterContent(lang: Lang, base: string) {
+  const t = copy[lang];
+  const home = base.slice(0, -1) + (lang === 'en' ? '/en/' : '/');
+  return '<main id="main-content" class="video-tool-page" tabindex="-1">' + workspaceHeading(t.converterTitle, t.back, home, { description: t.converterDescription }) +
+    '<div class="container video-workspace"><section class="video-panel" aria-labelledby="video-converter-heading">' +
+    '<h2 id="video-converter-heading">' + esc(t.converterFileLabel) + '</h2>' +
+    '<label class="video-file-picker" id="video-converter-picker" for="video-converter-file"><span class="video-file-picker__icon">' + icon('upload', 26) + '</span><strong>' + esc(t.converterFileLabel) + '</strong><small>' + esc(t.converterFileHint) + '</small><span class="video-file-picker__button">' + esc(t.choose) + '</span>' +
+    '<input id="video-converter-file" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/mp2t,.mp4,.m4v,.mov,.mkv,.webm,.ts,.m4s"></label>' +
+    '<div class="video-converter-file-details" id="video-converter-file-details" hidden><strong id="video-converter-file-name"></strong><span id="video-converter-file-size"></span></div>' +
+    '<div class="video-converter-settings"><label for="video-converter-format">' + esc(t.converterOutputLabel) + '</label>' +
+    '<select id="video-converter-format" aria-describedby="video-converter-output-hint"><option value="mp4">MP4 · H.264 / AAC</option><option value="webm">WebM · VP9 / Opus</option></select>' +
+    '<p class="video-muted" id="video-converter-output-hint">' + esc(t.converterOutputHint) + '</p></div>' +
+    '<div class="video-work-actions"><button type="button" class="btn btn--primary" id="video-converter-start" disabled>' + esc(t.converterStart) + '</button><button type="button" class="btn btn--secondary" id="video-converter-cancel" hidden>' + esc(t.converterCancel) + '</button></div>' +
+    '<progress id="video-converter-progress" max="100" aria-label="' + esc(lang === 'ru' ? 'Ход конвертации' : 'Conversion progress') + '" hidden></progress>' +
+    '<p class="video-status" id="video-converter-status" role="status" aria-live="polite"></p>' +
+    '<section class="video-converter-result" id="video-converter-result" hidden aria-labelledby="video-converter-result-heading"><h3 id="video-converter-result-heading">' + esc(t.converterResult) + '</h3>' +
+    '<dl class="video-info-grid"><div><dt>' + esc(t.fileName) + '</dt><dd id="video-converter-result-name"></dd></div><div><dt>' + esc(t.fileSize) + '</dt><dd id="video-converter-result-size"></dd></div><div><dt>' + esc(t.videoCodec) + '</dt><dd id="video-converter-result-video-codec"></dd></div><div><dt>' + esc(t.audioTrack) + '</dt><dd id="video-converter-result-audio-codec"></dd></div></dl>' +
+    '<video id="video-converter-preview" controls playsinline preload="metadata" aria-label="' + esc(lang === 'ru' ? 'Предпросмотр результата' : 'Converted video preview') + '"></video>' +
+    '<p class="video-muted">' + esc(t.converterResultHint) + '</p><a class="btn btn--primary video-converter-download" id="video-converter-download" hidden>' + esc(t.converterDownload) + '</a></section>' +
+    '</section><section class="u-faq video-faq">' + faqBody(t.faqTitle, t.converterFaq) + '</section></div></main>';
+}
+
 export function renderVideoHtml(
   template: string,
   lang: Lang,
@@ -196,13 +288,15 @@ export function renderVideoHtml(
   const ruUrl = root + base.slice(0, -1) + (tool ? videoToolPath(tool, 'ru') : '/');
   const enUrl = root + base.slice(0, -1) + (tool ? videoToolPath(tool, 'en') : '/en/');
   const robots = production && !missing ? 'index,follow' : 'noindex,nofollow';
-  const title = missing ? t.missing : tool ? t.inspectorTitle + ' — GOLDLEXX VIDEO' : t.title + ' — GOLDLEXX';
-  const description = missing ? t.description : tool ? t.inspectorDescription : t.description;
+  const toolTitle = tool === 'converter' ? t.converterTitle : t.inspectorTitle;
+  const toolDescription = tool === 'converter' ? t.converterDescription : t.inspectorDescription;
+  const title = missing ? t.missing : tool ? toolTitle + ' — GOLDLEXX VIDEO' : t.title + ' — GOLDLEXX';
+  const description = missing ? t.description : tool ? toolDescription : t.description;
   const schema = production && !missing ? [
     {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
-      name: tool ? t.inspectorTitle + ' — GOLDLEXX VIDEO' : 'GOLDLEXX VIDEO TOOLS',
+      name: tool ? toolTitle + ' — GOLDLEXX VIDEO' : 'GOLDLEXX VIDEO TOOLS',
       url: canonical,
       inLanguage: lang,
       applicationCategory: 'MultimediaApplication',
@@ -216,7 +310,7 @@ export function renderVideoHtml(
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: lang === 'en' ? 'Video tools' : 'Видеоинструменты', item: root + base.slice(0, -1) + (lang === 'en' ? '/en/' : '/') },
-        { '@type': 'ListItem', position: 2, name: t.inspectorTitle, item: canonical },
+        { '@type': 'ListItem', position: 2, name: toolTitle, item: canonical },
       ],
     }] : []),
   ] : [];
@@ -238,7 +332,7 @@ export function renderVideoHtml(
     (schema.length ? '<script type="application/ld+json">' + JSON.stringify(schema).replaceAll('<', '\\u003c') + '</script>' : '');
   const content = missing
     ? '<main id="main-content" class="video-workspace" tabindex="-1"><h1 id="video-title">' + esc(t.missing) + '</h1><a class="btn btn--primary" href="' + esc(base + (lang === 'en' ? 'en/' : '')) + '">' + esc(t.back) + '</a></main>'
-    : tool ? inspectorContent(lang, base) : catalogContent(lang, base);
+    : tool === 'converter' ? converterContent(lang, base) : tool === 'inspector' ? inspectorContent(lang, base) : catalogContent(lang, base);
 
   return template.replace(/<html lang="[^"]*"/i, '<html lang="' + lang + '"')
     .replace('<!--VIDEO_HEAD-->', () => head)

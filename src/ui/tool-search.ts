@@ -42,6 +42,7 @@ const keywords: Record<string,string> = {
   'audio-pitch':'аудио высота тональность тон голос полутона pitch shift key semitone',
   'audio-speed':'аудио скорость ускорить замедлить темп высота тона pitch speed',
   'video-inspector':'видео свойства параметры кодек контейнер разрешение частота кадров дорожки метаданные video metadata codec container resolution fps tracks',
+  'video-converter':'видео конвертер конвертировать преобразовать mp4 webm h264 avc aac vp9 opus video converter convert',
 };
 
 export function searchTools(lang:Lang,base:string,query:string,preferred:Direction='portal') {

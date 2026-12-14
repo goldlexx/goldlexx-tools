@@ -7,6 +7,8 @@ const pages = [
   ['en/index.html', 'en', 'https://video.goldlexx.ru/en/'],
   ['inspector/index.html', 'ru', 'https://video.goldlexx.ru/inspector/'],
   ['en/inspector/index.html', 'en', 'https://video.goldlexx.ru/en/inspector/'],
+  ['converter/index.html', 'ru', 'https://video.goldlexx.ru/converter/'],
+  ['en/converter/index.html', 'en', 'https://video.goldlexx.ru/en/converter/'],
 ];
 
 for (const [path, lang, canonical] of pages) {

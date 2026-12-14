@@ -1,9 +1,11 @@
-import type { VideoInputProfile, VideoProgress, VideoTrackProfile } from './contracts.ts';
+import type { VideoErrorCode, VideoInputProfile, VideoProgress, VideoTrackProfile } from './contracts.ts';
 import { checkVideoInput, videoLimits } from './limits.ts';
 
 export class VideoEngineError extends Error {
-  constructor(readonly code: 'input-invalid' | 'codec-unavailable' | 'engine-load' | 'limits' | 'cancelled') {
-    super(code);
+  readonly code: VideoErrorCode;
+  constructor(code: VideoErrorCode, message = code) {
+    super(message);
+    this.code = code;
   }
 }
 

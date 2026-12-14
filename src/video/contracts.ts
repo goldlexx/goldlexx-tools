@@ -5,10 +5,26 @@ export type VideoErrorCode =
   | 'limits'
   | 'cancelled'
   | 'timeout'
-  | 'worker-error';
+  | 'worker-error'
+  | 'tracks-unavailable'
+  | 'storage-unavailable'
+  | 'storage-quota'
+  | 'output-limit'
+  | 'conversion-failed';
 
-export type VideoProgressPhase = 'engine' | 'probe' | 'tracks' | 'duration' | 'capabilities';
-export type VideoProgress = { phase: VideoProgressPhase };
+export type VideoOutputFormatId = 'mp4' | 'webm';
+export type VideoProgressPhase = 'engine' | 'probe' | 'tracks' | 'duration' | 'capabilities' | 'convert' | 'finalize';
+export type VideoProgress = { phase: VideoProgressPhase; value?: number; processedSeconds?: number };
+
+export type VideoConversionResult = {
+  file: File;
+  fileName: string;
+  format: VideoOutputFormatId;
+  mimeType: string;
+  videoCodec: string;
+  audioCodec: string | null;
+  size: number;
+};
 
 export type VideoTrackProfile = {
   id: number;
@@ -51,9 +67,11 @@ export type VideoInputProfile = {
 
 export type VideoWorkerRequest =
   | { type: 'probe'; jobId: string; file: File }
+  | { type: 'convert'; jobId: string; file: File; format: VideoOutputFormatId }
   | { type: 'cancel'; jobId: string };
 
 export type VideoWorkerResponse =
   | { type: 'progress'; jobId: string; progress: VideoProgress }
   | { type: 'complete'; jobId: string; profile: VideoInputProfile }
+  | { type: 'converted'; jobId: string; result: VideoConversionResult }
   | { type: 'failed'; jobId: string; code: VideoErrorCode };

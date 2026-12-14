@@ -51,10 +51,10 @@ export default defineConfig({
           } catch(error) { next(error); }
           return;
         }
-        if(includeVideo && [base,base+'en/',base+'inspector/',base+'en/inspector/'].includes(path)) {
+        if(includeVideo && [base,base+'en/',base+'inspector/',base+'en/inspector/',base+'converter/',base+'en/converter/'].includes(path)) {
           try {
             const template=await readFile(resolve(import.meta.dirname,'video.html'),'utf8');
-            const tool=path.endsWith('/inspector/')?'inspector':undefined;
+            const tool=path.endsWith('/inspector/')?'inspector':path.endsWith('/converter/')?'converter':undefined;
             const html=renderVideoHtml(template,lang,base,false,tool,false,'http://'+(req.headers.host??'localhost'));
             res.setHeader('Content-Type','text/html; charset=utf-8');
             res.end(await server.transformIndexHtml(path,html));

@@ -1,4 +1,5 @@
 import { probeVideo, VideoEngineError } from './engine.ts';
+import { convertVideo } from './conversion-engine.ts';
 import type { VideoWorkerRequest, VideoWorkerResponse } from './contracts.ts';
 
 type WorkerScope = {
@@ -19,18 +20,34 @@ scope.onmessage = event => {
     scope.postMessage({ type: 'failed', jobId: request.jobId, code: 'worker-error' });
     return;
   }
+
   activeJobId = request.jobId;
   controller = new AbortController();
   const signal = controller.signal;
-  void probeVideo(request.file, signal, progress => {
-    if (!signal.aborted) scope.postMessage({ type: 'progress', jobId: request.jobId, progress });
-  }).then(profile => {
-    if (!signal.aborted) scope.postMessage({ type: 'complete', jobId: request.jobId, profile });
-  }).catch(error => {
-    const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'input-invalid';
-    scope.postMessage({ type: 'failed', jobId: request.jobId, code });
-  }).finally(() => {
+  const jobId = request.jobId;
+  const clear = () => {
     activeJobId = undefined;
     controller = undefined;
-  });
+  };
+
+  if (request.type === 'probe') {
+    void probeVideo(request.file, signal, progress => {
+      if (!signal.aborted) scope.postMessage({ type: 'progress', jobId, progress });
+    }).then(profile => {
+      if (!signal.aborted) scope.postMessage({ type: 'complete', jobId, profile });
+    }).catch(error => {
+      const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'input-invalid';
+      scope.postMessage({ type: 'failed', jobId, code });
+    }).finally(clear);
+    return;
+  }
+
+  void convertVideo(request.file, request.format, signal, progress => {
+    if (!signal.aborted) scope.postMessage({ type: 'progress', jobId, progress });
+  }).then(result => {
+    if (!signal.aborted) scope.postMessage({ type: 'converted', jobId, result });
+  }).catch(error => {
+    const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'conversion-failed';
+    scope.postMessage({ type: 'failed', jobId, code });
+  }).finally(clear);
 };

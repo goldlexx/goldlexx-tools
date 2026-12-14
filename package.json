@@ -17,7 +17,7 @@
     "qa:d3": "node qa/d3-unit.mjs && node qa/d3-engine.mjs && node qa/d3-browser.mjs",
     "qa:d4": "node qa/d4-unit.mjs && node qa/d4-engine.mjs && node qa/d4-browser.mjs",
     "build:video": "node scripts/build-video.mjs",
-    "qa:video": "node scripts/build-video.mjs && node qa/video/v0-unit.mjs && node qa/video/v0-build.mjs && node qa/video/v0-browser.mjs"
+    "qa:video": "node scripts/build-video.mjs && node qa/video/v0-unit.mjs && node qa/video/v0-build.mjs && node qa/video/v0-browser.mjs && node qa/video/v1-converter-unit.mjs && node qa/video/v1-converter-browser.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

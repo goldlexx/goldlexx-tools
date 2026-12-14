@@ -3,7 +3,11 @@ export const videoLimits = Object.freeze({
   maxTracks: 32,
   frameRateProbePackets: 256,
   workerTimeoutMs: 60_000,
+  conversionTimeoutMs: 30 * 60_000,
   cancelGraceMs: 1_500,
+  maxOutputBytes: 8 * 1024 ** 3,
+  maxMemoryOutputBytes: 64 * 1024 ** 2,
+  opfsTempPrefix: 'goldlexx-video-tmp-',
 });
 
 export type VideoInputErrorCode = 'input-invalid' | 'limits';

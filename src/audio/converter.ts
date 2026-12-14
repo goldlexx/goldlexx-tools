@@ -46,7 +46,7 @@ function errorText(code:AudioErrorCode,t:AudioMessages) {
   return t.failed;
 }
 export function bindAudioConverter(lang:'ru'|'en') {
-  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"], [data-audio-tool="denoise"], [data-audio-tool="equalizer"], [data-audio-tool="pitch"], [data-audio-tool="extract"]');
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"], [data-audio-tool="denoise"], [data-audio-tool="equalizer"], [data-audio-tool="pitch"], [data-audio-tool="extract"], [data-audio-tool="reverse"]');
   if(!root)return;
   const t=messages[lang];
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
@@ -58,6 +58,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
   const equalizer=root.dataset.audioTool==='equalizer';
   const pitch=root.dataset.audioTool==='pitch';
   const extract=root.dataset.audioTool==='extract';
+  const reverse=root.dataset.audioTool==='reverse';
   const pitchValue=root.querySelector<HTMLInputElement>('#audio-pitch-value');
   const bands=[...root.querySelectorAll<HTMLInputElement>('[data-eq-band]')];
   const preset=root.querySelector<HTMLSelectElement>('#audio-eq-preset');
@@ -113,6 +114,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     try{
       const value=await dispatcher.probe(selected,controller.signal,onProgress,extract?'extract':'convert');
       if(current!==generation)return;
+      if(reverse&&value.durationSeconds>60){setStatus(lang==='ru'?'Для обратного воспроизведения выберите запись до 60 секунд.':'Choose a recording up to 60 seconds to reverse.',true);return;}
       if(denoise&&value.sampleRate!==48000){setStatus(lang==='ru'?'Шумоподавление пока поддерживает записи 48 кГц.':'Speech denoising currently requires 48 kHz recordings.',true);return;}
       profile=value;showProfile(value);setStatus(t.ready);run.disabled=false;
     }catch(error){
@@ -134,7 +136,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await (pitch?dispatcher.pitchToWav(selected,Number(pitchValue!.value),controller.signal,onProgress):equalizer?dispatcher.equalizeToWav(selected,bands.map(band=>Number(band.value)),controller.signal,onProgress):denoise?dispatcher.denoiseToWav(selected,Number(strength!.value)/100,controller.signal,onProgress):silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):format?.value==='mp3' ? dispatcher.convertToMp3(selected,controller.signal,onProgress,compress?rate*1000:128000) : compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
+      const value=await (reverse?dispatcher.reverseToWav(selected,controller.signal,onProgress):pitch?dispatcher.pitchToWav(selected,Number(pitchValue!.value),controller.signal,onProgress):equalizer?dispatcher.equalizeToWav(selected,bands.map(band=>Number(band.value)),controller.signal,onProgress):denoise?dispatcher.denoiseToWav(selected,Number(strength!.value)/100,controller.signal,onProgress):silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):format?.value==='mp3' ? dispatcher.convertToMp3(selected,controller.signal,onProgress,compress?rate*1000:128000) : compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;

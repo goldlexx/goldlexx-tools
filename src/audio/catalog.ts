@@ -10,7 +10,7 @@ const copy = {
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
     missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио',
-    convertDescription: 'Преобразуйте аудиозапись в WAV или Ogg Opus, если кодек доступен в браузере.',
+    convertDescription: 'Преобразуйте аудиозапись в MP3, WAV или Ogg Opus.',
     fileLabel: 'Выберите аудиофайл', fileHint: 'До 128 МБ · MP3, WAV, FLAC, OGG, Opus, M4A — в зависимости от браузера',
     convert: 'Преобразовать', cancel: 'Отменить', output: 'Результат', download: 'Скачать аудио',
     working: 'Обработка выполняется в браузере…', probing: 'Проверяем аудиофайл…', ready: 'Файл готов к обработке.',
@@ -28,7 +28,7 @@ const copy = {
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
     missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio converter',
-    convertDescription: 'Convert an audio recording to WAV or Ogg Opus if the browser supports the codec.',
+    convertDescription: 'Convert an audio recording to MP3, WAV or Ogg Opus.',
     fileLabel: 'Choose an audio file', fileHint: 'Up to 128 MB · MP3, WAV, FLAC, OGG, Opus, M4A — depending on your browser',
     convert: 'Convert', cancel: 'Cancel', output: 'Result', download: 'Download audio',
     working: 'Processing locally in your browser…', probing: 'Checking audio file…', ready: 'File is ready to process.',
@@ -46,12 +46,12 @@ const faq = {
   ru: [
     ['Какие форматы можно открыть?', 'Проверяются реальные возможности браузера. Поддержка MP3, FLAC, OGG, Opus и M4A зависит от браузера и кодека.'],
     ['Куда отправляется файл?', 'Никуда. Декодирование и кодирование выполняются локально в выделенном Worker.'],
-    ['Какие выходные форматы доступны?', 'WAV PCM16 и Ogg Opus (96 кбит/с, при наличии нативного кодека). Другие форматы добавляются после проверки.'],
+    ['Какие выходные форматы доступны?', 'MP3, WAV PCM16 и Ogg Opus (если нативный кодек доступен).'],
   ],
   en: [
     ['Which formats can I open?', 'The browser is checked at runtime. MP3, FLAC, OGG, Opus and M4A support depends on the browser and codec.'],
     ['Where is my file uploaded?', 'Nowhere. Decoding and encoding run locally in a dedicated Worker.'],
-    ['Which output formats are available?', 'WAV PCM16 and Ogg Opus (96 kbps, if the native encoder is available). Other formats require verification.'],
+    ['Which output formats are available?', 'MP3, WAV PCM16 and Ogg Opus (if the native encoder is available).'],
   ],
 } as const;
 export function audioCatalogContent(lang: Lang, base: string) {
@@ -83,7 +83,7 @@ function audioWorkspaceShell(lang: Lang, base: string, tool: AudioRoute, title: 
     '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div></div>';
 }
 function compressionCopy(lang: Lang) {
-  return lang==='ru'?{title:'Сжатие аудио',description:'Уменьшите размер записи в формате Ogg Opus. Результат зависит от кодека браузера и содержания записи.',bitrate:'Битрейт',target:'Целевой размер, КиБ (необязательно)',hint:'При заданном размере битрейт подбирается приблизительно; фактический размер проверяется после обработки.',run:'Сжать аудио'}:{title:'Compress audio',description:'Reduce recording size in Ogg Opus. Results depend on browser codec support and audio content.',bitrate:'Bitrate',target:'Target size, KiB (optional)',hint:'If a target is specified, bitrate is estimated; actual size is checked after processing.',run:'Compress audio'};
+  return lang==='ru'?{title:'Сжатие аудио',description:'Уменьшите размер записи в формате MP3 или Ogg Opus. Результат зависит от кодека браузера и содержания записи.',bitrate:'Битрейт',target:'Целевой размер, КиБ (необязательно)',hint:'При заданном размере битрейт подбирается приблизительно; фактический размер проверяется после обработки.',run:'Сжать аудио'}:{title:'Compress audio',description:'Reduce recording size in MP3 or Ogg Opus. Results depend on browser codec support and audio content.',bitrate:'Bitrate',target:'Target size, KiB (optional)',hint:'If a target is specified, bitrate is estimated; actual size is checked after processing.',run:'Compress audio'};
 }
 function silenceCopy(lang:Lang){
   return lang==='ru'?{title:'Удаление тишины',description:'Сократите длинные тихие паузы, сохранив короткие паузы и примерно 50 мс по краям длинных.',threshold:'Порог тишины (dBFS)',duration:'Минимальная пауза (сек.)',run:'Удалить тишину'}:{title:'Remove silence',description:'Shorten long quiet pauses while retaining short pauses and about 50 ms at each edge of longer ones.',threshold:'Silence threshold (dBFS)',duration:'Minimum pause (sec.)',run:'Remove silence'};
@@ -110,7 +110,7 @@ export function audioConverterContent(lang: Lang, base: string, compress=false, 
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
     '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
     '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
-    (pitch?'<div class="audio-trim-controls"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="opus">OGG · Opus · 96 kbps</option></select>')+
+    (pitch?'<div class="audio-trim-controls"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="opus">OGG · Opus</option><option value="mp3">MP3</option></select><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="mp3">MP3 · 128 kbps</option><option value="opus">OGG · Opus · 96 kbps</option></select>')+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(pitch?p.run:equalizer?e.run:denoise?d.run:silence?q.run:compress?s.run:t.convert)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-convert-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
     '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
@@ -298,7 +298,7 @@ export function renderAudioHtml(
       inLanguage:lang,
     }]),
   ]:[];
-  const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\''+(tool==='denoise'?" 'wasm-unsafe-eval'":'')+'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
+  const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\''+((tool==='denoise'||tool==='convert'||tool==='compress')?" 'wasm-unsafe-eval'":'')+'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="'+robots+'"><title>'+esc(title)+' — GOLDLEXX AUDIO</title>'+
     '<meta name="description" content="'+esc(description)+'">'+
     (production&&!missing?

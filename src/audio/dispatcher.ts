@@ -45,6 +45,9 @@ export class AudioDispatcher {
   volumeToWav(file: File, options: { gainDb: number; normalizePeak: boolean; targetPeakDb: number; protectClipping: boolean }, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'volume-wav', jobId: crypto.randomUUID(), file, ...options }, signal, onProgress);
   }
+  pitchToWav(file: File, semitones: number, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
+    return this.request({ type: 'pitch-wav', jobId: crypto.randomUUID(), file, semitones }, signal, onProgress);
+  }
   speedToWav(file: File, speed: number, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'speed-wav', jobId: crypto.randomUUID(), file, speed }, signal, onProgress);
   }

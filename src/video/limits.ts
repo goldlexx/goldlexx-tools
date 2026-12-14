@@ -1,5 +1,3 @@
-import type { VideoErrorCode } from './contracts.ts';
-
 export const videoLimits = Object.freeze({
   maxInputBytes: 8 * 1024 ** 3,
   maxTracks: 32,
@@ -8,7 +6,9 @@ export const videoLimits = Object.freeze({
   cancelGraceMs: 1_500,
 });
 
-export function checkVideoInput(file: Pick<File, 'size'>): VideoErrorCode | null {
+export type VideoInputErrorCode = 'input-invalid' | 'limits';
+
+export function checkVideoInput(file: Pick<File, 'size'>): VideoInputErrorCode | null {
   if (!Number.isSafeInteger(file.size) || file.size <= 0) return 'input-invalid';
   if (file.size > videoLimits.maxInputBytes) return 'limits';
   return null;

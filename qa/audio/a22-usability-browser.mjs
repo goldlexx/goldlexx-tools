@@ -182,8 +182,9 @@ try{
    const viewportHeight=await page.evaluate(()=>window.innerHeight);
    assert.ok(readyAction.top>=0&&readyAction.bottom<=viewportHeight+1,`result action must stay visible beside the launch controls: ${JSON.stringify(readyAction)}`);
    const readyStatus=page.locator('#audio-result-ready-status');
-   assert.equal(await readyStatus.isVisible(),true,'an accessible ready status must be shown beside the result action');
-   assert.match(await readyStatus.textContent(),/готов|ready/i);
+   assert.equal(await readyStatus.getAttribute('role'),'status');
+   assert.equal(await readyStatus.getAttribute('aria-live'),'polite');
+   assert.match(await page.locator('#audio-result-jump').textContent(),/готов|ready/i,'the visible action must also announce that the result is ready');
    await page.locator('#audio-result-jump').click();
    await page.setViewportSize({width:360,height:784});
    await page.locator(run).evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));

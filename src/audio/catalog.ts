@@ -101,7 +101,7 @@ function extractCopy(lang:Lang){
   return lang==='ru'?{title:'Извлечение аудио из видео',description:'Сохраните основную звуковую дорожку из видео в MP3, WAV или Ogg Opus.',file:'Выберите видеофайл',hint:'До 128 МБ · MP4, MOV, WebM, MKV — в зависимости от аудиокодека',run:'Извлечь аудио'}:{title:'Extract audio from video',description:'Save the primary audio track from a video as MP3, WAV or Ogg Opus.',file:'Choose a video file',hint:'Up to 128 MB · MP4, MOV, WebM, MKV — depending on the audio codec',run:'Extract audio'};
 }
 function metadataCopy(lang:Lang){
-  return lang==='ru'?{title:'Метаданные MP3',description:'Измените теги и обложку MP3 без перекодирования звука.',heading:'Выберите MP3',hint:'До 128 МБ · ID3v2.3 / ID3v2.4',labels:['Название','Исполнитель','Альбом','Год','Номер трека','Жанр'],cover:'Обложка JPG или PNG (до 5 МБ)',remove:'Удалить обложку',alt:'Обложка записи',legacy:'При сохранении устаревшие теги ID3v1 удаляются; основные поля перенесены в ID3v2.',run:'Сохранить теги'}:{title:'MP3 metadata',description:'Edit MP3 tags and cover art without re-encoding audio.',heading:'Choose MP3',hint:'Up to 128 MB · ID3v2.3 / ID3v2.4',labels:['Title','Artist','Album','Year','Track number','Genre'],cover:'JPG or PNG cover (up to 5 MB)',remove:'Remove cover',alt:'Recording cover',legacy:'Legacy ID3v1 tags will be removed on save; supported fields are transferred to ID3v2.',run:'Save tags'};
+  return lang==='ru'?{title:'Метаданные MP3',description:'Измените теги и обложку MP3 без перекодирования звука.',heading:'Выберите MP3',hint:'До 128 МБ · ID3v2.3 / ID3v2.4',labels:['Название','Исполнитель','Альбом','Год','Номер трека','Жанр'],cover:'Обложка JPG или PNG (до 5 МБ)',remove:'Удалить обложку',alt:'Обложка записи',legacy:'При изменении тегов устаревшие ID3v1 удаляются; поддерживаемые поля переносятся в ID3v2.',run:'Сохранить теги'}:{title:'MP3 metadata',description:'Edit MP3 tags and cover art without re-encoding audio.',heading:'Choose MP3',hint:'Up to 128 MB · ID3v2.3 / ID3v2.4',labels:['Title','Artist','Album','Year','Track number','Genre'],cover:'JPG or PNG cover (up to 5 MB)',remove:'Remove cover',alt:'Recording cover',legacy:'When tags are edited, legacy ID3v1 is removed; supported fields are transferred to ID3v2.',run:'Save tags'};
 }
 export function audioMetadataContent(lang:Lang,base:string){
   const t=copy[lang],m=metadataCopy(lang);
@@ -146,7 +146,7 @@ export function audioConverterContent(lang: Lang, base: string, compress=false, 
     (reverse?'<p>'+esc(v.hint)+'</p>':pitch?'<div class="audio-trim-controls"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="opus">OGG · Opus</option><option value="mp3">MP3</option></select><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="flac">FLAC</option><option value="m4a">M4A · AAC · 128 kbps</option><option value="mp3"'+(extract?' selected':'')+'>MP3</option><option value="opus">OGG · Opus · 96 kbps</option></select><div id="audio-mp3-quality"'+(extract?'':' hidden')+'><label for="audio-mp3-bitrate">'+esc(s.bitrate)+'</label><select class="select" id="audio-mp3-bitrate">'+[32,48,64,96,128,160,192,256,320].map(n=>'<option value="'+n+'"'+(n===128?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></div>')+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(reverse?v.run:extract?x.run:pitch?p.run:equalizer?e.run:denoise?d.run:silence?q.run:compress?s.run:t.convert)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-convert-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
-    '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
+    '<progress id="audio-progress" aria-label="'+(lang==='ru'?'Ход обработки':'Processing progress')+'" max="100" value="0" hidden></progress>'+
     '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
     '<section id="audio-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.outputReady)+'</p>'+
@@ -181,7 +181,7 @@ export function audioTrimmerContent(lang: Lang, base: string, ringtone=false) {
     '<p id="audio-trim-range-error" class="audio-range-hint" role="status" aria-live="polite"></p></div>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-trim-run" disabled>'+esc(ringtone?r.run:t.trimRun)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-trim-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
-    '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
+    '<progress id="audio-progress" aria-label="'+(lang==='ru'?'Ход обработки':'Processing progress')+'" max="100" value="0" hidden></progress>'+
     '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
     '<section id="audio-trim-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(ringtone?r.done:t.trimDone)+'</p>'+
@@ -202,7 +202,7 @@ export function audioSplitterContent(lang: Lang, base: string) {
     '<div class="audio-trim-range"><label for="audio-split-mode">'+esc(s.mode)+'<select id="audio-split-mode" class="select"><option value="count">'+esc(s.count)+'</option><option value="duration">'+esc(s.duration)+'</option></select></label>'+
     '<label for="audio-split-value">'+esc(s.value)+'<input id="audio-split-value" type="number" min="2" max="20" step="1" value="2"></label></div><p id="audio-split-hint" class="audio-range-hint" role="status"></p></div>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-split-run" disabled>'+esc(s.run)+'</button><button type="button" class="btn btn--secondary" id="audio-split-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
-    '<progress id="audio-progress" max="100" value="0" hidden></progress><p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
+    '<progress id="audio-progress" aria-label="'+(lang==='ru'?'Ход обработки':'Processing progress')+'" max="100" value="0" hidden></progress><p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
     '<section id="audio-split-result" class="audio-result" aria-labelledby="audio-result-heading" hidden><h2 id="audio-result-heading">'+esc(t.output)+'</h2><ol class="audio-merge-list" id="audio-split-list"></ol><div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-split-zip">'+esc(s.zip)+'</button></div></section>');
 }
 
@@ -218,7 +218,7 @@ export function audioMergerContent(lang: Lang, base: string) {
     '<p id="audio-merge-summary" class="audio-merge-summary"></p></section>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-merge-run" disabled>'+esc(t.mergeRun)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-merge-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
-    '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
+    '<progress id="audio-progress" aria-label="'+(lang==='ru'?'Ход обработки':'Processing progress')+'" max="100" value="0" hidden></progress>'+
     '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
     '<section id="audio-merge-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.mergeOutput)+'</p>'+
@@ -253,7 +253,7 @@ export function audioVolumeContent(lang: Lang, base: string) {
     '</div>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-volume-run" disabled>'+esc(t.volumeRun)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-volume-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
-    '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
+    '<progress id="audio-progress" aria-label="'+(lang==='ru'?'Ход обработки':'Processing progress')+'" max="100" value="0" hidden></progress>'+
     '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
     '<section id="audio-volume-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
     '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-volume-result-details">'+esc(t.volumeDone)+'</p>'+
@@ -287,7 +287,7 @@ export function audioSpeedContent(lang: Lang, base: string) {
     '</div>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-speed-run" disabled>'+esc(t.speedRun)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-speed-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
-    '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
+    '<progress id="audio-progress" aria-label="'+(lang==='ru'?'Ход обработки':'Processing progress')+'" max="100" value="0" hidden></progress>'+
     '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
     '<section id="audio-speed-result" class="audio-result" aria-labelledby="audio-speed-result-heading" hidden>'+
     '<h2 id="audio-speed-result-heading">'+esc(t.output)+'</h2><p id="audio-speed-result-details">'+esc(t.speedDone)+'</p>'+

@@ -2,7 +2,8 @@ import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult, Aud
 import { cleanupJobFiles, readOpfsFile } from './opfs-results.ts';
 
 export class AudioError extends Error {
-  constructor(readonly code: AudioErrorCode) { super(code); }
+  readonly code: AudioErrorCode;
+  constructor(code: AudioErrorCode) { super(code); this.code=code; }
 }
 type WorkerFactory = () => Worker;
 export class AudioDispatcher {

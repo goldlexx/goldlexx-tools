@@ -10,7 +10,7 @@ const copy = {
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
     missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио',
-    convertDescription: 'Преобразуйте аудиозапись в MP3, WAV, FLAC или Ogg Opus.',
+    convertDescription: 'Преобразуйте аудиозапись в MP3, WAV, FLAC, M4A или Ogg Opus.',
     fileLabel: 'Выберите аудиофайл', fileHint: 'До 128 МБ · MP3, WAV, FLAC, OGG, Opus, M4A — в зависимости от браузера',
     convert: 'Преобразовать', cancel: 'Отменить', output: 'Результат', download: 'Скачать аудио',
     working: 'Обработка выполняется в браузере…', probing: 'Проверяем аудиофайл…', ready: 'Файл готов к обработке.',
@@ -28,7 +28,7 @@ const copy = {
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
     missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio converter',
-    convertDescription: 'Convert an audio recording to MP3, WAV, FLAC or Ogg Opus.',
+    convertDescription: 'Convert an audio recording to MP3, WAV, FLAC, M4A or Ogg Opus.',
     fileLabel: 'Choose an audio file', fileHint: 'Up to 128 MB · MP3, WAV, FLAC, OGG, Opus, M4A — depending on your browser',
     convert: 'Convert', cancel: 'Cancel', output: 'Result', download: 'Download audio',
     working: 'Processing locally in your browser…', probing: 'Checking audio file…', ready: 'File is ready to process.',
@@ -46,12 +46,12 @@ const faq = {
   ru: [
     ['Какие форматы можно открыть?', 'Проверяются реальные возможности браузера. Поддержка MP3, FLAC, OGG, Opus и M4A зависит от браузера и кодека.'],
     ['Куда отправляется файл?', 'Никуда. Декодирование и кодирование выполняются локально в выделенном Worker.'],
-    ['Какие выходные форматы доступны?', 'MP3, WAV PCM16, FLAC и Ogg Opus (если нативный кодек доступен).'],
+    ['Какие выходные форматы доступны?', 'MP3, WAV PCM16, FLAC, M4A и Ogg Opus (если нативный кодек доступен).'],
   ],
   en: [
     ['Which formats can I open?', 'The browser is checked at runtime. MP3, FLAC, OGG, Opus and M4A support depends on the browser and codec.'],
     ['Where is my file uploaded?', 'Nowhere. Decoding and encoding run locally in a dedicated Worker.'],
-    ['Which output formats are available?', 'MP3, WAV PCM16, FLAC and Ogg Opus (if the native encoder is available).'],
+    ['Which output formats are available?', 'MP3, WAV PCM16, FLAC, M4A and Ogg Opus (if the native encoder is available).'],
   ],
 } as const;
 export function audioCatalogContent(lang: Lang, base: string) {
@@ -143,7 +143,7 @@ export function audioConverterContent(lang: Lang, base: string, compress=false, 
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
     '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
     '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
-    (reverse?'<p>'+esc(v.hint)+'</p>':pitch?'<div class="audio-trim-controls"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="opus">OGG · Opus</option><option value="mp3">MP3</option></select><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="flac">FLAC</option><option value="mp3"'+(extract?' selected':'')+'>MP3 · 128 kbps</option><option value="opus">OGG · Opus · 96 kbps</option></select>')+
+    (reverse?'<p>'+esc(v.hint)+'</p>':pitch?'<div class="audio-trim-controls"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="opus">OGG · Opus</option><option value="mp3">MP3</option></select><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="flac">FLAC</option><option value="m4a">M4A · AAC · 128 kbps</option><option value="mp3"'+(extract?' selected':'')+'>MP3 · 128 kbps</option><option value="opus">OGG · Opus · 96 kbps</option></select>')+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(reverse?v.run:extract?x.run:pitch?p.run:equalizer?e.run:denoise?d.run:silence?q.run:compress?s.run:t.convert)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-convert-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
     '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
@@ -155,7 +155,7 @@ export function audioConverterContent(lang: Lang, base: string, compress=false, 
     );
 }
 function ringtoneCopy(lang:Lang){
-  return lang==='ru'?{title:'Создание рингтона',description:'Выберите фрагмент музыки или записи и сохраните мелодию звонка в MP3.',run:'Создать рингтон',done:'Рингтон готов к скачиванию.',hint:'До 30 секунд · MP3 128 кбит/с. Для iPhone может потребоваться дополнительное преобразование в M4R.'}:{title:'Ringtone maker',description:'Choose a clip from music or a recording and save your ringtone as MP3.',run:'Create ringtone',done:'Your ringtone is ready to download.',hint:'Up to 30 seconds · MP3 128 kbps. An additional M4R conversion may be required for iPhone.'};
+  return lang==='ru'?{title:'Создание рингтона',description:'Выберите фрагмент музыки или записи и сохраните мелодию звонка в MP3 или M4R.',run:'Создать рингтон',done:'Рингтон готов к скачиванию.',hint:'До 30 секунд · 128 кбит/с. Для iPhone выберите M4R. Установка мелодии выполняется отдельно.'}:{title:'Ringtone maker',description:'Choose a clip from music or a recording and save your ringtone as MP3 or M4R.',run:'Create ringtone',done:'Your ringtone is ready to download.',hint:'Up to 30 seconds · 128 kbps. Choose M4R for iPhone. Installing the ringtone is a separate step.'};
 }
 export function audioTrimmerContent(lang: Lang, base: string, ringtone=false) {
   const t=copy[lang], r=ringtoneCopy(lang);
@@ -177,7 +177,7 @@ export function audioTrimmerContent(lang: Lang, base: string, ringtone=false) {
     '<label for="audio-trim-end">'+esc(t.trimEnd)+'<input id="audio-trim-end" type="number" min="0" step="0.001" disabled></label></div>'+
     '<div class="audio-trim-range"><label for="audio-fade-in">'+esc(lang==='ru'?'Плавное начало, сек.':'Fade in, sec.')+'<input id="audio-fade-in" type="number" min="0" step="0.01" value="0" disabled></label>'+
     '<label for="audio-fade-out">'+esc(lang==='ru'?'Плавное затухание, сек.':'Fade out, sec.')+'<input id="audio-fade-out" type="number" min="0" step="0.01" value="0" disabled></label></div>'+
-    (ringtone?'<p>'+esc(r.hint)+'</p>':'')+
+    (ringtone?'<label for="audio-ringtone-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-ringtone-format" disabled><option value="mp3">MP3</option><option value="m4r">M4R · iPhone</option></select><p>'+esc(r.hint)+'</p>':'')+
     '<p id="audio-trim-range-error" class="audio-range-hint" role="status" aria-live="polite"></p></div>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-trim-run" disabled>'+esc(ringtone?r.run:t.trimRun)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-trim-cancel" hidden>'+esc(t.cancel)+'</button></div>'+

@@ -24,6 +24,7 @@ for(const [file,lang] of [['convert/index.html','ru'],['en/convert/index.html','
   assert.match(html,/id="audio-output-format"/);
   assert.match(html,/option value="mp3"/);
   assert.match(html,/option value="flac"/);
+  assert.match(html,/option value="m4a"/);
   assert.doesNotMatch(html,/metrika|mc\.yandex|data-document-tool=/);
 }
 assert.match(await readFile(new URL('robots.txt',dir),'utf8'),/Disallow: \//);
@@ -36,6 +37,7 @@ assert.ok(jsAssets.length>=3,'Worker, application and lazy engine chunks must be
 assert.ok(jsAssets.some((name,i)=>name.startsWith('worker-')&&jsSizes[i]<30*1024),'Worker bootstrap should remain small');
 assert.ok(jsSizes.some(size=>size>300*1024),'Mediabunny engine must remain outside the initial application bundle');
 assert.ok(assets.some(name=>/^rnnoise-.*\.wasm$/.test(name)),'RNNoise WASM is a local asset');
+assert.ok(assets.some(name=>/mediabunny-aac-encoder\.worker-.*\.js$/.test(name)),'AAC worker must be local');
 assert.ok(assets.some(name=>/mediabunny-flac-encoder\.worker-.*\.js$/.test(name)),'FLAC worker must be local');
 assert.ok(assets.some(name=>/mediabunny-mp3-encoder\.worker-.*\.js$/.test(name)),'MP3 worker must be a local, separate asset');
 assert.ok(!assets.some(name=>/pdfjs|qpdf|libheif/i.test(name)||(/\.wasm$/.test(name)&&!/^rnnoise-.*\.wasm$/.test(name))));

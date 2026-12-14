@@ -56,6 +56,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   if(!root)return;
   const t=messages[lang];
   const ringtone=root.dataset.audioTool==='ringtone';
+  const ringtoneFormat=root.querySelector<HTMLSelectElement>('#audio-ringtone-format');
   const done=ringtone?(lang==='ru'?'Рингтон готов к скачиванию.':'Your ringtone is ready to download.'):t.done;
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
   const info=root.querySelector<HTMLElement>('#audio-file-info')!;
@@ -80,6 +81,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   const setStatus=(value:string,error=false)=>{status.textContent=value;status.dataset.state=error?'error':'info';};
   const updateControls=()=>{
     fileInput.disabled=busy;
+    if(ringtoneFormat)ringtoneFormat.disabled=busy||!profile;
     startInput.disabled=busy||!profile;
     endInput.disabled=busy||!profile;
     fadeInInput.disabled=fadeOutInput.disabled=busy||!profile;
@@ -155,7 +157,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     clearResult();controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
       const fades={fadeInSeconds:Number(fadeInInput.value),fadeOutSeconds:Number(fadeOutInput.value)};
-      const value=await (ringtone?dispatcher.ringtoneToMp3(selected,start,end,fades,controller.signal,onProgress):dispatcher.trimToWav(selected,start,end,controller.signal,onProgress,fades));
+      const value=await (ringtone?(ringtoneFormat?.value==='m4r'?dispatcher.ringtoneToM4r(selected,start,end,fades,controller.signal,onProgress):dispatcher.ringtoneToMp3(selected,start,end,fades,controller.signal,onProgress)):dispatcher.trimToWav(selected,start,end,controller.signal,onProgress,fades));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;

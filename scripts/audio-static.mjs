@@ -72,12 +72,19 @@ const flacLicenseFiles=(await readdir(flacPackage)).filter(name=>/^licen[cs]e(?:
 const flacLicenseTexts=await Promise.all(flacLicenseFiles.map(name=>readFile(new URL(name,flacPackage),'utf8')));
 const libflacLicenseTexts=await readLicenseTree(new URL('licenses/libflac/',flacPackage),'libflac/');
 if(!flacLicenseTexts.length||!libflacLicenseTexts.length)throw new Error('FLAC encoder license materials missing');
+const aacPackage=new URL('../node_modules/@mediabunny/aac-encoder/',import.meta.url);
+const aacLicense=await readFile(new URL('LICENSE',aacPackage),'utf8');
+const aacReadme=await readFile(new URL('README.md',aacPackage),'utf8');
+const ffmpegLicenses=await readLicenseTree(new URL('licenses/ffmpeg/',aacPackage),'ffmpeg/');
+if(!ffmpegLicenses.length)throw new Error('AAC license materials missing');
+await writeFile(new URL('AAC-ENCODER-BUILD.txt',dist),aacReadme);
 const fontLicense=await readFile(new URL('fonts/manrope-LICENSE.txt',dist),'utf8');
 await writeFile(new URL('THIRD-PARTY-NOTICES.txt',dist),
   'GOLDLEXX AUDIO TOOLS\n'+
   'Mediabunny 1.66.7 — MPL-2.0. Source: https://github.com/Vanilagy/mediabunny/tree/v1.66.7\n'+
   '@mediabunny/mp3-encoder 1.66.7 — MPL-2.0; LAME 3.100 — LGPL v2 or later.\nSource and build instructions: https://github.com/Vanilagy/mediabunny/tree/v1.66.7/packages/mp3-encoder\nLAME source: https://lame.sourceforge.io/download.php\nThe separately hosted MP3 worker is replaceable; rebuild it using the upstream instructions.\n'+mp3LicenseTexts.join('\n\n')+'\n'+lameLicenseTexts.join('\n\n')+'\n\n'+
   '@mediabunny/flac-encoder 1.66.7 — MPL-2.0; libFLAC — Xiph BSD-style license.\nSource and build: https://github.com/Vanilagy/mediabunny/tree/v1.66.7/packages/flac-encoder\n'+flacLicenseTexts.join('\n\n')+'\n'+libflacLicenseTexts.join('\n\n')+'\n\n'+
+  '@mediabunny/aac-encoder 1.66.7 — MPL-2.0; FFmpeg AAC encoder LGPL v2.1 or later.\nSource: https://github.com/Vanilagy/mediabunny/tree/v1.66.7/packages/aac-encoder\nSee AAC-ENCODER-BUILD.txt for upstream build provenance and instructions.\n'+aacLicense+'\n'+ffmpegLicenses.join('\n\n')+'\n\n'+
   'RNNoise 0.1 (Xiph), WASM build from Jitsi.\nSource: https://github.com/jitsi/rnnoise-wasm/tree/76193e87d99f1ae45b81ba2ba351ea6aa3c56b22\nRNNoise source: https://github.com/xiph/rnnoise/tree/9acc1e5a633e0961a5895a73204df24744f199b6\n'+await readFile(new URL('../src/audio/vendor/JITSI-LICENSE.txt',import.meta.url),'utf8')+'\n'+await readFile(new URL('../src/audio/vendor/RNNOISE-LICENSE.txt',import.meta.url),'utf8')+'\n\n'+
   'Manrope font license\n'+fontLicense);
 
@@ -93,6 +100,7 @@ const staticResources=[
   ...sitemapEntries.map(item=>({url:item.path,file:item.file})),
   {url:base+'favicon.svg',file:'favicon.svg'},
   {url:base+'THIRD-PARTY-NOTICES.txt',file:'THIRD-PARTY-NOTICES.txt'},
+  {url:base+'AAC-ENCODER-BUILD.txt',file:'AAC-ENCODER-BUILD.txt'},
   ...(production?[{url:base+'robots.txt',file:'robots.txt'},{url:base+'sitemap.xml',file:'sitemap.xml'}]:[]),
   ...await walk('assets/'),
   ...await walk('fonts/'),

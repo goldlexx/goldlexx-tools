@@ -10,6 +10,30 @@ function formatBytes(bytes:number,lang:'ru'|'en') {
 export function bindAudioMobileFeedback(lang:'ru'|'en') {
   const root=document.querySelector<HTMLElement>('.audio-workspace[data-audio-tool]');
   if(!root)return;
+  const revealError=(element:HTMLElement)=>{
+    const message=element.textContent?.trim()??'';
+    const isError=element.dataset.state==='error'||element.classList.contains('audio-range-hint');
+    if(!isError||!message){delete element.dataset.revealedMessage;return;}
+    if(element.dataset.revealedMessage===message)return;
+    element.dataset.revealedMessage=message;
+    requestAnimationFrame(()=>{
+      if(!element.isConnected)return;
+      const rect=element.getBoundingClientRect();
+      if(rect.top<0||rect.bottom>window.innerHeight){
+        const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+        element.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'});
+      }
+    });
+  };
+  const warningObserver=new MutationObserver(records=>{
+    for(const record of records){
+      const node=record.target instanceof HTMLElement?record.target:record.target.parentElement;
+      const element=node?.closest<HTMLElement>('.audio-status,.audio-range-hint');
+      if(element)revealError(element);
+    }
+  });
+  warningObserver.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-state']});
+  root.querySelectorAll<HTMLElement>('.audio-status,.audio-range-hint').forEach(revealError);
   const picker=[...root.querySelectorAll<HTMLLabelElement>('.audio-file-picker')]
     .find(label=>label.querySelector<HTMLInputElement>('#audio-file, #audio-files'));
   if(picker){

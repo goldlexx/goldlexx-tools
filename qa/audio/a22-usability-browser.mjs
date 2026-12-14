@@ -189,6 +189,7 @@ try{
    await page.setViewportSize({width:375,height:320});
    await page.locator(run).evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));
    await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
+   await page.waitForFunction(()=>{const el=document.querySelector('#audio-result-jump');if(!el||el.hidden)return false;const r=el.getBoundingClientRect();const headerBottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom??0;return r.top>=headerBottom-2&&r.bottom<=innerHeight+1;},null,{timeout:5000});
    const readyAction=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();const headerBottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom??0;return {hidden:el.hidden,top:r.top,bottom:r.bottom,headerBottom};});
    assert.equal(readyAction.hidden,false,'the result action must be shown when the completed result is below the viewport');
    const viewportHeight=await page.evaluate(()=>window.innerHeight);

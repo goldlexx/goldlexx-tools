@@ -222,8 +222,16 @@ try{
    const downloadBounds=await downloadAction.evaluate(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom};});
    assert.ok(Number.isFinite(downloadBounds.top),'completed result must expose a download control');
    const downloadViewportHeight=await page.evaluate(()=>innerHeight);
-   const downloadVisible=downloadBounds.top>=0&&downloadBounds.bottom<=downloadViewportHeight;
+   const stickyHeaderBottom=await page.locator('.site-header').evaluate(el=>el.getBoundingClientRect().bottom);
+   const downloadVisible=downloadBounds.top>=stickyHeaderBottom&&downloadBounds.bottom<=downloadViewportHeight;
    if(!downloadVisible)assert.equal(await page.locator('#audio-result-jump').isVisible(),true,'keep the result jump visible while the download control remains below the fold');
+   await downloadAction.evaluate(el=>el.scrollIntoView({block:'start',behavior:'auto'}));
+   await page.evaluate(()=>window.scrollBy(0,40));
+   await page.waitForFunction(selector=>{
+     const action=document.querySelector(selector);const header=document.querySelector('.site-header');
+     return !!action&&!!header&&action.getBoundingClientRect().top<header.getBoundingClientRect().bottom;
+   },result+' button[id$="-download"],'+result+' button[id$="-zip"]');
+   assert.equal(await page.locator('#audio-result-jump').isVisible(),true,'keep the result jump while the sticky header covers the download control');
    await downloadAction.evaluate(el=>el.scrollIntoView({block:'center',behavior:'auto'}));
    await page.waitForFunction(()=>document.querySelector('#audio-result-jump')?.hidden===true,null,{timeout:5000});
    const preview=page.locator(result+' audio');

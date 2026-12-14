@@ -24,6 +24,9 @@ export class AudioDispatcher {
   convertToWav(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'convert-wav', jobId: crypto.randomUUID(), file }, signal, onProgress);
   }
+  convertToMp3(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, bitrate = 128000): Promise<AudioResult> {
+    return this.request({ type: 'convert-mp3', jobId: crypto.randomUUID(), file, bitrate }, signal, onProgress);
+  }
   convertToOpus(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, bitrate = 96000): Promise<AudioResult> {
     return this.request({ type: 'convert-opus', jobId: crypto.randomUUID(), file, bitrate }, signal, onProgress);
   }
@@ -107,7 +110,7 @@ export class AudioDispatcher {
             let rawBlob: Blob;
             if (data.output.kind === 'blob') rawBlob = data.output.blob;
             else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; }
-            const expectedMime = request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
+            const expectedMime = request.type === 'convert-mp3' ? 'audio/mpeg' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
             const blob = rawBlob.type === expectedMime ? rawBlob : rawBlob.slice(0,rawBlob.size,expectedMime);
             if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== expectedMime ||
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {

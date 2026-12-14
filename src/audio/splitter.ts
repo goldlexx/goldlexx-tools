@@ -49,16 +49,18 @@ export function bindAudioSplitter(lang:'ru'|'en'){
   const fail=(e:unknown)=>setStatus(e instanceof AudioError&&e.code==='cancelled'?(ru?'Обработка отменена.':'Processing cancelled.'):(ru?'Не удалось обработать запись. Проверьте формат и ограничения.':'Could not process recording. Check its format and limits.'),true);
   file.addEventListener('change',async()=>{
     if(busy)return;
+    const picked=file.files?.[0];
+    file.value='';
     setBusy(true);
     try{
       await clear();
       if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=undefined;source.removeAttribute('src');source.load();
-      profile=undefined;selected=file.files?.[0];controls.hidden=true;
+      profile=undefined;selected=picked;controls.hidden=true;
       if(!selected)return;
       controller=new AbortController();setStatus(ru?'Проверяем аудиофайл…':'Checking audio file…');
       profile=await dispatcher.probe(selected,controller.signal,undefined,'trim');
       sourceUrl=URL.createObjectURL(selected);source.src=sourceUrl;
-      info.textContent=profile.durationSeconds.toFixed(2)+(ru?' сек.':' sec.')+' · '+profile.sampleRate+' Hz';
+      info.textContent=selected.name+' · '+profile.durationSeconds.toFixed(2)+(ru?' сек.':' sec.')+' · '+profile.sampleRate+' Hz';
       controls.hidden=false;setStatus(ru?'Запись готова.':'Recording is ready.');
     }catch(e){fail(e);}finally{controller=undefined;setBusy(false);}
   });

@@ -2,7 +2,7 @@ import '../ui/tokens.css';
 import '../ui/fonts.css';
 import '../ui/styles.css';
 import './audio.css';
-import { required } from '../ui/dom.ts';
+import { bindDrop, required } from '../ui/dom.ts';
 import { applyHeaderTheme, bindHeaderMenu, bindPrivatePrivacy } from '../ui/shell.ts';
 import { readInitialTheme, saveThemePreference } from '../ui/theme.ts';
 import { bindToolSearch } from '../ui/tool-search.ts';
@@ -35,6 +35,16 @@ bindAudioVolume(lang);
 bindAudioSpeed(lang);
 bindAudioRecorder(lang);
 bindAudioMetadata(lang);
+for(const picker of document.querySelectorAll<HTMLLabelElement>('.audio-file-picker')){
+  const input=picker.querySelector<HTMLInputElement>('input[type="file"]')!;
+  bindDrop(picker,files=>{
+    if(input.disabled)return;
+    const selection=new DataTransfer();
+    for(const file of input.multiple?files:files.slice(0,1))selection.items.add(file);
+    input.files=selection.files;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+}
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{scope:import.meta.env.BASE_URL}).catch(()=>{});

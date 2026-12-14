@@ -112,7 +112,8 @@ export function bindAudioVolume(lang:'ru'|'en'){
     if(value.totalFrames&&value.totalFrames>0){progress.removeAttribute('value');progress.value=Math.min(100,value.processedFrames/value.totalFrames*100);}
     else progress.removeAttribute('value');
   };
-  const showProfile=(value:AudioInputProfile)=>{
+  const showProfile=(value:AudioInputProfile,name:string)=>{
+    root.querySelector<HTMLElement>('#audio-info-name')!.textContent=name;
     info.hidden=false;controls.hidden=false;
     root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatBytes(value.fileBytes);
     root.querySelector<HTMLElement>('#audio-info-duration')!.textContent=formatDuration(value.durationSeconds);
@@ -134,7 +135,7 @@ export function bindAudioVolume(lang:'ru'|'en'){
     try{
       const value=await dispatcher.probe(selected,controller.signal,onProgress,'volume');
       if(current!==generation)return;
-      profile=value;showProfile(value);setStatus(t.ready);
+      profile=value;showProfile(value,selected.name);setStatus(t.ready);
     }catch(error){
       if(current!==generation)return;
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);

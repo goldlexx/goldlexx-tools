@@ -114,7 +114,8 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     rangeValid=rangeValid&&fadesValid;
     updateControls();
   };
-  const showProfile=(value:AudioInputProfile)=>{
+  const showProfile=(value:AudioInputProfile,name:string)=>{
+    root.querySelector<HTMLElement>('#audio-info-name')!.textContent=name;
     info.hidden=false;controls.hidden=false;
     root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatBytes(value.fileBytes);
     root.querySelector<HTMLElement>('#audio-info-duration')!.textContent=formatDuration(value.durationSeconds);
@@ -135,6 +136,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     const current=generation;
     controller?.abort();dispatcher.cancel();clearResult();clearSource();
     selected=fileInput.files?.[0]??undefined;profile=undefined;rangeValid=false;info.hidden=true;rangeError.textContent='';
+    fileInput.value='';
     if(!selected){setBusy(false);setStatus(t.noFile);return;}
     if(selected.size<=0||selected.size>audioLimits.inputBytes){setBusy(false);setStatus(t.limits,true);return;}
     sourceUrl=URL.createObjectURL(selected);sourcePreview.src=sourceUrl;sourcePreview.load();
@@ -142,7 +144,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     try{
       const value=await dispatcher.probe(selected,controller.signal,onProgress,'trim');
       if(current!==generation)return;
-      profile=value;showProfile(value);validateRange();setStatus(t.ready);
+      profile=value;showProfile(value,selected.name);validateRange();setStatus(t.ready);
     }catch(error){
       if(current!==generation)return;
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);

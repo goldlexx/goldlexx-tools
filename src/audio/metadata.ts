@@ -5,6 +5,7 @@ export function bindAudioMetadata(lang:'ru'|'en'){
   const ru=lang==='ru';
   const file=root.querySelector<HTMLInputElement>('#audio-file')!,coverFile=root.querySelector<HTMLInputElement>('#audio-cover-file')!;
   const fieldsPanel=root.querySelector<HTMLElement>('#audio-metadata-fields')!,status=root.querySelector<HTMLElement>('#audio-status')!;
+  const sourceName=root.querySelector<HTMLElement>('#audio-metadata-source')!;
   const run=root.querySelector<HTMLButtonElement>('#audio-metadata-run')!,remove=root.querySelector<HTMLButtonElement>('#audio-cover-remove')!;
   const picture=root.querySelector<HTMLImageElement>('#audio-cover-preview')!,note=root.querySelector<HTMLElement>('#audio-cover-note')!;
   const legacy=root.querySelector<HTMLElement>('#audio-legacy-note')!,result=root.querySelector<HTMLElement>('#audio-metadata-result')!;
@@ -25,25 +26,27 @@ export function bindAudioMetadata(lang:'ru'|'en'){
   };
   file.addEventListener('change',async()=>{
     const token=++generation;coverGeneration++;clearResult();original=undefined;selected=file.files?.[0];cover=undefined;coverFile.value='';fieldsPanel.hidden=true;legacy.hidden=true;showCover();
+    file.value='';
     if(!selected){setStatus('');update();return;}
     busy=true;update();setStatus(ru?'Читаем теги MP3…':'Reading MP3 tags…');
     try{
       const data=await readMp3Metadata(selected);
       if(token!==generation)return;
-      original=data;for(const name of names)inputs[name].value=data.fields[name];fieldsPanel.hidden=false;legacy.hidden=!data.legacy;showCover();
-      setStatus(ru?'Измените нужные поля.':'Edit the fields you need.');
+      original=data;for(const name of names)inputs[name].value=data.fields[name];sourceName.textContent=selected.name;fieldsPanel.hidden=false;legacy.hidden=!data.legacy;showCover();
+      setStatus((ru?'Выбран файл: ':'Selected file: ')+selected.name);
     }catch(error){if(token!==generation)return;setStatus(error instanceof Error&&error.message==='unsupported-tag'?(ru?'Эти теги ID3 не поддерживаются. Исходный файл не изменён.':'These ID3 tags are unsupported. The original file is unchanged.'):(ru?'Не удалось прочитать MP3. Проверьте файл и размер до 128 МБ.':'Could not read the MP3. Check the file and 128 MB size limit.'),true);}
     finally{if(token===generation){busy=false;update();}}
   });
   coverFile.addEventListener('change',async()=>{
     const token=++coverGeneration,f=coverFile.files?.[0];if(!f||!original)return;
+    coverFile.value='';
     try{
       if(f.size>coverMaxBytes)throw new Error('size');
       const bytes=new Uint8Array(await f.arrayBuffer()),mime=imageMime(bytes);if(!mime)throw new Error('format');
       if(token!==coverGeneration)return;
       const img=await createImageBitmap(new Blob([bytes],{type:mime}));img.close();
       if(token!==coverGeneration)return;
-      cover={mime,bytes};clearResult();showCover();setStatus(ru?'Обложка выбрана.':'Cover selected.');
+      cover={mime,bytes};clearResult();showCover();setStatus((ru?'Выбрана обложка: ':'Cover selected: ')+f.name);
     }catch{if(token===coverGeneration)setStatus(ru?'Выберите корректное изображение JPG или PNG до 5 МБ.':'Choose a valid JPG or PNG up to 5 MB.',true);}
   });
   remove.addEventListener('click',()=>{coverGeneration++;cover=null;coverFile.value='';clearResult();showCover();});

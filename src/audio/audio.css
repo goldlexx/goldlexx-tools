@@ -41,7 +41,10 @@ html[lang="en"] .audio-file-picker::after { content: "Choose file"; }
 html[lang="en"] .audio-file-picker[for="audio-files"]::after { content: "Choose files"; }
 .audio-file-picker[for="audio-cover-file"]::after { content: "Выбрать обложку"; }
 html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Choose cover"; }
-.audio-file-picker:hover::after { background: var(--accent-hover); border-color: var(--accent-hover); }
+.audio-file-picker:hover::after, .audio-file-picker:active::after { background: var(--accent-hover); border-color: var(--accent-hover); }
+.audio-file-picker:has(input:disabled) { cursor: not-allowed; }
+.audio-file-picker:has(input:disabled)::after { opacity: .5; background: var(--accent); border-color: var(--accent); }
+.audio-file-picker.is-dragover:not(:has(input:disabled)) { outline: 2px solid var(--accent); background: var(--accent-soft); }
 .audio-file-picker:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 .audio-file-info { margin: 1.25rem 0; padding: 1rem; border-radius: .75rem; background: var(--bg-subtle); }
 .audio-file-info h3 { margin: 0 0 .75rem; font-size: 1rem; }
@@ -180,6 +183,7 @@ html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Ch
 .audio-metadata-grid label { display:grid; gap:.3rem; min-width:0; }
 .audio-metadata-grid input { width:100%; min-width:0; min-height:44px; padding:.55rem .65rem; border:1px solid var(--border-strong); border-radius:.55rem; background:var(--bg-surface); color:var(--ink-primary); font:inherit; }
 .audio-cover-preview { width: min(160px,100%); height:auto; border-radius:.5rem; margin-top:.75rem; }
+#audio-info-name, #audio-metadata-source, #audio-split-info { overflow-wrap:anywhere; }
 @media(max-width:480px){.audio-metadata-grid{grid-template-columns:1fr;}}
 
 /* A22: consistent workspace touch targets and format controls. */

@@ -4,7 +4,7 @@ import {createServer} from 'node:net';
 import {once} from 'node:events';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {basename,join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {chromium,firefox,webkit} from 'playwright';
 const socket=createServer();socket.listen(0,'127.0.0.1');await once(socket,'listening');const port=String(socket.address().port);await new Promise(r=>socket.close(r));
@@ -26,7 +26,7 @@ try{
   for(const [extension,encoder,mime,sampleRate,channels,required] of fixtures){
     const path=join(dir,encoder+'-'+sampleRate+'-'+channels+'.'+extension);
     execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','sine=frequency=440:sample_rate='+sampleRate+':duration=2','-ac',String(channels),'-c:a',encoder,path]);
-    inputs.push({name:path.split('/').pop(),mimeType:mime,buffer:await readFile(path),sampleRate,channels,required});
+    inputs.push({name:basename(path),mimeType:mime,buffer:await readFile(path),sampleRate,channels,required});
   }
   let ready=false;
   for(let i=0;i<120;i++){try{if((await fetch(origin+'/convert/')).ok){ready=true;break;}}catch{}if(server.exitCode!==null)break;await sleep(250);}

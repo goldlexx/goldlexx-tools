@@ -36,8 +36,8 @@ export class AudioDispatcher {
   silenceToWav(file: File, thresholdDb:number, minPauseSeconds:number, signal?:AbortSignal, onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
     return this.request({type:'silence-wav',jobId:crypto.randomUUID(),file,thresholdDb,minPauseSeconds},signal,onProgress);
   }
-  trimToWav(file: File, startSeconds: number, endSeconds: number, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
-    return this.request({ type: 'trim-wav', jobId: crypto.randomUUID(), file, startSeconds, endSeconds }, signal, onProgress);
+  trimToWav(file: File, startSeconds: number, endSeconds: number, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, fades?: { fadeInSeconds: number; fadeOutSeconds: number }): Promise<AudioResult> {
+    return this.request({ type: 'trim-wav', jobId: crypto.randomUUID(), file, startSeconds, endSeconds, ...fades }, signal, onProgress);
   }
   mergeToWav(files: File[], signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'merge-wav', jobId: crypto.randomUUID(), files }, signal, onProgress);

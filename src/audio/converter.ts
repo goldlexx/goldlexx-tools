@@ -99,7 +99,8 @@ export function bindAudioConverter(lang:'ru'|'en') {
     fileInput.disabled=busy;if(pitchValue)pitchValue.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(mp3Bitrate)mp3Bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;if(strength)strength.disabled=busy;if(preset)preset.disabled=busy;bands.forEach(band=>band.disabled=busy);run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;
   };
-  const showProfile=(value:AudioInputProfile)=>{
+  const showProfile=(value:AudioInputProfile,name:string)=>{
+    root.querySelector<HTMLElement>('#audio-info-name')!.textContent=name;
     info.hidden=false;
     root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatBytes(value.fileBytes);
     root.querySelector<HTMLElement>('#audio-info-duration')!.textContent=formatDuration(value.durationSeconds);
@@ -117,6 +118,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     const current=generation;
     controller?.abort();dispatcher.cancel();clearResult();
     selected=fileInput.files?.[0]??undefined;profile=undefined;info.hidden=true;run.disabled=true;
+    fileInput.value='';
     if(!selected){setStatus(t.noFile);return;}
     if(selected.size<=0||selected.size>audioLimits.inputBytes){setStatus(t.limits,true);return;}
     controller=new AbortController();setBusy(true);setStatus(t.probing);
@@ -126,7 +128,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
       if(reverse&&value.durationSeconds>60){setStatus(lang==='ru'?'Для обратного воспроизведения выберите запись до 60 секунд.':'Choose a recording up to 60 seconds to reverse.',true);return;}
       if((pitch||equalizer||silence)&&![44100,48000].includes(value.sampleRate)){setStatus(lang==='ru'?'Этот инструмент пока поддерживает записи 44,1 и 48 кГц.':'This tool currently supports 44.1 and 48 kHz recordings.',true);return;}
       if(denoise&&value.sampleRate!==48000){setStatus(lang==='ru'?'Шумоподавление пока поддерживает записи 48 кГц.':'Speech denoising currently requires 48 kHz recordings.',true);return;}
-      profile=value;showProfile(value);setStatus(t.ready);run.disabled=false;
+      profile=value;showProfile(value,selected.name);setStatus(t.ready);run.disabled=false;
     }catch(error){
       if(current!==generation)return;
       const code=error instanceof AudioError?error.code:'processing';setStatus(extract&&code==='input-invalid'?(lang==='ru'?'Не удалось открыть видео со звуковой дорожкой. Проверьте файл.':'Could not open a video with an audio track. Check the file.'):errorText(code,t),true);

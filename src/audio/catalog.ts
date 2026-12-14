@@ -82,6 +82,13 @@ function audioWorkspaceShell(lang: Lang, base: string, tool: AudioRoute, title: 
     '<section class="audio-converter-panel" aria-labelledby="audio-file-heading">'+content+'</section>'+
     '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div></div>';
 }
+function pickerName(lang:Lang,kind:'file'|'files'|'cover'='file'){
+  const names=lang==='ru'?{file:'Выбрать файл',files:'Выбрать файлы',cover:'Выбрать обложку'}:{file:'Choose file',files:'Choose files',cover:'Choose cover'};
+  return names[kind];
+}
+function dropHint(lang:Lang,multiple=false){
+  return lang==='ru'?(multiple?'Перетащите файлы сюда':'Перетащите файл сюда'):(multiple?'Drop files here':'Drop a file here');
+}
 function compressionCopy(lang: Lang) {
   return lang==='ru'?{title:'Сжатие аудио',description:'Уменьшите размер записи в формате MP3 или Ogg Opus. Результат зависит от кодека браузера и содержания записи.',bitrate:'Битрейт',target:'Целевой размер, КиБ (необязательно)',hint:'При заданном размере битрейт подбирается приблизительно; фактический размер проверяется после обработки.',run:'Сжать аудио'}:{title:'Compress audio',description:'Reduce recording size in MP3 or Ogg Opus. Results depend on browser codec support and audio content.',bitrate:'Bitrate',target:'Target size, KiB (optional)',hint:'If a target is specified, bitrate is estimated; actual size is checked after processing.',run:'Compress audio'};
 }
@@ -107,9 +114,9 @@ export function audioMetadataContent(lang:Lang,base:string){
   const t=copy[lang],m=metadataCopy(lang);
   return audioWorkspaceShell(lang,base,'metadata',m.title,m.description,
     '<h2 id="audio-file-heading">'+esc(m.heading)+'</h2>'+
-    '<label class="audio-file-picker" for="audio-file"><span>'+esc(m.heading)+'</span><small>'+esc(m.hint)+'</small><input type="file" id="audio-file" accept=".mp3,audio/mpeg"></label>'+
-    '<div id="audio-metadata-fields" class="audio-trim-controls" hidden><div class="audio-metadata-grid">'+['title','artist','album','year','track','genre'].map((k,i)=>'<label for="audio-meta-'+k+'">'+esc(m.labels[i])+'<input type="text" id="audio-meta-'+k+'" maxlength="1024"></label>').join('')+'</div>'+
-    '<label class="audio-file-picker" for="audio-cover-file"><span>'+esc(m.cover)+'</span><input type="file" id="audio-cover-file" accept="image/jpeg,image/png" disabled></label>'+
+    '<label class="audio-file-picker" for="audio-file"><span>'+dropHint(lang)+'</span><small>'+esc(m.hint)+'</small><input type="file" id="audio-file" aria-label="'+pickerName(lang)+'" accept=".mp3,audio/mpeg"></label>'+
+    '<div id="audio-metadata-fields" class="audio-trim-controls" hidden><p id="audio-metadata-source"></p><div class="audio-metadata-grid">'+['title','artist','album','year','track','genre'].map((k,i)=>'<label for="audio-meta-'+k+'">'+esc(m.labels[i])+'<input type="text" id="audio-meta-'+k+'" maxlength="1024"></label>').join('')+'</div>'+
+    '<label class="audio-file-picker" for="audio-cover-file"><span>'+esc(m.cover)+'</span><input type="file" id="audio-cover-file" aria-label="'+pickerName(lang,'cover')+'" accept="image/jpeg,image/png" disabled></label>'+
     '<img class="audio-cover-preview" id="audio-cover-preview" alt="'+esc(m.alt)+'" hidden><p id="audio-cover-note"></p>'+
     '<button type="button" class="btn btn--secondary" id="audio-cover-remove" disabled>'+esc(m.remove)+'</button><p id="audio-legacy-note" hidden>'+esc(m.legacy)+'</p></div>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-metadata-run" disabled>'+esc(m.run)+'</button></div><p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
@@ -135,15 +142,15 @@ export function audioConverterContent(lang: Lang, base: string, compress=false, 
   return audioWorkspaceShell(lang,base,reverse?'reverse':extract?'extract':pitch?'pitch':equalizer?'equalizer':denoise?'denoise':silence?'silence':compress?'compress':'convert',reverse?v.title:extract?x.title:pitch?p.title:equalizer?e.title:denoise?d.title:silence?q.title:compress?s.title:t.convertTitle,reverse?v.description:extract?x.description:pitch?p.description:equalizer?e.description:denoise?d.description:silence?q.description:compress?s.description:t.convertDescription,
     '<h2 id="audio-file-heading">'+esc(extract?x.file:t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
-    '<span>'+esc(extract?x.file:t.fileLabel)+'</span><small>'+esc(extract?x.hint:t.fileHint)+'</small>'+
-    '<input id="audio-file" type="file" accept="'+(extract?'video/*,.mp4,.mov,.webm,.mkv,.m4v':'audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac')+'"></label>'+
-    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><dl>'+
+    '<span>'+dropHint(lang)+'</span><small>'+esc(extract?x.hint:t.fileHint)+'</small>'+
+    '<input id="audio-file" type="file" aria-label="'+pickerName(lang)+'" accept="'+(extract?'video/*,.mp4,.mov,.webm,.mkv,.m4v':'audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac')+'"></label>'+
+    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><p id="audio-info-name"></p><dl>'+
     '<div><dt>'+esc(t.bytes)+'</dt><dd id="audio-info-size"></dd></div>'+
     '<div><dt>'+esc(t.duration)+'</dt><dd id="audio-info-duration"></dd></div>'+
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
     '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
     '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
-    (reverse?'<p>'+esc(v.hint)+'</p>':pitch?'<div class="audio-trim-controls"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="opus">OGG · Opus</option><option value="mp3">MP3</option></select><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="flac">FLAC</option><option value="m4a">M4A · AAC · 128 kbps</option><option value="mp3"'+(extract?' selected':'')+'>MP3</option><option value="opus">OGG · Opus · 96 kbps</option></select><div id="audio-mp3-quality"'+(extract?'':' hidden')+'><label for="audio-mp3-bitrate">'+esc(s.bitrate)+'</label><select class="select" id="audio-mp3-bitrate">'+[32,48,64,96,128,160,192,256,320].map(n=>'<option value="'+n+'"'+(n===128?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></div>')+
+    (reverse?'<p>'+esc(v.hint)+'</p>':pitch?'<div class="audio-trim-controls audio-trim-range"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls audio-trim-range"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="opus">OGG · Opus</option><option value="mp3">MP3</option></select><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="flac">FLAC</option><option value="m4a">M4A · AAC · 128 kbps</option><option value="mp3"'+(extract?' selected':'')+'>MP3</option><option value="opus">OGG · Opus · 96 kbps</option></select><div id="audio-mp3-quality"'+(extract?'':' hidden')+'><label for="audio-mp3-bitrate">'+esc(s.bitrate)+'</label><select class="select" id="audio-mp3-bitrate">'+[32,48,64,96,128,160,192,256,320].map(n=>'<option value="'+n+'"'+(n===128?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></div>')+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(reverse?v.run:extract?x.run:pitch?p.run:equalizer?e.run:denoise?d.run:silence?q.run:compress?s.run:t.convert)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-convert-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
     '<progress id="audio-progress" aria-label="'+(lang==='ru'?'Ход обработки':'Processing progress')+'" max="100" value="0" hidden></progress>'+
@@ -162,9 +169,9 @@ export function audioTrimmerContent(lang: Lang, base: string, ringtone=false) {
   return audioWorkspaceShell(lang,base,ringtone?'ringtone':'trim',ringtone?r.title:t.trimTitle,ringtone?r.description:t.trimDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
-    '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
-    '<input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
-    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><dl>'+
+    '<span>'+dropHint(lang)+'</span><small>'+esc(t.fileHint)+'</small>'+
+    '<input id="audio-file" type="file" aria-label="'+pickerName(lang)+'" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><p id="audio-info-name"></p><dl>'+
     '<div><dt>'+esc(t.bytes)+'</dt><dd id="audio-info-size"></dd></div>'+
     '<div><dt>'+esc(t.duration)+'</dt><dd id="audio-info-duration"></dd></div>'+
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
@@ -197,7 +204,7 @@ export function audioSplitterContent(lang: Lang, base: string) {
   const t=copy[lang], s=splitCopy(lang);
   return audioWorkspaceShell(lang,base,'split',s.title,s.description,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
-    '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span><span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small><input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span><span>'+dropHint(lang)+'</span><small>'+esc(t.fileHint)+'</small><input id="audio-file" type="file" aria-label="'+pickerName(lang)+'" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
     '<div class="audio-trim-controls" id="audio-split-controls" hidden><audio id="audio-split-source" controls preload="none"></audio><p id="audio-split-info"></p>'+
     '<div class="audio-trim-range"><label for="audio-split-mode">'+esc(s.mode)+'<select id="audio-split-mode" class="select"><option value="count">'+esc(s.count)+'</option><option value="duration">'+esc(s.duration)+'</option></select></label>'+
     '<label for="audio-split-value">'+esc(s.value)+'<input id="audio-split-value" type="number" min="2" max="20" step="1" value="2"></label></div><p id="audio-split-hint" class="audio-range-hint" role="status"></p></div>'+
@@ -211,8 +218,8 @@ export function audioMergerContent(lang: Lang, base: string) {
   return audioWorkspaceShell(lang,base,'merge',t.mergeTitle,t.mergeDescription,
     '<h2 id="audio-file-heading">'+esc(t.mergeFileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-files"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
-    '<span>'+esc(t.mergeFileLabel)+'</span><small>'+esc(t.mergeFileHint)+'</small>'+
-    '<input id="audio-files" type="file" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<span>'+dropHint(lang,true)+'</span><small>'+esc(t.mergeFileHint)+'</small>'+
+    '<input id="audio-files" type="file" aria-label="'+pickerName(lang,'files')+'" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
     '<section id="audio-merge-controls" class="audio-merge-controls" hidden>'+
     '<h3>'+esc(t.mergeOrder)+'</h3><ol id="audio-merge-list" class="audio-merge-list" aria-live="polite"></ol>'+
     '<p id="audio-merge-summary" class="audio-merge-summary"></p></section>'+
@@ -232,9 +239,9 @@ export function audioVolumeContent(lang: Lang, base: string) {
   return audioWorkspaceShell(lang,base,'volume',t.volumeTitle,t.volumeDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
-    '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
-    '<input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
-    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><dl>'+
+    '<span>'+dropHint(lang)+'</span><small>'+esc(t.fileHint)+'</small>'+
+    '<input id="audio-file" type="file" aria-label="'+pickerName(lang)+'" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><p id="audio-info-name"></p><dl>'+
     '<div><dt>'+esc(t.bytes)+'</dt><dd id="audio-info-size"></dd></div>'+
     '<div><dt>'+esc(t.duration)+'</dt><dd id="audio-info-duration"></dd></div>'+
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
@@ -268,9 +275,9 @@ export function audioSpeedContent(lang: Lang, base: string) {
   return audioWorkspaceShell(lang,base,'speed',t.speedTitle,t.speedDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
-    '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
-    '<input id="audio-file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
-    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><dl>'+
+    '<span>'+dropHint(lang)+'</span><small>'+esc(t.fileHint)+'</small>'+
+    '<input id="audio-file" type="file" aria-label="'+pickerName(lang)+'" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac"></label>'+
+    '<div id="audio-file-info" class="audio-file-info" hidden><h3>'+esc(t.details)+'</h3><p id="audio-info-name"></p><dl>'+
     '<div><dt>'+esc(t.bytes)+'</dt><dd id="audio-info-size"></dd></div>'+
     '<div><dt>'+esc(t.duration)+'</dt><dd id="audio-info-duration"></dd></div>'+
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+

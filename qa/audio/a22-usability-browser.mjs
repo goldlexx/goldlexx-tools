@@ -23,6 +23,15 @@ try{
  await page.addInitScript({path:resolve('node_modules/axe-core/axe.min.js')});
  const checkAxe=async()=>{await page.mouse.move(0,0);await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});const v=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.filter(v=>['critical','serious'].includes(v.impact)).map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary,checks:n.any.map(a=>a.data)}))}));});assert.deepEqual(v,[],page.url());};
  const sizes=[320,375,768,1280];
+ const drop=async(picker,fixtures)=>{
+   await picker.evaluate((label,files)=>{
+     const dataTransfer=new DataTransfer();
+     for(const file of files)dataTransfer.items.add(new File([Uint8Array.from(file.bytes)],file.name,{type:file.mimeType}));
+     const event=type=>new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer});
+     if(label.dispatchEvent(event('dragover'))||!label.classList.contains('is-dragover'))throw new Error('File drag must highlight the picker');
+     if(label.dispatchEvent(event('drop'))||label.classList.contains('is-dragover'))throw new Error('File drop must clear the highlight');
+   },fixtures);
+ };
  for(const lang of ['ru','en'])for(const slug of ['',...tools]){
    const route=(lang==='en'?'/en/':'/')+(slug?slug+'/':'');
    await page.goto(origin+route,{waitUntil:'networkidle'});await page.locator('.site-header').waitFor();
@@ -33,6 +42,11 @@ try{
    }
    if(slug){
      const pickers=page.locator('.audio-file-picker');
+     assert.equal(await pickers.count(),slug==='record'?0:slug==='metadata'?2:1,route+' picker count');
+     if(slug!=='record'){
+       const expected=lang==='ru'?(slug==='merge'?'Выбрать файлы':'Выбрать файл'):(slug==='merge'?'Choose files':'Choose file');
+       assert.equal(await pickers.first().getByRole('button',{name:expected,exact:true}).count(),1,route+' picker name');
+     }
      const pickerAudit=await pickers.evaluateAll(labels=>labels.map(label=>{
        const input=label.querySelector('input[type="file"]');
        const inputStyle=input?getComputedStyle(input):null;
@@ -54,6 +68,8 @@ try{
        if(await input.isEnabled()){
          await input.focus();
          assert.notEqual(await pickers.first().evaluate(el=>getComputedStyle(el).outlineStyle),'none',route+' file picker must show keyboard focus');
+         await drop(pickers.first(),[{name:'invalid.txt',mimeType:'text/plain',bytes:[1,2,3]}]);
+         await page.locator('#audio-status[data-state="error"]').waitFor();
        }
      }
      const progress=page.locator('#audio-progress');
@@ -122,6 +138,7 @@ try{
    await page.setViewportSize({width:375,height:812});
    await page.locator('#audio-file').setInputFiles(fixture);
    await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
+   assert.match(await page.locator('.audio-converter-panel').textContent(),/voice\.wav/);
  }
  async function processAudio(run,result){
    await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
@@ -145,7 +162,8 @@ try{
  await prepare('volume','#audio-volume-run');await processAudio('#audio-volume-run','#audio-volume-result');
  await page.locator('#audio-volume-mode-normalize').check();assert.equal(await page.locator('#audio-volume-result').isVisible(),false);
  await page.goto(origin+'/merge/',{waitUntil:'networkidle'});
- await page.locator('#audio-files').setInputFiles([fixture,{...fixture,name:'second.wav'}]);
+ const bytes=[...fixture.buffer];
+ await drop(page.locator('.audio-file-picker'),[{name:fixture.name,mimeType:fixture.mimeType,bytes},{name:'second.wav',mimeType:fixture.mimeType,bytes}]);
  await page.waitForFunction(()=>!document.querySelector('#audio-merge-run').disabled,null,{timeout:30000});
  const rows=page.locator('#audio-merge-list .audio-merge-item');
  assert.equal(await rows.first().locator('button').first().isDisabled(),true);

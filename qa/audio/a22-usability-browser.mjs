@@ -52,8 +52,12 @@ try{
      assert.equal(new Set(icons).size,16,route+' icons must be unique');
      const activePressed=await page.locator('#audio-categories [data-cat="all"]').getAttribute('aria-pressed');
      assert.equal(activePressed,'true',route+' all tab must be pressed');
-     const cssDebug=await page.evaluate(()=>({direction:document.documentElement.dataset.direction,sheets:[...document.styleSheets].map(sheet=>({href:sheet.href,rules:[...sheet.cssRules].filter(rule=>rule.cssText.includes('cat-tab')).map(rule=>rule.cssText)}))}));
-     console.log('AUDIO CSS RULES',JSON.stringify(cssDebug));
+     const cssDebug=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
+       const style=getComputedStyle(el),root=getComputedStyle(document.documentElement);
+       const probe=document.createElement('button');probe.className='cat-tab';probe.setAttribute('aria-pressed','true');el.closest('.audio-home').append(probe);
+       const probeStyle=getComputedStyle(probe);const data={direction:document.documentElement.dataset.direction,theme:document.documentElement.dataset.theme,pressed:el.getAttribute('aria-pressed'),matchesAudio:el.matches(':root[data-direction="audio"] .cat-tab[aria-pressed="true"]'),inline:el.getAttribute('style'),background:style.backgroundColor,backgroundValue:style.background,localAccentSoft:style.getPropertyValue('--accent-soft'),rootAccentSoft:root.getPropertyValue('--accent-soft'),inkPrimary:root.getPropertyValue('--ink-primary'),probeBackground:probeStyle.backgroundColor};probe.remove();return data;
+     });
+     console.log('AUDIO CSS DEBUG',JSON.stringify(cssDebug));
      const activeColors=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
        const actual=getComputedStyle(el).backgroundColor;
        const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();

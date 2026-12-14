@@ -305,10 +305,10 @@ export async function convertToWav(
     if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
     const outputDuration = (endFrame - startFrame) / sampleRate;
     const fadeIn = trimRange?.fadeInSeconds ?? 0, fadeOut = trimRange?.fadeOutSeconds ?? 0;
-    if (!Number.isFinite(fadeIn) || !Number.isFinite(fadeOut) || fadeIn < 0 || fadeOut < 0 || fadeIn + fadeOut > (trimRange ? trimRange.endSeconds - trimRange.startSeconds : outputDuration) + 1e-9) throw new AudioEngineError('invalid-range');
-    const fadeInFrames = Math.min(endFrame - startFrame, Math.round(fadeIn * sampleRate));
-    const fadeOutFrames = Math.min(endFrame - startFrame - fadeInFrames, Math.round(fadeOut * sampleRate));
-    const fadeProcessor = fadeInFrames || fadeOutFrames ? (await import('./fade.ts')).applyFades : undefined;
+    const fadeProcessor = trimRange && (fadeIn!==0 || fadeOut!==0)
+      ? (await import('./fade.ts')).createFadeProcessor(channels,sampleRate,endFrame-startFrame,fadeIn,fadeOut,trimRange.endSeconds-trimRange.startSeconds)
+      : undefined;
+    if(fadeProcessor===null)throw new AudioEngineError('invalid-range');
     if (format === 'opus') {
       if (![32000,48000,64000,96000,128000,160000,192000].includes(bitrate)) throw new AudioEngineError('invalid-range');
       if (!await media.canEncodeAudio('opus', { sampleRate, numberOfChannels: channels, bitrate })) throw new AudioEngineError('codec-unavailable');
@@ -316,11 +316,10 @@ export async function convertToWav(
     if (format === 'mp3') {
       if (![32000,48000,64000,96000,128000,160000,192000,256000,320000].includes(bitrate)) throw new AudioEngineError('invalid-range');
       const config = { sampleRate, numberOfChannels: channels, bitrate };
-      if (!await media.canEncodeAudio('mp3', config)) {
-        try { await (await import('./mp3-encoder.ts')).enableMp3Encoder(); }
-        catch { throw new AudioEngineError('engine-load'); }
-      }
-      if (!await media.canEncodeAudio('mp3', config)) throw new AudioEngineError('codec-unavailable');
+      let supported:boolean;
+      try { supported=await (await import('./mp3-encoder.ts')).enableMp3Encoder(config); }
+      catch { throw new AudioEngineError('engine-load'); }
+      if (!supported) throw new AudioEngineError('codec-unavailable');
     }
     const mime = format === 'mp3' ? 'audio/mpeg' : format === 'opus' ? 'audio/ogg' : 'audio/wav';
     const extension = format === 'mp3' ? 'mp3' : format === 'opus' ? 'ogg' : 'wav';
@@ -366,7 +365,7 @@ export async function convertToWav(
       const data = new Float32Array(frames * channels);
       try {
         sample.copyTo(data, { format: 'f32', planeIndex: 0, frameOffset, frameCount: frames });
-        if (fadeProcessor) fadeProcessor(data, channels, sampleStartFrame + frameOffset - startFrame, endFrame - startFrame, fadeInFrames, fadeOutFrames);
+        if (fadeProcessor) fadeProcessor(data, sampleStartFrame + frameOffset - startFrame);
         await write(eq?eq.push(data):denoiser?denoiser.push(data):remover?remover.push(data):data);
       } finally { sample.close(); }
       scannedFrames += frames;

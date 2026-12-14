@@ -1,4 +1,9 @@
 const paths: Record<string, string> = {
+  'audio-bell': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  'audio-tag': '<path d="M20 13 13 20 3 10V4h6z"/><circle cx="7.5" cy="7.5" r="1"/>',
+  'audio-split': '<path d="M12 3v7m0 4v7M5 7h4l3 5 3 5h4M5 17h4l3-5"/><circle cx="5" cy="7" r="2"/><circle cx="19" cy="17" r="2"/>',
+  'audio-music': '<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/>',
+  'audio-reverse': '<path d="M4 7h13a4 4 0 0 1 0 8H7m0 0 4-4m-4 4 4 4"/>',
   'audio-record': '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>',
   video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
   'audio-wave': '<path d="M3 12h2m2-5v10m4-14v18m4-14v10m4-7v4h2"/>',

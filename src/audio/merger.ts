@@ -26,7 +26,7 @@ const messages = {
     atLeast:'Choose at least two audio files.',tooMany:'You can merge up to 20 files at a time.',
     tooLarge:'The total size of selected files must not exceed 128 MiB.',
     invalid:'Could not read this audio file. Check its format and integrity.',
-    unsupported:'This audio format or processing profile isn't supported by this tool.',
+    unsupported:'This audio format or processing profile is not supported by this tool.',
     limits:'The merged file exceeds local processing limits. Reduce the number or duration of files.',
     quota:'Not enough local storage. Free up space and try again.',
     engine:'Could not load the audio engine. Reload the page and try again.',

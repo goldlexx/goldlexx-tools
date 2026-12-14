@@ -19,7 +19,7 @@ const messages = {
     probing:'Checking audio file…',ready:'Recording is ready to process.',working:'Changing speed while preserving pitch…',
     processing:'Processing audio in your browser…',finalizing:'Saving WAV…',done:'The recording with the new speed is ready.',
     noFile:'Choose an audio file first.',invalid:'Could not read this audio file. Check its format and integrity.',
-    unsupported:'This audio format or processing profile isn't supported by this tool.',
+    unsupported:'This audio format or processing profile is not supported by this tool.',
     limits:'The file or output exceeds current limits. Try a smaller or shorter file.',
     quota:'Not enough local storage. Free up space and try again.',
     engine:'Could not load the audio engine. Reload the page and try again.',

@@ -17,7 +17,7 @@ const messages = {
   en: {
     probing:'Checking audio file…', ready:'File is ready to process.', working:'Processing locally in your browser…',
     done:'Audio file is ready to download.', noFile:'Choose an audio file first.', invalid:'Could not read this audio file. Check its format and integrity.',
-    unsupported:'This audio format or processing profile isn't supported by this tool.',
+    unsupported:'This audio format or processing profile is not supported by this tool.',
     limits:'The file or output exceeds the current browser storage limits. Check the file size and recording duration.',
     quota:'Not enough local storage. Free up space and try again.',
     engine:'Could not load the audio engine. Reload the page and try again.',

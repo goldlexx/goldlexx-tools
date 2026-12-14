@@ -4,7 +4,7 @@ import { checkInputSize, checkBaselineWav, checkConversionProfile, checkConversi
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
-import { AudioDispatcher, cleanupStaleAudioTempFiles } from '../../src/audio/dispatcher.ts';
+import { readOpfsFile, cleanupStaleAudioTempFiles } from '../../src/audio/opfs-results.ts';
 import { audioCategories, audioTools } from '../../src/audio/registry.ts';
 assert.equal(audioTools.length,16);
 assert.equal(new Set(audioTools.map(t=>t.id)).size,16);
@@ -120,41 +120,32 @@ const previousNavigator=Object.getOwnPropertyDescriptor(globalThis,'navigator');
 const heldResultLocks=new Set();
 const resultLockPrefix='goldlexx-audio-result:';
 const staleKey='job-00000000-0000-4000-8000-000000000001.wav';
-let opfsKey='';
-let opfsOutputExists=true;
-let staleOrphanExists=true;
-const largeOpfsBlob=new Blob([new Uint8Array(16*MiB+1)],{type:'audio/wav'});
+const smallKey='job-00000000-0000-4000-8000-000000000002.wav';
+const largeKey='job-00000000-0000-4000-8000-000000000003.wav';
+const smallBlob=new Blob([new Uint8Array(45)],{type:'audio/wav'});
+const largeBlob=new Blob([new Uint8Array(16*MiB+1)],{type:'audio/wav'});
+const opfsFiles=new Map([
+  [staleKey,{blob:new Blob([Uint8Array.of(1)],{type:'audio/wav'}),lastModified:0}],
+  [smallKey,{blob:smallBlob,lastModified:0}],
+  [largeKey,{blob:largeBlob,lastModified:0}],
+]);
 const opfsDirectory={
   async getFileHandle(key){
-    assert.equal(key,opfsKey);
+    const entry=opfsFiles.get(key);
+    if(!entry)throw new DOMException('Missing OPFS file','NotFoundError');
     return {async getFile(){
       assert.ok(heldResultLocks.has(resultLockPrefix+key),'result lock must be acquired before reading the OPFS snapshot');
-      return largeOpfsBlob;
+      return entry.blob;
     }};
   },
   async removeEntry(key){
     assert.ok(heldResultLocks.has(resultLockPrefix+key),'OPFS entry removal must happen while its result lock is held');
-    if(key===opfsKey)opfsOutputExists=false;
-    else if(key===staleKey)staleOrphanExists=false;
-    else throw new Error('Unexpected OPFS cleanup key: '+key);
+    if(!opfsFiles.delete(key))throw new DOMException('Missing OPFS file','NotFoundError');
   },
   async *entries(){
-    if(opfsOutputExists)yield [opfsKey,{kind:'file',getFile:async()=>({lastModified:0})}];
-    if(staleOrphanExists)yield [staleKey,{kind:'file',getFile:async()=>({lastModified:0})}];
+    for(const [key,entry] of opfsFiles)yield [key,{kind:'file',getFile:async()=>({lastModified:entry.lastModified})}];
   },
 };
-class FakeOpfsWorker{
-  onmessage=null;onerror=null;onmessageerror=null;
-  postMessage(request){
-    opfsKey='job-'+request.jobId+'.wav';
-    queueMicrotask(()=>this.onmessage?.({data:{
-      type:'complete',jobId:request.jobId,fileName:'result.wav',bytes:largeOpfsBlob.size,
-      durationSeconds:1,sampleRate:48000,channels:1,mime:'audio/wav',
-      output:{kind:'opfs',key:opfsKey},
-    }}));
-  }
-  terminate(){}
-}
 try{
   Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
     storage:{getDirectory:async()=>({getDirectoryHandle:async()=>opfsDirectory})},
@@ -166,19 +157,24 @@ try{
       finally{heldResultLocks.delete(name);}
     }},
   }});
-  const dispatcher=new AudioDispatcher(()=>new FakeOpfsWorker());
-  const result=await dispatcher.convertToWav({name:'source.wav',size:128});
-  const lockName=resultLockPrefix+opfsKey;
-  assert.equal(result.storage,'opfs','large OPFS results must remain on disk instead of being copied into RAM');
-  assert.equal(heldResultLocks.has(lockName),true,'the result lock must remain held while a large output is in use');
+  const small=await readOpfsFile(smallKey);
+  assert.equal(small.storage,'buffer','small OPFS outputs must be materialized before unlinking');
+  assert.equal(small.file.size,smallBlob.size);
+  assert.equal(opfsFiles.has(smallKey),false,'small OPFS files must be removed after materialization');
+  assert.equal(heldResultLocks.has(resultLockPrefix+smallKey),false,'small result locks must be released after materialization');
+
+  const large=await readOpfsFile(largeKey);
+  const largeLock=resultLockPrefix+largeKey;
+  assert.equal(large.storage,'opfs','large outputs must remain on disk instead of being copied into RAM');
+  assert.equal(large.file.size,largeBlob.size);
+  assert.equal(heldResultLocks.has(largeLock),true,'large result locks must remain held while a result is in use');
   await cleanupStaleAudioTempFiles(-1);
-  assert.equal(opfsOutputExists,true,'stale cleanup must not remove an actively locked result');
-  assert.equal(staleOrphanExists,false,'stale cleanup must still remove an unrelated orphan file');
-  await result.cleanup?.();
+  assert.equal(opfsFiles.has(largeKey),true,'stale cleanup must not remove an actively locked result');
+  assert.equal(opfsFiles.has(staleKey),false,'stale cleanup must still remove an unrelated orphan file');
+  await large.cleanup();
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(heldResultLocks.has(lockName),false,'clearing the result must release its cross-tab lock');
-  assert.equal(opfsOutputExists,false,'clearing the result must remove its OPFS file');
-  dispatcher.dispose();
+  assert.equal(heldResultLocks.has(largeLock),false,'clearing a large result must release its cross-tab lock');
+  assert.equal(opfsFiles.has(largeKey),false,'clearing a large result must remove its OPFS file');
 }finally{
   if(previousNavigator)Object.defineProperty(globalThis,'navigator',previousNavigator);
   else delete globalThis.navigator;

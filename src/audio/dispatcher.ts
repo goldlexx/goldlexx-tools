@@ -37,6 +37,24 @@ async function cleanupJobFiles(jobId:string){
     }
   }catch{/* Storage unavailable or already removed. */}
 }
+export async function cleanupStaleAudioTempFiles(maxAgeMs=30*60*1000):Promise<void>{
+  try{
+    const storage=navigator.storage as unknown as {getDirectory?:()=>Promise<any>};
+    if(typeof storage.getDirectory!=='function')return;
+    const root=await storage.getDirectory();
+    const directory=await root.getDirectoryHandle(TEMP_DIRECTORY);
+    const entries=(directory as {entries?:()=>AsyncIterableIterator<[string,any]>}).entries;
+    if(typeof entries!=='function')return;
+    const now=Date.now();
+    for await(const [name,handle] of entries.call(directory)){
+      if(handle.kind!=='file'||!/^job-[a-f0-9-]{36}\.(?:wav|mp3|ogg|opus|flac|m4a|m4r)$/i.test(name))continue;
+      try{
+        const file=await handle.getFile();
+        if(now-file.lastModified>=maxAgeMs)await directory.removeEntry(name);
+      }catch{/* An active, locked or already removed file is left untouched. */}
+    }
+  }catch{/* OPFS is unavailable or not permitted in this browser. */}
+}
 export class AudioDispatcher {
   private stopActive: (() => void) | undefined;
   private disposed = false;

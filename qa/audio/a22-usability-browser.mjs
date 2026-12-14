@@ -148,6 +148,7 @@ try{
  }
  async function processAudio(run,result){
    await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
+   await page.setViewportSize({width:375,height:320});
    await page.evaluate(()=>window.scrollTo(0,0));
    await page.locator('#audio-result-jump').waitFor({state:'visible',timeout:5000});
    await page.locator('#audio-result-jump').click();
@@ -155,6 +156,18 @@ try{
      const panel=document.querySelector(selector);if(!panel)return false;
      const rect=panel.getBoundingClientRect();return rect.top<innerHeight&&rect.bottom>0;
    },result);
+   const tempFiles=await page.evaluate(async()=>{
+     if(typeof navigator.storage?.getDirectory!=='function')return null;
+     try{
+       const root=await navigator.storage.getDirectory();
+       const directory=await root.getDirectoryHandle('goldlexx-audio-temp');
+       const names=[];
+       for await(const [name,handle] of directory.entries())if(handle.kind==='file'&&name.startsWith('job-'))names.push(name);
+       return names;
+     }catch{return [];}
+   });
+   if(tempFiles!==null)assert.deepEqual(tempFiles,[],'completed results must not leave OPFS job files');
+   await page.setViewportSize({width:375,height:812});
    await checkAxe();
  }
  await prepare('convert','#audio-convert-run');

@@ -7,6 +7,7 @@ import { applyHeaderTheme, bindHeaderMenu, bindPrivatePrivacy } from '../ui/shel
 import { readInitialTheme, saveThemePreference } from '../ui/theme.ts';
 import { bindToolSearch } from '../ui/tool-search.ts';
 import { bindAudioCatalog } from './catalog.ts';
+import { cleanupStaleAudioTempFiles } from './dispatcher.ts';
 import { bindAudioMobileFeedback } from './mobile-feedback.ts';
 import { bindAudioConverter } from './converter.ts';
 import { bindAudioTrimmer } from './trimmer.ts';
@@ -47,6 +48,7 @@ for(const picker of document.querySelectorAll<HTMLLabelElement>('.audio-file-pic
   });
 }
 bindAudioMobileFeedback(lang);
+void cleanupStaleAudioTempFiles();
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{scope:import.meta.env.BASE_URL}).catch(()=>{});

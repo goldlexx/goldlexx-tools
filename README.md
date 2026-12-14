@@ -25,10 +25,10 @@ Goldlexx Tools — единая платформа бесплатных брау
 | --- | --- | --- | --- |
 | **PHOTO** | [photo.goldlexx.ru](https://photo.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **DOCUMENTS** | [docs.goldlexx.ru](https://docs.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
-| **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | Production: 16 инструментов, SHA `2085fea` | `src/audio/`; A19 объединён с main |
+| **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | Production: 16 инструментов, SHA `1dc8dc6` | `src/audio/`; A19 объединён с main |
 | **VIDEO** | Будущий раздел | Планируется | Разработка ещё не начата |
 
-PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `2085fea8202f8aa83590e0d9d1908e0263acb7ce`, финальная матрица Chromium/Firefox/WebKit успешна. Исходники объединены с main в A19. VIDEO отложен.
+PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `1dc8dc68755d1ed5759ddeaae30b4bd0d2da9154`. Для этого релиза прошли CI и Fast feedback: A22 проверил загрузчик в Chromium на 34 RU/EN маршрутах, четырёх ширинах, светлой/тёмной темах и WCAG; A8 проверил реальное извлечение аудио из видео. Исходники объединены с main в A19. VIDEO отложен.
 
 ## PHOTO · инструменты для изображений
 

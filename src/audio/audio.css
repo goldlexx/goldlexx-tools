@@ -233,3 +233,16 @@ html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Ch
 @media(min-width:768px) {
   .audio-result-jump { left:auto; right:24px; width:auto; min-width:240px; transform:none; }
 }
+
+
+/* AUDIO mobile footer: keep support on its own centered row. */
+@media(max-width:480px) {
+  :root[data-direction="audio"] .site-footer__nav {
+    display:grid; grid-template-columns:repeat(2,minmax(0,max-content));
+    align-items:center; justify-content:start; gap:4px 16px;
+  }
+  :root[data-direction="audio"] .site-footer__nav .footer-directions { grid-column:1/-1; }
+  :root[data-direction="audio"] .site-footer__nav .support-btn {
+    grid-column:1/-1; justify-self:center; margin-top:4px;
+  }
+}

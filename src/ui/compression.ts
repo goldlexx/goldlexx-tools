@@ -371,7 +371,7 @@ export function mountCompression(
       : dirty && !running
         ? c.dirtyHint
         : photo
-          ? (issue ? '' : (photos.length === 1 && photoState === c.done && total ? '' : photoState))
+          ? (issue || aggregateResult || (photos.length === 1 && photoState === c.done && total) ? '' : photoState)
           : c.choosePhotoHint;
     const summary = collageControls?.hasInvalidRatio() ? collageControls.invalidRatioMessage() : [total, emptyHint].filter(Boolean).join(' · ');
     if (status.textContent !== summary) status.textContent = summary;

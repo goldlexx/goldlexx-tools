@@ -95,6 +95,13 @@ for (const engine of offline ? [chromium] : [chromium, firefox, webkit]) {
         report.push({ engine: engine.name(), version: browser.version(), lang, tool, name, artifact, offline, downloadEvent: Boolean(download) });
         await writeFile(resolve(output, 'matrix.json'), JSON.stringify(report, null, 2));
       }
+      if (offline) {
+        const other = lang === 'ru' ? 'en' : 'ru';
+        await page.locator(`#lang-switch [data-lang-switch="${other}"]`).click();
+        await page.waitForFunction(lang => document.documentElement.lang === lang, other);
+        assert.equal(await page.locator('#photo-name').innerText(), 'sample.heic');
+        await page.locator('#compress-download').waitFor();
+      }
       assert.deepEqual(errors, [], engine.name() + ' ' + lang);
       assert.deepEqual(unexpected, [], engine.name() + ' ' + lang);
       await context.close();
@@ -103,4 +110,4 @@ for (const engine of offline ? [chromium] : [chromium, firefox, webkit]) {
     await browser.close();
   }
 }
-console.log(`${report.length} downloaded PHOTO outputs with matching MIME and extension`);
+console.log(`${report.length} PHOTO outputs with matching MIME and extension (${report.filter(row => row.downloadEvent).length} browser download events)`);

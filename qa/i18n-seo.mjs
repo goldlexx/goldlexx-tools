@@ -215,6 +215,7 @@ export async function verifyI18nInteractive(page, url, axeCheck) {
   assert.equal(await page.locator('[data-pdf-format="fit"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await csp.getAttribute('content'), policy);
   await page.locator('#compress-download').waitFor();
+  assert.equal(await page.locator('#compression-state').innerText(), 'PDF ready · 1 page');
 
   // Mobile drawer auto-closes when viewport widens past breakpoint (DEF-F7).
   await page.setViewportSize({ width: 390, height: 844 });

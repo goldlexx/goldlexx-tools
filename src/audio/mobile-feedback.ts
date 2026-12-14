@@ -10,6 +10,7 @@ function formatBytes(bytes:number,lang:'ru'|'en') {
 export function bindAudioMobileFeedback(lang:'ru'|'en') {
   const root=document.querySelector<HTMLElement>('.audio-workspace[data-audio-tool]');
   if(!root)return;
+  const stickyHeaderBottom=()=>root.querySelector<HTMLElement>('.site-header')?.getBoundingClientRect().bottom??0;
   const revealError=(element:HTMLElement)=>{
     const message=element.textContent?.trim()??'';
     const isError=element.dataset.state==='error'||element.classList.contains('audio-range-hint');
@@ -20,7 +21,7 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
       if(!element.isConnected||element.textContent?.trim()!==message||
         !(element.dataset.state==='error'||element.classList.contains('audio-range-hint')))return;
       const rect=element.getBoundingClientRect();
-      if(rect.top<0||rect.bottom>window.innerHeight){
+      if(rect.top<stickyHeaderBottom()||rect.bottom>window.innerHeight){
         const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
         element.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'});
       }
@@ -80,7 +81,7 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
       // Reveal the confirmation only when it would otherwise remain off-screen.
       requestAnimationFrame(()=>{
         const rect=feedback.getBoundingClientRect();
-        if(rect.top<0||rect.bottom>window.innerHeight){
+        if(rect.top<stickyHeaderBottom()||rect.bottom>window.innerHeight){
           const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
           feedback.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'});
         }
@@ -131,8 +132,8 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
     // still below the fold, so measuring the panel itself gives a false positive.
     const resultAction=activePanel.querySelector<HTMLElement>('button[id$="-download"],button[id$="-zip"]')??activePanel;
     const rect=resultAction.getBoundingClientRect();
-    const stickyHeaderBottom=root.querySelector<HTMLElement>('.site-header')?.getBoundingClientRect().bottom??0;
-    const shouldHide=rect.top>=stickyHeaderBottom&&rect.bottom<=window.innerHeight;
+    const headerBottom=stickyHeaderBottom();
+    const shouldHide=rect.top>=headerBottom&&rect.bottom<=window.innerHeight;
     if(jump.hidden!==shouldHide)jump.hidden=shouldHide;
   };
   const observer=new MutationObserver(updateJump);

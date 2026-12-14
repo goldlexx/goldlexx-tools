@@ -32,6 +32,30 @@ try{
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' overflow '+width);
    }
    if(slug){
+     const pickers=page.locator('.audio-file-picker');
+     const pickerAudit=await pickers.evaluateAll(labels=>labels.map(label=>{
+       const input=label.querySelector('input[type="file"]');
+       const inputStyle=input?getComputedStyle(input):null;
+       const buttonStyle=getComputedStyle(label,'::after');
+       return {
+         inputCount:label.querySelectorAll('input[type="file"]').length,
+         inputPosition:inputStyle?.position,
+         inputWidth:inputStyle?.width,
+         inputHeight:inputStyle?.height,
+         inputClipPath:inputStyle?.clipPath,
+         buttonContent:buttonStyle.content,
+         buttonDisplay:buttonStyle.display,
+         buttonMinHeight:buttonStyle.minHeight
+       };
+     }));
+     assert.ok(pickerAudit.every(item=>item.inputCount===1&&item.inputPosition==='absolute'&&item.inputWidth==='1px'&&item.inputHeight==='1px'&&item.inputClipPath==='inset(50%)'&&item.buttonContent!=='none'&&item.buttonContent!=='normal'&&item.buttonDisplay==='inline-flex'&&parseFloat(item.buttonMinHeight)>=44),route+' must show one centered custom file button and keep one accessible native input');
+     if(pickerAudit.length){
+       const input=pickers.first().locator('input[type="file"]').first();
+       if(await input.isEnabled()){
+         await input.focus();
+         assert.notEqual(await pickers.first().evaluate(el=>getComputedStyle(el).outlineStyle),'none',route+' file picker must show keyboard focus');
+       }
+     }
      const progress=page.locator('#audio-progress');
      if(await progress.count())assert.ok(await progress.getAttribute('aria-label'),route+' missing progress name');
      assert.equal(await page.locator('.privacy-bar').count(),1);
@@ -134,5 +158,5 @@ try{
  await page.screenshot({path:'qa-results/a22/'+name+'-merge-mobile.png',fullPage:true});
  await page.goto(origin+'/',{waitUntil:'networkidle'});await page.screenshot({path:'qa-results/a22/'+name+'-catalog-mobile.png',fullPage:true});
  assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
- console.log('A22 '+name+': 34 localized routes, 4 widths, theme and WCAG checks, seven outdated-result scenarios passed');
+ console.log('A22 '+name+': 34 localized routes, 4 widths, single accessible upload button, theme and WCAG checks, seven result invalidation scenarios passed');
 }finally{await browser?.close();server.kill('SIGTERM');}

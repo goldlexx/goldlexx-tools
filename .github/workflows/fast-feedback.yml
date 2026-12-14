@@ -157,6 +157,12 @@ jobs:
           AUDIO_PRODUCTION: 'true'
           SITE_ORIGIN: https://audio.goldlexx.ru
         run: node qa/audio/a7-browser.mjs
+      - name: AUDIO upload UI, responsive and accessibility regression
+        if: steps.changed.outputs.audio == 'true'
+        env:
+          IMAGE_TOOLS_DIRECTION: audio
+          AUDIO_BROWSER: chromium
+        run: node qa/audio/a22-usability-browser.mjs
       - name: Install FFmpeg for real video-extraction acceptance
         if: steps.changed.outputs.audio == 'true'
         run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)

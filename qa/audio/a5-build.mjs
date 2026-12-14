@@ -17,7 +17,7 @@ for(const [file,lang] of [['speed/index.html','ru'],['en/speed/index.html','en']
 }
 for(const [file,lang] of [['index.html','ru'],['en/index.html','en']]){
   const html=await readFile(new URL(file,dir),'utf8');
-  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,9);
+  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,10);
   assert.match(html,lang==='ru'?/Скорость аудио/:/Audio speed/);
   assert.ok(html.includes('speed/'),'catalog must link to the speed tool route');
 }

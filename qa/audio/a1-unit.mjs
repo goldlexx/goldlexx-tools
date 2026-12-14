@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB } from '../../src/audio/limits.ts';
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
+import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
 import { audioTools } from '../../src/audio/registry.ts';
-assert.equal(audioTools.length,9);
-assert.equal(new Set(audioTools.map(t=>t.id)).size,9);
+assert.equal(audioTools.length,10);
+assert.equal(new Set(audioTools.map(t=>t.id)).size,10);
 assert.equal(checkInputSize(1),null);
 assert.equal(checkInputSize(128*MiB),null);
 assert.equal(checkInputSize(128*MiB+1),'limits');
@@ -46,3 +47,20 @@ const oneSide=new Float32Array(48000*2);for(let i=1;i<oneSide.length;i+=2)oneSid
 assert.equal(stereo.push(oneSide).length+stereo.finish().length,oneSide.length);
 const short=new SilenceRemover(48000,1,-40,.5);
 assert.equal(short.push(new Float32Array(4800)).length+short.finish().length,4800);
+
+assert.equal(validEqGains([0,0,0,0,0]),true);
+assert.equal(validEqGains([13,0,0,0,0]),false);
+assert.equal(validEqGains([0,0,0,NaN,0]),false);
+const eqInput=Float32Array.from({length:48000},(_,i)=>.05*Math.sin(2*Math.PI*80*i/48000));
+const eqFlat=new AudioEqualizer(48000,1,[0,0,0,0,0]);
+assert.deepEqual(eqFlat.push(eqInput.slice()),eqInput);
+const boosted=new AudioEqualizer(48000,1,[8,0,0,0,0]).push(eqInput.slice());
+const rmsEq=x=>Math.sqrt(x.subarray(24000).reduce((s,v)=>s+v*v,0)/24000);
+assert.ok(rmsEq(boosted)/rmsEq(eqInput)>2.4&&rmsEq(boosted)/rmsEq(eqInput)<2.6);
+const cut=new AudioEqualizer(48000,1,[-8,0,0,0,0]).push(eqInput.slice());
+assert.ok(rmsEq(cut)/rmsEq(eqInput)>.38&&rmsEq(cut)/rmsEq(eqInput)<.42);
+const eqStereo=new Float32Array(96000);for(let i=0;i<48000;i++)eqStereo[i*2]=eqInput[i];
+const stereoEq=new AudioEqualizer(48000,2,[8,4,0,0,0]);
+const chunksEq=[stereoEq.push(eqStereo.slice(0,4802)),stereoEq.push(eqStereo.slice(4802))];
+assert.ok(chunksEq.every(chunk=>chunk.every((v,i)=>i%2===0||v===0)));
+assert.ok(new AudioEqualizer(44100,1,[12,12,12,12,12]).push(Float32Array.from({length:44100},(_,i)=>.99*Math.sin(2*Math.PI*250*i/44100))).every(v=>Number.isFinite(v)&&Math.abs(v)<1));

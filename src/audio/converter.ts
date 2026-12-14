@@ -46,7 +46,7 @@ function errorText(code:AudioErrorCode,t:AudioMessages) {
   return t.failed;
 }
 export function bindAudioConverter(lang:'ru'|'en') {
-  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"], [data-audio-tool="denoise"]');
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"], [data-audio-tool="denoise"], [data-audio-tool="equalizer"]');
   if(!root)return;
   const t=messages[lang];
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
@@ -55,6 +55,12 @@ export function bindAudioConverter(lang:'ru'|'en') {
   const compress=root.dataset.audioTool==='compress';
   const silence=root.dataset.audioTool==='silence';
   const denoise=root.dataset.audioTool==='denoise';
+  const equalizer=root.dataset.audioTool==='equalizer';
+  const bands=[...root.querySelectorAll<HTMLInputElement>('[data-eq-band]')];
+  const preset=root.querySelector<HTMLSelectElement>('#audio-eq-preset');
+  const presets:Record<string,number[]>={flat:[0,0,0,0,0],bass:[8,4,0,0,0],voice:[-4,-2,3,5,0],treble:[0,0,0,4,7]};
+  preset?.addEventListener('change',()=>{const values=presets[preset.value];if(values)bands.forEach((band,i)=>band.value=String(values[i]));});
+  bands.forEach(band=>band.addEventListener('input',()=>{if(preset)preset.value='custom';}));
   const strength=root.querySelector<HTMLInputElement>('#audio-denoise-strength');
   const threshold=root.querySelector<HTMLInputElement>('#audio-silence-threshold');
   const pause=root.querySelector<HTMLInputElement>('#audio-silence-duration');
@@ -77,7 +83,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
   const setBusy=(busy:boolean)=>{
-    fileInput.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;if(strength)strength.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
+    fileInput.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;if(strength)strength.disabled=busy;if(preset)preset.disabled=busy;bands.forEach(band=>band.disabled=busy);run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;
   };
   const showProfile=(value:AudioInputProfile)=>{
@@ -113,6 +119,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
   });
   run.addEventListener('click',async()=>{
     if(!selected||!profile){setStatus(t.noFile,true);return;}
+    if(equalizer&&(bands.length!==5||bands.some(band=>!band.value||!band.validity.valid))){setStatus(lang==='ru'?'Укажите усиление от −12 до +12 дБ.':'Choose gains between −12 and +12 dB.',true);return;}
     if(denoise&&(!strength?.value||!strength.validity.valid)){setStatus(lang==='ru'?'Укажите силу от 0 до 100%.':'Choose strength from 0 to 100%.',true);return;}
     if(silence&&(!threshold?.value||!pause?.value||!threshold.validity.valid||!pause.validity.valid)){setStatus(lang==='ru'?'Проверьте порог и длительность паузы.':'Check threshold and pause duration.',true);return;}
     const targetKiB=target?.value?Number(target.value):undefined;
@@ -123,7 +130,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await (denoise?dispatcher.denoiseToWav(selected,Number(strength!.value)/100,controller.signal,onProgress):silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
+      const value=await (equalizer?dispatcher.equalizeToWav(selected,bands.map(band=>Number(band.value)),controller.signal,onProgress):denoise?dispatcher.denoiseToWav(selected,Number(strength!.value)/100,controller.signal,onProgress):silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;

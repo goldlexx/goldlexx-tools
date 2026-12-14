@@ -144,6 +144,31 @@ try{
   const noiseDownload=page.waitForEvent('download');
   await page.locator('#audio-download').click();
   assert.equal((await noiseDownload).suggestedFilename(),'noise-fixture-denoised.wav');
+  await page.goto(origin+'/equalizer/',{waitUntil:'networkidle'});
+  const bassFixture=Buffer.from(input);const bassData=dataChunk(bassFixture);
+  for(let i=0;i<bassData.length/4;i++){bassData.writeInt16LE(Math.round(1800*Math.sin(2*Math.PI*80*i/48000)),i*4);bassData.writeInt16LE(0,i*4+2);}
+  await page.locator('#audio-file').setInputFiles({name:'eq-fixture.wav',mimeType:'audio/wav',buffer:bassFixture});
+  await page.waitForFunction(()=>document.querySelector('#audio-convert-run')?.disabled===false,null,{timeout:30000});
+  await page.evaluate(()=>document.querySelector('[data-audio-tool="equalizer"]').addEventListener('audio:result',event=>{window.__audioBlob=event.detail.blob;}));
+  await page.locator('#audio-convert-run').click();
+  await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
+  const eqDry=Buffer.from(await page.evaluate(async()=>Array.from(new Uint8Array(await window.__audioBlob.arrayBuffer()))));
+  assert.deepEqual(dataChunk(eqDry),bassData);
+  await page.locator('#audio-eq-preset').selectOption('bass');
+  assert.equal(await page.locator('#audio-eq-0').inputValue(),'8');
+  await page.locator('#audio-convert-run').click();
+  await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
+  const eqWet=Buffer.from(await page.evaluate(async()=>Array.from(new Uint8Array(await window.__audioBlob.arrayBuffer()))));
+  const eqData=dataChunk(eqWet);
+  assert.equal(eqData.length,bassData.length);
+  let dryPower=0,wetPower=0;
+  for(let i=96000;i<eqData.length;i+=4){dryPower+=bassData.readInt16LE(i)**2;wetPower+=eqData.readInt16LE(i)**2;assert.equal(eqData.readInt16LE(i+2),0);}
+  assert.ok(wetPower/dryPower>4,'bass preset should materially boost the 80 Hz band');
+  await page.locator('#audio-eq-0').fill('-6');
+  assert.equal(await page.locator('#audio-eq-preset').inputValue(),'custom');
+  const eqDownload=page.waitForEvent('download');
+  await page.locator('#audio-download').click();
+  assert.equal((await eqDownload).suggestedFilename(),'eq-fixture-equalized.wav');
   assert.deepEqual(external,[],'audio processing must not call external origins');
   assert.deepEqual(nonGet,[],'audio files must never be uploaded');
   console.log('AUDIO A1 Chromium end-to-end WAV Worker test passed');

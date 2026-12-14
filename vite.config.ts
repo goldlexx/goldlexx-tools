@@ -40,10 +40,10 @@ export default defineConfig({
           } catch(error) { next(error); }
           return;
         }
-        if(includeAudio && [base,base+'en/',base+'convert/',base+'en/convert/',base+'compress/',base+'en/compress/',base+'trim/',base+'en/trim/',base+'split/',base+'en/split/',base+'silence/',base+'en/silence/',base+'denoise/',base+'en/denoise/',base+'merge/',base+'en/merge/',base+'volume/',base+'en/volume/',base+'speed/',base+'en/speed/'].includes(path)) {
+        if(includeAudio && [base,base+'en/',base+'convert/',base+'en/convert/',base+'compress/',base+'en/compress/',base+'trim/',base+'en/trim/',base+'split/',base+'en/split/',base+'silence/',base+'en/silence/',base+'denoise/',base+'en/denoise/',base+'equalizer/',base+'en/equalizer/',base+'merge/',base+'en/merge/',base+'volume/',base+'en/volume/',base+'speed/',base+'en/speed/'].includes(path)) {
           try {
             const template=await readFile(resolve(import.meta.dirname,'audio.html'),'utf8');
-            const tool=path.endsWith('/convert/')?'convert':path.endsWith('/compress/')?'compress':path.endsWith('/trim/')?'trim':path.endsWith('/split/')?'split':path.endsWith('/silence/')?'silence':path.endsWith('/denoise/')?'denoise':path.endsWith('/merge/')?'merge':path.endsWith('/volume/')?'volume':path.endsWith('/speed/')?'speed':undefined;
+            const tool=path.endsWith('/convert/')?'convert':path.endsWith('/compress/')?'compress':path.endsWith('/trim/')?'trim':path.endsWith('/split/')?'split':path.endsWith('/silence/')?'silence':path.endsWith('/denoise/')?'denoise':path.endsWith('/equalizer/')?'equalizer':path.endsWith('/merge/')?'merge':path.endsWith('/volume/')?'volume':path.endsWith('/speed/')?'speed':undefined;
             res.setHeader('Content-Type','text/html; charset=utf-8');
             res.end(await server.transformIndexHtml(path,renderAudioHtml(template,lang,base,false,tool)));
           } catch(error) { next(error); }

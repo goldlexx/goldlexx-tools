@@ -266,6 +266,7 @@ export async function convertToWav(
   bitrate = 96000,
   silence?: { thresholdDb: number; minPauseSeconds: number },
   denoise?: { strength: number },
+  equalizer?: { gains: number[] },
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
@@ -329,6 +330,8 @@ export async function convertToWav(
       remover=new SilenceRemover(sampleRate,channels,silence.thresholdDb,silence.minPauseSeconds);
     }
     if(denoise&&denoise.strength>0){try{denoiser=await (await import('./denoise.ts')).SpeechDenoiser.create(channels,denoise.strength,signal);}catch{if(signal.aborted)throw new AudioEngineError('cancelled');throw new AudioEngineError('engine-load');}}
+    let eq: import('./equalizer.ts').AudioEqualizer | undefined;
+    if(equalizer){const {AudioEqualizer,validEqGains}=await import('./equalizer.ts');if(!validEqGains(equalizer.gains))throw new AudioEngineError('invalid-range');eq=new AudioEqualizer(sampleRate,channels,equalizer.gains);}
     const write=async(data:Float32Array)=>{
       if(!data.length)return;
       const block=new media.AudioSample({data,format:'f32',numberOfChannels:channels,sampleRate,timestamp:processedFrames/sampleRate});
@@ -347,7 +350,7 @@ export async function convertToWav(
       const data = new Float32Array(frames * channels);
       try {
         sample.copyTo(data, { format: 'f32', planeIndex: 0, frameOffset, frameCount: frames });
-        await write(denoiser?denoiser.push(data):remover?remover.push(data):data);
+        await write(eq?eq.push(data):denoiser?denoiser.push(data):remover?remover.push(data):data);
       } finally { sample.close(); }
       scannedFrames += frames;
       progress({ phase: 'process', processedFrames:scannedFrames, totalFrames });
@@ -362,7 +365,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (equalizer ? '-equalized' : denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };

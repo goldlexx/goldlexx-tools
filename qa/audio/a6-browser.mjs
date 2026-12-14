@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const origin='http://127.0.0.1:4178';
-const routes=['/','/convert/','/compress/','/trim/','/split/','/silence/','/denoise/','/merge/','/volume/','/speed/','/en/','/en/convert/','/en/compress/','/en/trim/','/en/split/','/en/silence/','/en/denoise/','/en/merge/','/en/volume/','/en/speed/'];
+const routes=['/','/convert/','/compress/','/trim/','/split/','/silence/','/denoise/','/equalizer/','/merge/','/volume/','/speed/','/en/','/en/convert/','/en/compress/','/en/trim/','/en/split/','/en/silence/','/en/denoise/','/en/equalizer/','/en/merge/','/en/volume/','/en/speed/'];
 const viewports=[{width:320,height:780},{width:375,height:812},{width:768,height:900},{width:1280,height:900}];
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4178','--strictPort'],{stdio:'ignore',env:process.env});
 let browser;
@@ -29,7 +29,7 @@ try{
     await page.goto(origin+route,{waitUntil:'networkidle'});
     assert.equal(await page.locator('.site-header').count(),1,'shared header missing on '+route);
     assert.equal(await page.locator('.site-footer').count(),1,'shared footer missing on '+route);
-    const slug=['convert','compress','trim','split','silence','denoise','merge','volume','speed'].find(value=>route.endsWith('/'+value+'/'));
+    const slug=['convert','compress','trim','split','silence','denoise','equalizer','merge','volume','speed'].find(value=>route.endsWith('/'+value+'/'));
     const expectedEn=(route.startsWith('/en/')?'/':'/en/')+(slug?slug+'/':'');
     const target=await page.locator('a[data-lang-switch="'+(route.startsWith('/en/')?'ru':'en')+'"]').first().getAttribute('href');
     assert.equal(target,expectedEn,'language switch must preserve tool route '+route);
@@ -55,14 +55,14 @@ try{
     if(route==='/'){
       assert.equal(await page.locator('.audio-home__trust').count(),0,'redundant trust strip removed');
       assert.equal(await page.locator('.audio-preview-note').count(),0,'redundant intro note removed');
-      assert.equal(await page.locator('.audio-active-card').count(),9,'nine active tools');
+      assert.equal(await page.locator('.audio-active-card').count(),10,'ten active tools');
       assert.equal(await page.locator('#audio-search, .audio-home .directory-toolbar .cmd-search').count(),0,'catalog has no extra inline search field');
       await page.locator('#audio-categories [data-cat="edit"]').click();
-      assert.equal(await page.locator('.audio-active-card:visible').count(),7,'edit category shows seven active tools');
+      assert.equal(await page.locator('.audio-active-card:visible').count(),8,'edit category shows eight active tools');
       await page.locator('#audio-categories [data-cat="format"]').click();
       assert.equal(await page.locator('.audio-active-card:visible').count(),2,'format category shows two active tools');
       await page.locator('#audio-categories [data-cat="all"]').click();
-      assert.equal(await page.locator('.audio-active-card:visible').count(),9,'nine active tools');
+      assert.equal(await page.locator('.audio-active-card:visible').count(),10,'ten active tools');
     }
     if(route==='/speed/'){
       assert.equal(await page.locator('.subbar').count(),1,'audio workspace uses shared heading');

@@ -3,9 +3,9 @@ import { audioTools, audioToolPath } from '../../src/audio/registry.ts';
 import { searchTools, searchResultLink } from '../../src/ui/tool-search.ts';
 
 const active=audioTools.filter(tool=>tool.route);
-assert.equal(active.length,9,'nine implemented audio tools');
+assert.equal(active.length,10,'ten implemented audio tools');
 assert.equal(audioTools.filter(tool=>!tool.route).length,0,'all current catalog entries are implemented');
-for(const route of ['convert','compress','trim','split','silence','denoise','merge','volume','speed']){
+for(const route of ['convert','compress','trim','split','silence','denoise','equalizer','merge','volume','speed']){
   assert.equal(audioToolPath(route,'ru'),'/'+route+'/');
   assert.equal(audioToolPath(route,'en'),'/en/'+route+'/');
 }
@@ -15,6 +15,7 @@ assert.ok(all.some(item=>item.id==='audio-compress'&&item.href==='/compress/'));
 assert.ok(all.some(item=>item.id==='audio-split'&&item.href==='/split/'));
 assert.ok(all.some(item=>item.id==='audio-silence'&&item.href==='/silence/'));
 assert.ok(all.some(item=>item.id==='audio-denoise'&&item.href==='/denoise/'));
+assert.ok(all.some(item=>item.id==='audio-equalizer'&&item.href==='/equalizer/'));
 const speed=searchTools('ru','/','скорость','audio');
 assert.equal(speed.length,1);
 assert.equal(speed[0].id,'audio-speed');

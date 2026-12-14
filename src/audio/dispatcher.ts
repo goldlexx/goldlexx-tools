@@ -27,6 +27,9 @@ export class AudioDispatcher {
   convertToOpus(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, bitrate = 96000): Promise<AudioResult> {
     return this.request({ type: 'convert-opus', jobId: crypto.randomUUID(), file, bitrate }, signal, onProgress);
   }
+  equalizeToWav(file:File,gains:number[],signal?:AbortSignal,onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
+    return this.request({type:'equalizer-wav',jobId:crypto.randomUUID(),file,gains},signal,onProgress);
+  }
   denoiseToWav(file:File,strength:number,signal?:AbortSignal,onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
     return this.request({type:'denoise-wav',jobId:crypto.randomUUID(),file,strength},signal,onProgress);
   }

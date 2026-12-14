@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const dir=new URL('../../dist-audio/',import.meta.url);
 const origin='https://audio.goldlexx.ru';
-const routes=['','convert/','compress/','trim/','split/','silence/','denoise/','equalizer/','merge/','volume/','speed/'];
+const routes=['','convert/','compress/','trim/','split/','silence/','denoise/','equalizer/','pitch/','merge/','volume/','speed/'];
 const urls=[];
 for(const lang of ['ru','en']){
   const prefix=lang==='en'?'en/':'';
@@ -25,7 +25,7 @@ for(const html of [homeRu,homeEn]){
   assert.doesNotMatch(html,/audio-home__trust|audio-preview-note|Пять аудиоинструментов|Five audio tools/);
   assert.ok(html.includes('id="audio-categories"'));
   assert.doesNotMatch(html,/id="audio-search"|data-audio-search|class="cmd-search"/);
-  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,10);
+  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,11);
 }
 for(const path of ['trim/index.html','en/trim/index.html']){
   const html=await readFile(new URL(path,dir),'utf8');

@@ -70,6 +70,13 @@ export function checkBaselineWav(profile: Pick<AudioInputProfile,'durationSecond
   const bytes = wavPcm16Bytes(pcmFrameCountForDuration(durationSeconds,sampleRate), channels);
   return checkOutputSize(bytes, storage);
 }
+export function checkConversionOutputProfile(
+  profile: Pick<AudioInputProfile,'durationSeconds'|'sampleRate'|'channels'>,
+  storage: AudioStorage,
+  format: 'wav'|'compressed',
+): AudioErrorCode | null {
+  return format === 'wav' ? checkBaselineWav(profile,storage) : checkConversionProfile(profile);
+}
 export function safeAudioBaseName(name: string): string {
   const leaf = name.replace(/\\/g, '/').split('/').pop() ?? '';
   const base = leaf.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^\.+/, '').replace(/^-+|-+$/g, '').slice(0, 60);

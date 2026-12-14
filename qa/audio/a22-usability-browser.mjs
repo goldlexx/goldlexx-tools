@@ -12,6 +12,7 @@ const origin='http://127.0.0.1:'+port,server=spawn(process.execPath,['node_modul
 let log='';server.stdout.on('data',d=>log+=d);server.stderr.on('data',d=>log+=d);
 const tools=['convert','compress','extract','trim','ringtone','split','silence','denoise','equalizer','pitch','reverse','record','metadata','merge','volume','speed'];
 function wav(){const rate=48000,frames=rate*2,buf=Buffer.alloc(44+frames*2);buf.write('RIFF',0);buf.writeUInt32LE(buf.length-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*2,28);buf.writeUInt16LE(2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(frames*2,40);for(let i=0;i<frames;i++)buf.writeInt16LE(Math.round(8000*Math.sin(i*2*Math.PI*440/rate)),44+2*i);return buf;}
+function wavOfBytes(size){const rate=48000,channels=2,dataBytes=size-44;assert.ok(dataBytes>0&&dataBytes%(channels*2)===0);const frames=dataBytes/(channels*2),buf=Buffer.alloc(size);buf.write('RIFF',0);buf.writeUInt32LE(size-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(channels,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*channels*2,28);buf.writeUInt16LE(channels*2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(dataBytes,40);return buf;}
 let browser;
 try{
  let ready=false;for(let i=0;i<120;i++){try{if((await fetch(origin+'/')).ok){ready=true;break;}}catch{}if(server.exitCode!==null)break;await sleep(250);}assert.ok(ready,log);
@@ -144,7 +145,7 @@ try{
  }
  const fixture={name:'voice.wav',mimeType:'audio/wav',buffer:wav()};
  // The real conversion/preview scenarios below exercise OPFS snapshots after cleanup.
- async function prepare(slug,run){
+ async function prepare(slug,run,selectedFixture=fixture){
    await page.goto(origin+'/'+slug+'/',{waitUntil:'domcontentloaded'});
    await page.setViewportSize({width:375,height:320});
    await page.locator('.audio-file-picker').evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));
@@ -164,10 +165,11 @@ try{
        window.__audioQaFeedbackDelay=performance.now()-changeStarted;
      },{capture:true,once:true});
    });
-   await page.locator('#audio-file').setInputFiles(fixture);
+   await page.locator('#audio-file').setInputFiles(selectedFixture);
    const immediate=await page.locator('.audio-selection-feedback').evaluate(el=>({hidden:el.hidden,text:el.textContent??''}));
    assert.equal(immediate.hidden,false,'file selection feedback must appear in the change event');
-   assert.match(immediate.text,/voice\.wav/,'selected file name must appear immediately');
+   const escapedName=selectedFixture.name.replaceAll('.','\\\\.');
+   assert.match(immediate.text,new RegExp(escapedName),'selected file name must appear immediately');
    assert.match(immediate.text,/Checking|Проверяем/,'the probing state must appear immediately');
    const feedbackTiming=await page.evaluate(()=>({delay:window.__audioQaFeedbackDelay,visible:window.__audioQaFeedbackVisible}));
    assert.equal(feedbackTiming.visible,true,'file feedback must be present synchronously in the change event');
@@ -180,8 +182,9 @@ try{
    await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
    assert.match(await page.locator('.audio-converter-panel').textContent(),/voice\.wav/);
    await page.locator('.audio-selection-feedback').waitFor({state:'visible'});
-   assert.match(await page.locator('.audio-selection-feedback').textContent(),/voice\.wav/);
-   assert.match(await page.locator('.audio-selection-feedback').textContent(),/KiB/);
+   const feedbackText=await page.locator('.audio-selection-feedback').textContent();
+   assert.match(feedbackText,new RegExp(escapedName));
+   assert.match(feedbackText,selectedFixture.buffer.byteLength>=1024**2?/MiB/:/KiB/);
  }
  async function processAudio(run,result){
    await page.setViewportSize({width:375,height:320});
@@ -244,6 +247,12 @@ try{
    }
    await page.setViewportSize({width:375,height:812});
    await checkAxe();
+ }
+ const oneMiBFixture={name:'one-mib.wav',mimeType:'audio/wav',buffer:wavOfBytes(1024*1024)};
+ const elevenMiBFixture={name:'eleven-mib.wav',mimeType:'audio/wav',buffer:wavOfBytes(11*1024*1024)};
+ for(const inputFixture of [oneMiBFixture,elevenMiBFixture]){
+   await prepare('convert','#audio-convert-run',inputFixture);
+   await processAudio('#audio-convert-run','#audio-result');
  }
  await prepare('convert','#audio-convert-run');
  assert.equal(await page.locator('#audio-mp3-quality').isVisible(),false);

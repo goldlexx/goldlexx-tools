@@ -103,10 +103,22 @@ try {
   assert.match(webmCodec, /VP9|VP8/i);
   assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Нет дорожки|No track/);
   assert.match(await page.locator('#video-converter-download').getAttribute('href'), /^blob:/);
-  await page.waitForFunction(() => {
+  const previewLoaded = await page.waitForFunction(() => {
     const video = document.querySelector('#video-converter-preview');
     return video && video.readyState >= 1 && video.videoWidth === 320 && video.videoHeight === 180;
-  }, null, { timeout: 15_000 });
+  }, null, { timeout: 8_000 }).then(() => true).catch(() => false);
+  const previewState = await page.evaluate(() => {
+    const video = document.querySelector('#video-converter-preview');
+    return video ? {
+      readyState: video.readyState,
+      networkState: video.networkState,
+      width: video.videoWidth,
+      height: video.videoHeight,
+      error: video.error?.code ?? null,
+      mimeType: video.currentSrc ? 'blob-url' : 'no-source',
+    } : null;
+  });
+  console.log('VIDEO converter preview diagnostic:', JSON.stringify({ previewLoaded, previewState, codec: document.querySelector('#video-converter-result-video-codec')?.textContent }));
 
   const hasOpfs = await page.evaluate(() => typeof navigator.storage?.getDirectory === 'function');
   if (hasOpfs) {

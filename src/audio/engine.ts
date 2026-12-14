@@ -70,10 +70,12 @@ function makeBufferWriter(mime: string): OutputWriter {
       const parts: BlobPart[] = [];
       for (let offset = 0; offset < length; offset += blockSize) {
         const block = blocks[offset / blockSize] ?? new Uint8Array(blockSize);
-        const copy = block.subarray(0, Math.min(blockSize, length - offset)).slice();
-        parts.push(copy.buffer as ArrayBuffer);
+        // Blob snapshots the view itself; avoid an additional full-output copy.
+        parts.push(block.subarray(0, Math.min(blockSize, length - offset)) as Uint8Array<ArrayBuffer>);
       }
-      return { bytes: length, output: { kind: 'blob', blob: new Blob(parts, { type: mime }) } };
+      const blob=new Blob(parts,{type:mime});
+      blocks.length=0;parts.length=0;
+      return { bytes: length, output: { kind: 'blob', blob } };
     },
     async abort() { closed = true; blocks.length = 0; length = 0; },
   };

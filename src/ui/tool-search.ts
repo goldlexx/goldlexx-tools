@@ -28,6 +28,7 @@ const keywords: Record<string,string> = {
   'audio-ringtone':'рингтон мелодия звонок на телефон обрезать музыку ringtone maker phone ring',
   'audio-reverse':'обратное воспроизведение аудио задом наперед реверс reverse audio backwards',
   'audio-record':'диктофон записать звук голос микрофон voice recorder record audio microphone',
+  'audio-metadata':'метаданные теги mp3 id3 обложка альбом исполнитель metadata tags cover art',
   'audio-compress':'аудио сжатие сжать размер битрейт compress bitrate reduce size',
   'audio-convert':'аудио конвертер конвертировать преобразовать wav mp3 flac ogg opus m4a',
   'audio-trim':'аудио обрезать вырезать фрагмент начало конец trim cut',

@@ -4,6 +4,7 @@ import { checkInputSize, checkBaselineWav, checkConversionProfile, checkConversi
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
+import { AudioDispatcher, cleanupStaleAudioTempFiles } from '../../src/audio/dispatcher.ts';
 import { audioCategories, audioTools } from '../../src/audio/registry.ts';
 assert.equal(audioTools.length,16);
 assert.equal(new Set(audioTools.map(t=>t.id)).size,16);
@@ -113,3 +114,72 @@ assert.equal(recordingExtension('audio/mp4;codecs=mp4a.40.2'),'m4a');
 assert.equal(recordingExtension('video/webm'),null);
 assert.equal(formatRecordingTime(65.8),'01:05');
 assert.equal(formatRecordingTime(600),'10:00');
+
+
+const previousNavigator=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+const heldResultLocks=new Set();
+const resultLockPrefix='goldlexx-audio-result:';
+const staleKey='job-00000000-0000-4000-8000-000000000001.wav';
+let opfsKey='';
+let opfsOutputExists=true;
+let staleOrphanExists=true;
+const largeOpfsBlob=new Blob([new Uint8Array(16*MiB+1)],{type:'audio/wav'});
+const opfsDirectory={
+  async getFileHandle(key){
+    assert.equal(key,opfsKey);
+    return {async getFile(){
+      assert.ok(heldResultLocks.has(resultLockPrefix+key),'result lock must be acquired before reading the OPFS snapshot');
+      return largeOpfsBlob;
+    }};
+  },
+  async removeEntry(key){
+    assert.ok(heldResultLocks.has(resultLockPrefix+key),'OPFS entry removal must happen while its result lock is held');
+    if(key===opfsKey)opfsOutputExists=false;
+    else if(key===staleKey)staleOrphanExists=false;
+    else throw new Error('Unexpected OPFS cleanup key: '+key);
+  },
+  async *entries(){
+    if(opfsOutputExists)yield [opfsKey,{kind:'file',getFile:async()=>({lastModified:0})}];
+    if(staleOrphanExists)yield [staleKey,{kind:'file',getFile:async()=>({lastModified:0})}];
+  },
+};
+class FakeOpfsWorker{
+  onmessage=null;onerror=null;onmessageerror=null;
+  postMessage(request){
+    opfsKey='job-'+request.jobId+'.wav';
+    queueMicrotask(()=>this.onmessage?.({data:{
+      type:'complete',jobId:request.jobId,fileName:'result.wav',bytes:largeOpfsBlob.size,
+      durationSeconds:1,sampleRate:48000,channels:1,mime:'audio/wav',
+      output:{kind:'opfs',key:opfsKey},
+    }}));
+  }
+  terminate(){}
+}
+try{
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
+    storage:{getDirectory:async()=>({getDirectoryHandle:async()=>opfsDirectory})},
+    locks:{request:async(name,options,callback)=>{
+      if(options.ifAvailable&&heldResultLocks.has(name))return callback(null);
+      assert.equal(heldResultLocks.has(name),false,'unexpected duplicate result lock');
+      heldResultLocks.add(name);
+      try{return await callback({name});}
+      finally{heldResultLocks.delete(name);}
+    }},
+  }});
+  const dispatcher=new AudioDispatcher(()=>new FakeOpfsWorker());
+  const result=await dispatcher.convertToWav({name:'source.wav',size:128});
+  const lockName=resultLockPrefix+opfsKey;
+  assert.equal(result.storage,'opfs','large OPFS results must remain on disk instead of being copied into RAM');
+  assert.equal(heldResultLocks.has(lockName),true,'the result lock must remain held while a large output is in use');
+  await cleanupStaleAudioTempFiles(-1);
+  assert.equal(opfsOutputExists,true,'stale cleanup must not remove an actively locked result');
+  assert.equal(staleOrphanExists,false,'stale cleanup must still remove an unrelated orphan file');
+  await result.cleanup?.();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(heldResultLocks.has(lockName),false,'clearing the result must release its cross-tab lock');
+  assert.equal(opfsOutputExists,false,'clearing the result must remove its OPFS file');
+  dispatcher.dispose();
+}finally{
+  if(previousNavigator)Object.defineProperty(globalThis,'navigator',previousNavigator);
+  else delete globalThis.navigator;
+}

@@ -54,6 +54,8 @@ const app=await readFile(new URL('../../src/audio/app.ts',import.meta.url),'utf8
 assert.ok(app.includes('serviceWorker.register'));
 const notices=await readFile(new URL('THIRD-PARTY-NOTICES.txt',dir),'utf8');
 assert.ok(notices.includes('Mediabunny 1.66.7'));
+assert.ok(notices.includes('@mediabunny/mp3-encoder 1.66.7')&&notices.includes('LAME 3.100'));
+assert.match(worker,/mediabunny-mp3-encoder\.worker-[^\s"/]+\.js/);
 assert.ok(notices.includes('RNNoise 0.1')&&notices.includes('Redistribution and use in source and binary forms'));
 assert.match(worker,/rnnoise-[^\s"/]+\.wasm/);
 console.log('AUDIO A7 production sitemap, metadata, service worker and legal notices checks passed');

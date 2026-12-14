@@ -65,7 +65,7 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
   jump.id='audio-result-jump';
   jump.className='btn btn--primary audio-result-jump';
   jump.hidden=true;
-  jump.textContent=lang==='ru'?'К результату':'View result';
+  jump.textContent=lang==='ru'?'Результат готов — перейти':'Result ready — view';
   const readyStatus=document.createElement('span');
   readyStatus.id='audio-result-ready-status';
   readyStatus.className='audio-result-ready-status';

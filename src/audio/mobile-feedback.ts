@@ -13,13 +13,13 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
   const stickyHeaderBottom=()=>root.querySelector<HTMLElement>('.site-header')?.getBoundingClientRect().bottom??0;
   const revealError=(element:HTMLElement)=>{
     const message=element.textContent?.trim()??'';
-    const isError=element.dataset.state==='error'||element.classList.contains('audio-range-hint');
+    const isError=element.dataset.state==='error';
     if(!isError||!message){delete element.dataset.revealedMessage;return;}
     if(element.dataset.revealedMessage===message)return;
     element.dataset.revealedMessage=message;
     requestAnimationFrame(()=>{
       if(!element.isConnected||element.textContent?.trim()!==message||
-        !(element.dataset.state==='error'||element.classList.contains('audio-range-hint')))return;
+        element.dataset.state!=='error')return;
       const rect=element.getBoundingClientRect();
       if(rect.top<stickyHeaderBottom()||rect.bottom>window.innerHeight){
         const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;

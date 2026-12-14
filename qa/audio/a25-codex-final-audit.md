@@ -34,6 +34,12 @@ node qa/audio/a5-unit.mjs
 node qa/audio/a6-unit.mjs
 node qa/audio/a7-unit.mjs
 node qa/audio/a21-resample-unit.mjs
+node qa/audio/a1-build.mjs
+node qa/audio/a2-build.mjs
+node qa/audio/a3-build.mjs
+node qa/audio/a4-build.mjs
+node qa/audio/a5-build.mjs
+node qa/audio/a6-build.mjs
 node qa/audio/a7-build.mjs
 ```
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const dir=new URL('../../dist-audio/',import.meta.url);
 const origin='https://audio.goldlexx.ru';
-const routes=['','convert/','compress/','extract/','trim/','ringtone/','split/','silence/','denoise/','equalizer/','pitch/','reverse/','record/','merge/','volume/','speed/'];
+const routes=['','convert/','compress/','extract/','trim/','ringtone/','split/','silence/','denoise/','equalizer/','pitch/','reverse/','record/','metadata/','merge/','volume/','speed/'];
 const urls=[];
 for(const lang of ['ru','en']){
   const prefix=lang==='en'?'en/':'';
@@ -25,7 +25,7 @@ for(const html of [homeRu,homeEn]){
   assert.doesNotMatch(html,/audio-home__trust|audio-preview-note|Пять аудиоинструментов|Five audio tools/);
   assert.ok(html.includes('id="audio-categories"'));
   assert.doesNotMatch(html,/id="audio-search"|data-audio-search|class="cmd-search"/);
-  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,15);
+  assert.equal((html.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,16);
 }
 for(const path of ['trim/index.html','en/trim/index.html']){
   const html=await readFile(new URL(path,dir),'utf8');
@@ -47,7 +47,7 @@ assert.ok(notFound.includes('noindex,nofollow'));
 const worker=await readFile(new URL('sw.js',dir),'utf8');
 assert.ok(worker.includes('goldlexx-audio-'));
 assert.ok(worker.includes('crypto.subtle.digest'));
-for(const path of ['/','/en/','/convert/','/en/convert/','/compress/','/en/compress/','/extract/','/en/extract/','/trim/','/en/trim/','/ringtone/','/en/ringtone/','/split/','/en/split/','/silence/','/en/silence/','/denoise/','/en/denoise/','/equalizer/','/en/equalizer/','/pitch/','/en/pitch/','/reverse/','/en/reverse/','/record/','/en/record/','/merge/','/en/merge/','/volume/','/en/volume/','/speed/','/en/speed/'])assert.ok(worker.includes('"'+path+'"'),'offline cache missing '+path);
+for(const path of ['/','/en/','/convert/','/en/convert/','/compress/','/en/compress/','/extract/','/en/extract/','/trim/','/en/trim/','/ringtone/','/en/ringtone/','/split/','/en/split/','/silence/','/en/silence/','/denoise/','/en/denoise/','/equalizer/','/en/equalizer/','/pitch/','/en/pitch/','/reverse/','/en/reverse/','/record/','/en/record/','/metadata/','/en/metadata/','/merge/','/en/merge/','/volume/','/en/volume/','/speed/','/en/speed/'])assert.ok(worker.includes('"'+path+'"'),'offline cache missing '+path);
 assert.ok(worker.includes('skipWaiting'));
 assert.ok(worker.includes('clients.claim'));
 const app=await readFile(new URL('../../src/audio/app.ts',import.meta.url),'utf8');

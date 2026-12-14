@@ -105,6 +105,8 @@ jobs:
 
       - name: Build combined site and run type checks
         if: steps.changed.outputs.non_audio == 'true'
+        env:
+          VITE_YM_ID: '99999999'
         run: npm run build
       - name: Responsive smoke test for portal, photo and documents
         if: steps.changed.outputs.non_audio == 'true'
@@ -127,6 +129,8 @@ jobs:
         run: node qa/d7-directions.mjs
       - name: PORTAL production Chromium smoke (SW updates, SRI, offline and interactions)
         if: steps.changed.outputs.portal == 'true'
+        env:
+          VITE_YM_ID: '99999999'
         run: node qa/portal-static.mjs
 
       - name: Build production AUDIO and run unit + SEO checks

@@ -57,6 +57,18 @@ Use stereo PCM16 fixtures at 88.2 kHz and 96 kHz. Keep the fixture files local t
 - [ ] No extra frame is added by floating-point duration rounding.
 - [ ] After rejection, controls recover and no temporary OPFS job file remains.
 
+## P2 — input sizes and fallback limits
+
+- [ ] In standard OPFS mode, valid local WAV inputs of exactly 1 MiB and approximately 11 MiB can both be selected, probed and processed.
+- [ ] If the in-memory fallback can be forced, verify an approximately 11 MiB stereo PCM16 output at 96 kHz / 30.04 seconds is accepted.
+- [ ] In the same fallback mode, verify an approximately 11 MiB stereo PCM16 output at 48 kHz / 60.07 seconds is rejected specifically by the 60-second duration limit, with a clear message rather than a decode error.
+- [ ] After a rejected file, select a valid file and confirm the tool recovers without reloading.
+
+## P2 — footer
+
+- [ ] Check the Russian and English footer at 360 px and 411 px.
+- [ ] Confirm the support button stays aligned with the footer links and does not overlap or create horizontal scrolling.
+
 ## OPFS and cleanup
 
 - [ ] A small output (up to 16 MiB) remains playable/downloadable after its temporary OPFS entry is removed.

@@ -93,7 +93,7 @@ export async function cleanupStaleAudioTempFiles(maxAgeMs=30*60*1000):Promise<vo
     const safeAge=locks?maxAgeMs:Math.max(maxAgeMs,24*60*60*1000);
     const now=Date.now();
     for await(const [name,handle] of entries.call(directory)){
-      if(handle.kind!=='file'||!/^job-[a-f0-9-]{36}\\.(?:wav|mp3|ogg|opus|flac|m4a|m4r)$/i.test(name))continue;
+      if(handle.kind!=='file'||!/^job-[a-f0-9-]{36}\.(?:wav|mp3|ogg|opus|flac|m4a|m4r)$/i.test(name))continue;
       try{
         const file=await handle.getFile();
         if(now-file.lastModified<safeAge)continue;

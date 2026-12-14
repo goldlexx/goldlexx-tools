@@ -219,12 +219,13 @@ try{
    },result);
    assert.ok(panelTop>=headerBottom-2,'result heading must not be hidden under the sticky header');
    const downloadAction=page.locator(result).locator('button[id$="-download"],button[id$="-zip"]').first();
-   const downloadBounds=await downloadAction.boundingBox();
-   assert.ok(downloadBounds,'completed result must expose a download control');
-   const downloadVisible=downloadBounds.y>=0&&downloadBounds.y+downloadBounds.height<=await page.evaluate(()=>innerHeight);
+   const downloadBounds=await downloadAction.evaluate(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom};});
+   assert.ok(Number.isFinite(downloadBounds.top),'completed result must expose a download control');
+   const viewportHeight=await page.evaluate(()=>innerHeight);
+   const downloadVisible=downloadBounds.top>=0&&downloadBounds.bottom<=viewportHeight;
    if(!downloadVisible)assert.equal(await page.locator('#audio-result-jump').isVisible(),true,'keep the result jump visible while the download control remains below the fold');
    await downloadAction.evaluate(el=>el.scrollIntoView({block:'center',behavior:'auto'}));
-   await page.waitForFunction(()=>document.querySelector('#audio-result-jump')?.hidden===true,{timeout:5000});
+   await page.waitForFunction(()=>document.querySelector('#audio-result-jump')?.hidden===true,null,{timeout:5000});
    const preview=page.locator(result+' audio');
    if(await preview.count()){
      await preview.evaluate(audio=>{audio.preload='metadata';audio.load();});

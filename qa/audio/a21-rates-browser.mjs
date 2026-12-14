@@ -52,10 +52,21 @@ try{
     assert.equal(output.readUInt32LE(24),rate);assert.equal(output.readUInt16LE(22),channels);
     assert.deepEqual(dataChunk(output),dataChunk(input),'PCM must survive '+rate+' Hz / '+channels+' ch');
   }
-  await page.locator('#audio-output-format').selectOption('mp3');
-  await page.locator('#audio-convert-run').click();
-  await page.waitForFunction(()=>document.querySelector('#audio-status').dataset.state==='error');
-  assert.match(await page.locator('#audio-status').textContent(),/не поддерживается/);
+  for(const rate of [8000,16000,32000,88200,96000]){
+    await select(rate,1,'#audio-convert-run');
+    for(const format of ['mp3','m4a','opus']){
+      await page.locator('#audio-output-format').selectOption(format);
+      const output=await result('#audio-convert-run','#audio-result');
+      const info=await page.evaluate(async()=>{
+        const ctx=new AudioContext({sampleRate:48000});
+        try{const b=await ctx.decodeAudioData(await window.__result.blob.arrayBuffer());return {duration:b.duration,channels:b.numberOfChannels};}finally{await ctx.close();}
+      });
+      assert.equal(info.channels,1);assert.ok(Math.abs(info.duration-1)<.15,format+' duration '+rate);
+      assert.ok(output.length>1000);
+      assert.match(await page.locator('#audio-result-details').textContent(),/48000 Hz/);
+    }
+    await page.locator('#audio-output-format').selectOption('wav');
+  }
   await open('trim');
   for(const rate of [8000,16000,22050,24000,32000,96000]){
     const input=await select(rate,1,'#audio-trim-run');

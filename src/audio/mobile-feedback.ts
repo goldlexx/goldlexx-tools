@@ -115,12 +115,16 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
     actions.insertBefore(readyStatus,jump.nextSibling);
   }else root.append(jump,readyStatus);
   let activePanel:HTMLElement|undefined;
+  let revealPending=true;
   const updateJump=()=>{
-    activePanel=panels.filter(panel=>!panel.hidden&&panel.isConnected).at(-1);
+    const nextPanel=panels.filter(panel=>!panel.hidden&&panel.isConnected).at(-1);
+    if(nextPanel!==activePanel)revealPending=true;
+    activePanel=nextPanel;
     if(!activePanel){
       if(!jump.hidden)jump.hidden=true;
       if(!readyStatus.hidden)readyStatus.hidden=true;
       if(readyStatus.textContent)readyStatus.textContent='';
+      revealPending=true;
       return;
     }
     const readyMessage=lang==='ru'?'Результат готов.':'The result is ready.';
@@ -135,6 +139,17 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
     const headerBottom=stickyHeaderBottom();
     const shouldHide=rect.top>=headerBottom&&rect.bottom<=window.innerHeight;
     if(jump.hidden!==shouldHide)jump.hidden=shouldHide;
+    if(revealPending){
+      revealPending=false;
+      if(!shouldHide)requestAnimationFrame(()=>{
+        if(jump.hidden||!activePanel)return;
+        const jumpRect=jump.getBoundingClientRect();
+        if(jumpRect.top<headerBottom||jumpRect.bottom>window.innerHeight){
+          const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+          jump.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'});
+        }
+      });
+    }
   };
   const observer=new MutationObserver(updateJump);
   for(const panel of panels)observer.observe(panel,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});

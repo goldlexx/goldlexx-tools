@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:net';
+import {once} from 'node:events';
+import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {chromium,firefox,webkit} from 'playwright';
+const socket=createServer();socket.listen(0,'127.0.0.1');await once(socket,'listening');const port=String(socket.address().port);await new Promise(r=>socket.close(r));
+const origin='http://127.0.0.1:'+port,server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:['ignore','pipe','pipe'],env:process.env});
+let log='';server.stdout.on('data',d=>log+=d);server.stderr.on('data',d=>log+=d);
+const tools=['convert','compress','extract','trim','ringtone','split','silence','denoise','equalizer','pitch','reverse','record','metadata','merge','volume','speed'];
+function wav(){const rate=48000,frames=rate*2,buf=Buffer.alloc(44+frames*2);buf.write('RIFF',0);buf.writeUInt32LE(buf.length-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*2,28);buf.writeUInt16LE(2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(frames*2,40);for(let i=0;i<frames;i++)buf.writeInt16LE(Math.round(8000*Math.sin(i*2*Math.PI*440/rate)),44+2*i);return buf;}
+let browser;
+try{
+ let ready=false;for(let i=0;i<120;i++){try{if((await fetch(origin+'/')).ok){ready=true;break;}}catch{}if(server.exitCode!==null)break;await sleep(250);}assert.ok(ready,log);
+ const name=process.env.AUDIO_BROWSER||'chromium',engine={chromium,firefox,webkit}[name];
+ browser=await engine.launch({headless:true,...(name==='chromium'?{args:['--no-sandbox']}: {})});
+ const context=await browser.newContext({viewport:{width:375,height:812},reducedMotion:'reduce'}),page=await context.newPage();
+ const external=[],uploads=[],errors=[];
+ context.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))external.push(r.url());if(!['GET','HEAD'].includes(r.method()))uploads.push(r.method());});
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript({path:resolve('node_modules/axe-core/axe.min.js')});
+ const checkAxe=async()=>{await page.mouse.move(0,0);await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});const v=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.filter(v=>['critical','serious'].includes(v.impact)).map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary,checks:n.any.map(a=>a.data)}))}));});assert.deepEqual(v,[],page.url());};
+ const sizes=[320,375,768,1280];
+ for(const lang of ['ru','en'])for(const slug of ['',...tools]){
+   const route=(lang==='en'?'/en/':'/')+(slug?slug+'/':'');
+   await page.goto(origin+route,{waitUntil:'networkidle'});await page.locator('.site-header').waitFor();
+   assert.equal(await page.locator('html').getAttribute('lang'),lang);
+   for(const width of sizes){
+     await page.setViewportSize({width,height:900});
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' overflow '+width);
+   }
+   if(slug){
+     const progress=page.locator('#audio-progress');
+     if(await progress.count())assert.ok(await progress.getAttribute('aria-label'),route+' missing progress name');
+     assert.equal(await page.locator('.privacy-bar').count(),1);
+   }else assert.equal(await page.locator('.audio-active-card').count(),16);
+   await page.setViewportSize({width:375,height:812});await checkAxe();
+ }
+ // Use the real theme control, then test dark workspaces.
+ await page.setViewportSize({width:1280,height:900});
+ const prior=await page.locator('html').getAttribute('data-theme');await page.locator('#theme-toggle').click();
+ await page.waitForFunction(old=>document.documentElement.getAttribute('data-theme')!==old,prior);
+ await page.evaluate(()=>localStorage.setItem('image-tools-theme','dark'));
+ await page.reload({waitUntil:'networkidle'});
+ const darkTheme=await page.locator('html').getAttribute('data-theme');
+ assert.equal(darkTheme,'dark');
+ const themeAudit=await page.evaluate(()=>({direction:document.documentElement.dataset.direction,primary:getComputedStyle(document.documentElement).getPropertyValue('--ink-primary').trim(),surface:getComputedStyle(document.documentElement).getPropertyValue('--bg-surface').trim()}));
+ assert.equal(themeAudit.primary,'#f1f5f9','dark theme must load readable foreground tokens');
+ for(const slug of tools){
+   await page.goto(origin+'/'+slug+'/',{waitUntil:'networkidle'});
+   await page.setViewportSize({width:320,height:780});await page.waitForFunction(theme=>document.documentElement.getAttribute('data-theme')===theme,darkTheme);await checkAxe();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ }
+ const fixture={name:'voice.wav',mimeType:'audio/wav',buffer:wav()};
+ async function prepare(slug,run){
+   await page.goto(origin+'/'+slug+'/',{waitUntil:'networkidle'});
+   await page.setViewportSize({width:375,height:812});
+   await page.locator('#audio-file').setInputFiles(fixture);
+   await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
+ }
+ async function processAudio(run,result){
+   await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
+   await checkAxe();
+ }
+ await prepare('convert','#audio-convert-run');
+ assert.equal(await page.locator('#audio-mp3-quality').isVisible(),false);
+ await page.locator('#audio-output-format').selectOption('mp3');
+ assert.equal(await page.locator('#audio-mp3-quality').isVisible(),true);
+ assert.ok((await page.locator('#audio-mp3-bitrate').boundingBox()).height>=44);
+ await processAudio('#audio-convert-run','#audio-result');
+ await page.locator('#audio-mp3-bitrate').selectOption('320');assert.equal(await page.locator('#audio-result').isVisible(),false);
+ await prepare('trim','#audio-trim-run');await processAudio('#audio-trim-run','#audio-trim-result');
+ await page.locator('#audio-trim-end').fill('1');assert.equal(await page.locator('#audio-trim-result').isVisible(),false);
+ await prepare('ringtone','#audio-trim-run');await processAudio('#audio-trim-run','#audio-trim-result');
+ await page.locator('#audio-ringtone-format').selectOption('m4r');assert.equal(await page.locator('#audio-trim-result').isVisible(),false);
+ await prepare('split','#audio-split-run');await processAudio('#audio-split-run','#audio-split-result');
+ await page.locator('#audio-split-value').fill('3');assert.equal(await page.locator('#audio-split-result').isVisible(),false);
+ await prepare('speed','#audio-speed-run');await processAudio('#audio-speed-run','#audio-speed-result');
+ await page.locator('[data-speed-preset="1.5"]').click();assert.equal(await page.locator('#audio-speed-result').isVisible(),false);
+ await prepare('volume','#audio-volume-run');await processAudio('#audio-volume-run','#audio-volume-result');
+ await page.locator('#audio-volume-mode-normalize').check();assert.equal(await page.locator('#audio-volume-result').isVisible(),false);
+ await page.goto(origin+'/merge/',{waitUntil:'networkidle'});
+ await page.locator('#audio-files').setInputFiles([fixture,{...fixture,name:'second.wav'}]);
+ await page.waitForFunction(()=>!document.querySelector('#audio-merge-run').disabled,null,{timeout:30000});
+ const rows=page.locator('#audio-merge-list .audio-merge-item');
+ assert.equal(await rows.first().locator('button').first().isDisabled(),true);
+ assert.equal(await rows.last().locator('button').nth(1).isDisabled(),true);
+ await processAudio('#audio-merge-run','#audio-merge-result');
+ await rows.first().locator('button').nth(1).click();
+ assert.equal(await page.locator('#audio-merge-result').isVisible(),false);
+ assert.equal(await rows.first().locator('strong').textContent(),'second.wav');
+ await mkdir('qa-results/a22',{recursive:true});
+ await page.screenshot({path:'qa-results/a22/'+name+'-merge-mobile.png',fullPage:true});
+ await page.goto(origin+'/',{waitUntil:'networkidle'});await page.screenshot({path:'qa-results/a22/'+name+'-catalog-mobile.png',fullPage:true});
+ assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
+ console.log('A22 '+name+': 34 localized routes, 4 widths, theme and WCAG checks, seven outdated-result scenarios passed');
+}finally{await browser?.close();server.kill('SIGTERM');}

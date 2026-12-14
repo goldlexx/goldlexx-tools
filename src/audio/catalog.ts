@@ -124,9 +124,12 @@ export function audioConverterContent(lang: Lang, base: string, compress=false, 
     '<button type="button" class="btn btn--primary" id="audio-download">'+esc(t.download)+'</button></section>'
     );
 }
-export function audioTrimmerContent(lang: Lang, base: string) {
-  const t=copy[lang];
-  return audioWorkspaceShell(lang,base,'trim',t.trimTitle,t.trimDescription,
+function ringtoneCopy(lang:Lang){
+  return lang==='ru'?{title:'Создание рингтона',description:'Выберите фрагмент музыки или записи и сохраните мелодию звонка в MP3.',run:'Создать рингтон',done:'Рингтон готов к скачиванию.',hint:'До 30 секунд · MP3 128 кбит/с. Для iPhone может потребоваться дополнительное преобразование в M4R.'}:{title:'Ringtone maker',description:'Choose a clip from music or a recording and save your ringtone as MP3.',run:'Create ringtone',done:'Your ringtone is ready to download.',hint:'Up to 30 seconds · MP3 128 kbps. An additional M4R conversion may be required for iPhone.'};
+}
+export function audioTrimmerContent(lang: Lang, base: string, ringtone=false) {
+  const t=copy[lang], r=ringtoneCopy(lang);
+  return audioWorkspaceShell(lang,base,ringtone?'ringtone':'trim',ringtone?r.title:t.trimTitle,ringtone?r.description:t.trimDescription,
     '<h2 id="audio-file-heading">'+esc(t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
     '<span>'+esc(t.fileLabel)+'</span><small>'+esc(t.fileHint)+'</small>'+
@@ -144,13 +147,14 @@ export function audioTrimmerContent(lang: Lang, base: string) {
     '<label for="audio-trim-end">'+esc(t.trimEnd)+'<input id="audio-trim-end" type="number" min="0" step="0.001" disabled></label></div>'+
     '<div class="audio-trim-range"><label for="audio-fade-in">'+esc(lang==='ru'?'Плавное начало, сек.':'Fade in, sec.')+'<input id="audio-fade-in" type="number" min="0" step="0.01" value="0" disabled></label>'+
     '<label for="audio-fade-out">'+esc(lang==='ru'?'Плавное затухание, сек.':'Fade out, sec.')+'<input id="audio-fade-out" type="number" min="0" step="0.01" value="0" disabled></label></div>'+
+    (ringtone?'<p>'+esc(r.hint)+'</p>':'')+
     '<p id="audio-trim-range-error" class="audio-range-hint" role="status" aria-live="polite"></p></div>'+
-    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-trim-run" disabled>'+esc(t.trimRun)+'</button>'+
+    '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-trim-run" disabled>'+esc(ringtone?r.run:t.trimRun)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-trim-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
     '<progress id="audio-progress" max="100" value="0" hidden></progress>'+
     '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
     '<section id="audio-trim-result" class="audio-result" aria-labelledby="audio-result-heading" hidden>'+
-    '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(t.trimDone)+'</p>'+
+    '<h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details">'+esc(ringtone?r.done:t.trimDone)+'</p>'+
     '<audio id="audio-trim-preview" controls preload="none"></audio>'+
     '<button type="button" class="btn btn--primary" id="audio-trim-download">'+esc(t.download)+'</button></section>'
     );
@@ -266,8 +270,8 @@ export function renderAudioHtml(
   production=false, siteOrigin?: string,
 ) {
   const t=copy[lang];
-  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='silence'?silenceCopy(lang).title:tool==='denoise'?denoiseCopy(lang).title:tool==='equalizer'?equalizerCopy(lang).title:tool==='pitch'?pitchCopy(lang).title:tool==='extract'?extractCopy(lang).title:tool==='trim'?t.trimTitle:tool==='split'?splitCopy(lang).title:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
-  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='silence'?silenceCopy(lang).description:tool==='denoise'?denoiseCopy(lang).description:tool==='equalizer'?equalizerCopy(lang).description:tool==='pitch'?pitchCopy(lang).description:tool==='extract'?extractCopy(lang).description:tool==='trim'?t.trimDescription:tool==='split'?splitCopy(lang).description:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
+  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='silence'?silenceCopy(lang).title:tool==='denoise'?denoiseCopy(lang).title:tool==='equalizer'?equalizerCopy(lang).title:tool==='pitch'?pitchCopy(lang).title:tool==='extract'?extractCopy(lang).title:tool==='ringtone'?ringtoneCopy(lang).title:tool==='trim'?t.trimTitle:tool==='split'?splitCopy(lang).title:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
+  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='silence'?silenceCopy(lang).description:tool==='denoise'?denoiseCopy(lang).description:tool==='equalizer'?equalizerCopy(lang).description:tool==='pitch'?pitchCopy(lang).description:tool==='extract'?extractCopy(lang).description:tool==='ringtone'?ringtoneCopy(lang).description:tool==='trim'?t.trimDescription:tool==='split'?splitCopy(lang).description:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
   if(production&&!siteOrigin)throw new Error('Production AUDIO pages require SITE_ORIGIN');
   const root=siteOrigin?.replace(/\/$/,'')??'';
   const route=(lang==='en'?'/en/':'/')+(tool?tool+'/':'');
@@ -301,7 +305,7 @@ export function renderAudioHtml(
       inLanguage:lang,
     }]),
   ]:[];
-  const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\''+((tool==='denoise'||tool==='convert'||tool==='compress'||tool==='extract')?" 'wasm-unsafe-eval'":'')+'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
+  const head='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\''+((tool==='denoise'||tool==='convert'||tool==='compress'||tool==='extract'||tool==='ringtone')?" 'wasm-unsafe-eval'":'')+'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' blob: data:; font-src \'self\'; connect-src \'self\'; media-src \'self\' blob:; worker-src \'self\'; child-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">'+
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="'+robots+'"><title>'+esc(title)+' — GOLDLEXX AUDIO</title>'+
     '<meta name="description" content="'+esc(description)+'">'+
     (production&&!missing?
@@ -319,7 +323,7 @@ export function renderAudioHtml(
       :'');
   const content = missing
     ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
-    : tool==='convert' || tool==='compress' || tool==='silence' || tool==='denoise' || tool==='equalizer' || tool==='pitch' || tool==='extract' ? audioConverterContent(lang,base,tool==='compress',tool==='silence',tool==='denoise',tool==='equalizer',tool==='pitch',tool==='extract') : tool==='trim' ? audioTrimmerContent(lang,base) : tool==='split' ? audioSplitterContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : audioCatalogContent(lang,base);
+    : tool==='convert' || tool==='compress' || tool==='silence' || tool==='denoise' || tool==='equalizer' || tool==='pitch' || tool==='extract' ? audioConverterContent(lang,base,tool==='compress',tool==='silence',tool==='denoise',tool==='equalizer',tool==='pitch',tool==='extract') : (tool==='trim'||tool==='ringtone') ? audioTrimmerContent(lang,base,tool==='ringtone') : tool==='split' ? audioSplitterContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : audioCatalogContent(lang,base);
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))

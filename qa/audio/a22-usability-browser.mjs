@@ -179,7 +179,8 @@ try{
    await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
    const readyAction=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();return {hidden:el.hidden,top:r.top,bottom:r.bottom};});
    assert.equal(readyAction.hidden,false,'the result action must be shown when the completed result is below the viewport');
-   assert.ok(readyAction.top>=0&&readyAction.bottom<=innerHeight,`result action must stay visible beside the launch controls: ${JSON.stringify(readyAction)}`);
+   const viewportHeight=await page.evaluate(()=>window.innerHeight);
+   assert.ok(readyAction.top>=0&&readyAction.bottom<=viewportHeight,`result action must stay visible beside the launch controls: ${JSON.stringify(readyAction)}`);
    const readyStatus=page.locator('#audio-result-ready-status');
    assert.equal(await readyStatus.isVisible(),true,'an accessible ready status must be shown beside the result action');
    assert.match(await readyStatus.textContent(),/готов|ready/i);

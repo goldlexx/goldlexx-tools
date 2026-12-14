@@ -27,7 +27,7 @@ export class VideoDispatcher {
     selectResult: (message: VideoWorkerResponse) => T | undefined,
     signal?: AbortSignal,
     onProgress?: (progress: VideoProgress) => void,
-    timeoutMs = videoLimits.workerTimeoutMs,
+    timeoutMs: number = videoLimits.workerTimeoutMs,
   ): Promise<T> {
     if (this.disposed || signal?.aborted) return Promise.reject(new VideoError('cancelled'));
     if (this.stopActive) return Promise.reject(new VideoError('worker-error'));

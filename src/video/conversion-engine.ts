@@ -68,7 +68,7 @@ async function canEncodeVideo(media: Media, track: VideoTrackLike, codec: VideoC
     ? Math.max(1, Math.min(120, metrics.bestGuessFrameRate))
     : 30;
   const encodable = await media.getEncodableVideoCodecs([codec], { width, height, frameRate }).catch(() => []);
-  return encodable.includes(codec);
+  return (encodable as unknown as string[]).includes(codec);
 }
 
 async function canEncodeAudio(media: Media, track: AudioTrackLike, codec: AudioCodec) {
@@ -83,7 +83,7 @@ async function canEncodeAudio(media: Media, track: AudioTrackLike, codec: AudioC
     numberOfChannels: channels || 2,
     sampleRate: sampleRate || 48_000,
   }).catch(() => []);
-  return encodable.includes(codec);
+  return (encodable as unknown as string[]).includes(codec);
 }
 
 async function chooseVideoCodec(media: Media, tracks: VideoTrackLike[], candidates: VideoCodec[]) {

@@ -115,6 +115,14 @@ try {
   assert.match(await page.locator('#video-preview').getAttribute('src'), /^blob:/);
   assert.ok((await page.locator('#video-track-list').textContent()).includes('VP8'));
 
+  await page.locator('#video-file').setInputFiles({
+    name: 'invalid.webm',
+    mimeType: 'video/webm',
+    buffer: Buffer.from('not a valid video container'),
+  });
+  await page.locator('#video-status[data-state="error"]').waitFor({ timeout: 10_000 });
+  assert.equal(await page.locator('#video-file-info').isVisible(), false, 'Invalid input left stale metadata visible');
+
   const dimensions = await page.evaluate(() => ({
     width: document.documentElement.clientWidth,
     scroll: document.documentElement.scrollWidth,

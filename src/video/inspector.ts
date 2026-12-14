@@ -4,7 +4,7 @@ import type { VideoInputProfile, VideoProgress } from './contracts.ts';
 
 type Copy = {
   noFile: string; loading: string; probe: string; tracks: string; duration: string; capabilities: string;
-  ready: string; cancelled: string; invalid: string; unsupported: string; engine: string; limits: string;
+  durationComputed: string; ready: string; cancelled: string; invalid: string; unsupported: string; engine: string; limits: string;
   timeout: string; worker: string; unknown: string; supported: string; unsupportedDecode: string;
   videoTrack: string; audioTrack: string; otherTrack: string; trackCount: (n: number) => string;
   truncated: string; noTracks: string;
@@ -14,6 +14,7 @@ const copy: Record<'ru' | 'en', Copy> = {
   ru: {
     noFile: 'Сначала выберите видеофайл.', loading: 'Загружаем видеодвижок…', probe: 'Проверяем контейнер и дорожки…',
     tracks: 'Читаем параметры дорожек…', duration: 'Определяем длительность…', capabilities: 'Проверяем возможности кодеков…',
+    durationComputed: ' (вычислено)',
     ready: 'Видео проверено. Файл остался на вашем устройстве.', cancelled: 'Проверка отменена.',
     invalid: 'Не удалось прочитать видео. Проверьте формат и целостность файла.',
     unsupported: 'Не удалось определить поддерживаемый видеоконтейнер или дорожку.',
@@ -29,6 +30,7 @@ const copy: Record<'ru' | 'en', Copy> = {
   en: {
     noFile: 'Choose a video file first.', loading: 'Loading the video engine…', probe: 'Checking the container and tracks…',
     tracks: 'Reading track details…', duration: 'Checking the duration…', capabilities: 'Checking codec capabilities…',
+    durationComputed: ' (computed)';
     ready: 'Video inspected. The file stayed on your device.', cancelled: 'Inspection cancelled.',
     invalid: 'Could not read this video. Check its format and file integrity.',
     unsupported: 'Could not identify a supported video container or video track.',
@@ -58,11 +60,12 @@ function formatBytes(bytes: number, lang: 'ru' | 'en') {
 }
 function formatDuration(seconds: number | null, lang: 'ru' | 'en') {
   if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return lang === 'ru' ? 'Не определено' : 'Unknown';
-  const whole = Math.floor(seconds);
+  const totalMilliseconds = Math.max(0, Math.round(seconds * 1000));
+  const whole = Math.floor(totalMilliseconds / 1000);
   const hours = Math.floor(whole / 3600);
   const minutes = Math.floor((whole % 3600) / 60);
   const rest = whole % 60;
-  const ms = Math.round((seconds - whole) * 1000);
+  const ms = totalMilliseconds % 1000;
   const clock = [hours, minutes, rest].map((n, i) => i === 0 && hours === 0 ? String(n) : String(n).padStart(2, '0')).join(':');
   return clock + (ms ? '.' + String(ms).padStart(3, '0') : '');
 }
@@ -106,7 +109,7 @@ function renderProfile(profile: VideoInputProfile, lang: 'ru' | 'en', t: Copy, p
   setText('video-info-size', formatBytes(profile.fileBytes, lang));
   setText('video-info-container', profile.container || unknown);
   setText('video-info-mime', profile.mimeType || unknown);
-  setText('video-info-duration', formatDuration(profile.durationSeconds, lang) + (profile.durationSource === 'computed' ? ' *' : ''));
+  setText('video-info-duration', formatDuration(profile.durationSeconds, lang) + (profile.durationSource === 'computed' ? t.durationComputed : ''));
   setText('video-info-resolution', profile.width && profile.height ? profile.width + ' × ' + profile.height + ' px' : unknown);
   setText('video-info-fps', profile.frameRate ? new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 3 }).format(profile.frameRate) + ' FPS' : unknown);
   setText('video-info-rotation', profile.rotation + '°');

@@ -13,7 +13,9 @@ import { tools } from '../src/tools.ts';
 import { plannedDocumentTools } from '../src/documents/registry.ts';
 const resultDir = resolve(process.env.D1_QA_DIR ?? 'qa-results/d1'); await mkdir(resultDir,{recursive:true});
 const dist=resolve('dist');
-const network = { browsers: [], http: [], proxy: [], versions: {} };
+const network = { browsers: [], http: [], proxy: [], proxyPhases: [], versions: {} };
+let activeBrowser='setup', phase='setup';
+function logProxy(method,url){network.proxy.push([method,url]);network.proxyPhases.push({browser:activeBrowser,phase,method,url});console.error('DENY PROXY',activeBrowser,phase,method,url);}
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.woff2':'font/woff2','.wasm':'application/wasm','.png':'image/png','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.xml':'application/xml; charset=utf-8'};
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
@@ -25,8 +27,8 @@ const server=createServer(async(req,res)=>{
   catch {res.writeHead(404,{'Content-Type':'text/html'}).end(await readFile(resolve(dist,'404.html')));}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port; const url=origin+base.slice(0,-1);
-const denyProxy=createServer((req,res)=>{network.proxy.push([req.method,req.url]);res.writeHead(502).end();});
-denyProxy.on('connect',(req,socket)=>{network.proxy.push(['CONNECT',req.url]);socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');});
+const denyProxy=createServer((req,res)=>{logProxy(req.method,req.url);res.writeHead(502).end();});
+denyProxy.on('connect',(req,socket)=>{logProxy('CONNECT',req.url);socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');});
 await new Promise(r=>denyProxy.listen(0,'127.0.0.1',r));
 const proxy={server:'http://127.0.0.1:'+denyProxy.address().port,bypass:'127.0.0.1'};
 const report=[];
@@ -45,7 +47,7 @@ function startDistServer(rootDir) {
 const localResource=value=>value.startsWith(origin+'/')||value.startsWith('blob:'+origin+'/')||value.startsWith('data:');
 function docPath(lang){return lang==='en'?'/en/documents/':'/documents/';}
 function privateAssertions(page){return page.evaluate(()=>({ym:typeof window.ym,csp:!!document.querySelector('meta[http-equiv="Content-Security-Policy"]'),consent:localStorage.getItem('image-tools.analytics-consent.v1')}));}
-let phase, failurePage;
+let failurePage;
 async function record(browser,name,fn){
   phase=name;
   try{await fn();report.push({browser,name,status:'PASS'});console.log('PASS',browser,name);}catch(error){
@@ -60,6 +62,8 @@ try {
   for(const lang of ['ru','en'])for(const tool of tools){const rel=(lang==='en'?'/en/':'/')+tool.id+'/';assert.equal((await fetch(url+rel)).status,200);}
   for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     if(process.env.D1_BROWSER&&process.env.D1_BROWSER!==name)continue;
+    activeBrowser=name;
+    phase='launch';
     const browser=await engine.launch({proxy});
     network.versions[name]=browser.version();
     const ctx=await browser.newContext({serviceWorkers:'block',acceptDownloads:true,colorScheme:'light'});
@@ -192,7 +196,7 @@ try {
         await p.goto(dUrl+'/documents/pdf-merge/');await p.locator('#doc-file-input').waitFor({state:'attached'});
       }finally{await c.close();srv.closeAllConnections();await new Promise(r=>srv.close(r));}
     });
-    await browser.close();
+    phase='close';await browser.close();
   }
   await record('all','no unhandled external proxy requests',async()=>assert.deepEqual(network.proxy,[]));
 }finally{

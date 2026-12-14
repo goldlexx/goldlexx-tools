@@ -61,7 +61,7 @@ export function bindAudioRecorder(lang:'ru'|'en'){
       recorder=active;chunks=[];bytes=0;elapsed=0;limit=false;
       active.ondataavailable=event=>{
         if(token!==generation||disposed||!event.data.size)return;
-        if(bytes+event.data.size>maxBytes){limit=true;if(state!=='saving')finish();return;}
+        if(bytes+event.data.size>maxBytes){fail(t.failed+' '+t.limit);return;}
         chunks.push(event.data);bytes+=event.data.size;
       };
       active.onerror=()=>{if(token===generation&&!disposed)fail(t.failed);};

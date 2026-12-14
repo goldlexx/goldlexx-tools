@@ -23,7 +23,10 @@ assert.equal(checkBaselineWav(p,'opfs'),null);
 assert.equal(checkBaselineWav({...p,durationSeconds:601},'opfs'),'limits');
 assert.equal(checkBaselineWav(p,'buffer'),'limits');
 assert.equal(checkBaselineWav({...p,durationSeconds:60},'buffer'),null);
-assert.equal(checkBaselineWav({...p,sampleRate:96000},'opfs'),'codec-unavailable');
+assert.equal(checkBaselineWav({...p,sampleRate:96000},'opfs'),'limits');
+for(const sampleRate of [8000,11025,12000,16000,22050,24000,32000,44100,48000,88200,96000])for(const channels of [1,2])assert.equal(checkBaselineWav({durationSeconds:1,sampleRate,channels},'buffer'),null);
+assert.equal(checkBaselineWav({...p,sampleRate:12345},'opfs'),'codec-unavailable');
+assert.equal(checkBaselineWav({...p,channels:6},'opfs'),'codec-unavailable');
 assert.equal(checkBaselineWav({...p,durationSeconds:NaN},'opfs'),'input-invalid');
 console.log('AUDIO A1 unit checks passed');
 

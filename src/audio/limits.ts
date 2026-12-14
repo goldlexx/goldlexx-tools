@@ -37,10 +37,13 @@ export function wavPcm16Bytes(frames: number, channels: number): number {
   if (!Number.isSafeInteger(bytes) || bytes > 0xffffffff) throw new RangeError('WAV size overflow');
   return bytes;
 }
+// Standard mono/stereo PCM sample rates; individual encoders and DSP operations retain their own checks.
+export const pcmSampleRates=Object.freeze([8000,11025,12000,16000,22050,24000,32000,44100,48000,88200,96000]);
+export function isSupportedPcmRate(rate:number):boolean{return pcmSampleRates.includes(rate);}
 export function checkBaselineWav(profile: Pick<AudioInputProfile,'durationSeconds'|'sampleRate'|'channels'>, storage: AudioStorage): AudioErrorCode | null {
   const { durationSeconds, sampleRate, channels } = profile;
   if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 'input-invalid';
-  if ((sampleRate !== 44100 && sampleRate !== 48000) || (channels !== 1 && channels !== 2)) return 'codec-unavailable';
+  if (!isSupportedPcmRate(sampleRate) || (channels !== 1 && channels !== 2)) return 'codec-unavailable';
   const maxDuration = storage === 'opfs' ? audioLimits.opfsSeconds : audioLimits.bufferSeconds;
   if (durationSeconds > maxDuration) return 'limits';
   const bytes = wavPcm16Bytes(Math.ceil(durationSeconds * sampleRate), channels);

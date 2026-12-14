@@ -1,0 +1,33 @@
+name: AUDIO A21 sample-rate matrix
+on:
+  push:
+    branches: ['audio/a21-rates', 'audio/a21-resample']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_TOOLS_DIRECTION: audio
+      IMAGE_TOOLS_BASE: /
+      IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+      AUDIO_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node qa/audio/a1-unit.mjs
+      - run: node qa/audio/a21-resample-unit.mjs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node qa/audio/a21-rates-browser.mjs

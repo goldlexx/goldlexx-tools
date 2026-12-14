@@ -20,6 +20,24 @@ try{
   const input=await readFile(path),source=new Blob([input],{type:'audio/mpeg'});
   const before=await readMp3Metadata(source);
   assert.equal(before.fields.title,'Old title');assert.equal(before.fields.artist,'Old artist');
+  // No changes preserve the whole original, including padding and tag encodings.
+  assert.deepEqual(Buffer.from(await writeMp3Metadata(source,before,before.fields,undefined).arrayBuffer()),input);
+  // Construct an ID3v2.4 multi-value artist frame plus a duplicate. Editing title
+  // must not normalize or collapse either unchanged artist frame.
+  const textFrame=(id,payload)=>{const h=Buffer.alloc(10);h.write(id);h[7]=payload.length;return Buffer.concat([h,payload]);};
+  const artist1=textFrame('TPE1',Buffer.from([3,65,0,66]));
+  const artist2=textFrame('TPE1',Buffer.from([3,67]));
+  const title=textFrame('TIT2',Buffer.from([3,79,108,100]));
+  const tag=Buffer.concat([artist1,artist2,title,Buffer.alloc(16)]);
+  const header=Buffer.from([73,68,51,4,0,0,0,0,0,tag.length]);
+  const multiBytes=Buffer.concat([header,tag,input.subarray(before.audioOffset)]);
+  const multiBlob=new Blob([multiBytes]),multi=await readMp3Metadata(multiBlob);
+  assert.equal(multi.fields.artist,'A / B');
+  const edited=writeMp3Metadata(multiBlob,multi,{...multi.fields,title:'Changed'},undefined);
+  const parsed=await readMp3Metadata(edited);
+  assert.equal(parsed.fields.title,'Changed');
+  assert.deepEqual(parsed.frames.filter(f=>f.id==='TPE1').map(f=>Buffer.from(f.raw)),[artist1,artist2]);
+  assert.deepEqual(Buffer.from(await edited.slice(parsed.audioOffset).arrayBuffer()),input.subarray(before.audioOffset));
   let ready=false,lastError='';
   for(let i=0;i<120;i++){try{const response=await fetch(origin+'/metadata/');if(response.ok){ready=true;break;}lastError='HTTP '+response.status;}catch(e){lastError=String(e);}if(server.exitCode!==null)break;await sleep(250);}
   assert.ok(ready,'Metadata preview unavailable: '+lastError+'\\n'+serverLog);

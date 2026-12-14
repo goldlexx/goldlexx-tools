@@ -25,6 +25,8 @@ for(const [file,lang] of [['convert/index.html','ru'],['en/convert/index.html','
   assert.match(html,/option value="mp3"/);
   assert.match(html,/option value="flac"/);
   assert.match(html,/option value="m4a"/);
+  assert.match(html,/id="audio-mp3-bitrate"/);
+  assert.match(html,/option value="320"/);
   assert.doesNotMatch(html,/metrika|mc\.yandex|data-document-tool=/);
 }
 assert.match(await readFile(new URL('robots.txt',dir),'utf8'),/Disallow: \//);

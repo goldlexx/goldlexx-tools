@@ -13,6 +13,24 @@ async function readOpfsFile(key: string): Promise<{ file: File; cleanup: () => P
   const file = await handle.getFile();
   return { file, cleanup: async () => { await directory.removeEntry(key).catch(() => {}); } };
 }
+// Remove only the terminated job's own files. Retry briefly if a sync handle is
+// still closing after worker termination; do not touch other tabs or jobs.
+async function cleanupJobFiles(jobId:string){
+  if(!/^[a-f0-9-]{36}$/i.test(jobId))return;
+  try{
+    const root=await navigator.storage.getDirectory();
+    const directory=await root.getDirectoryHandle(TEMP_DIRECTORY);
+    for(const extension of ['wav','mp3','ogg','flac','m4a','m4r']){
+      const key='job-'+jobId+'.'+extension;
+      for(let attempt=0;attempt<5;attempt++){
+        try{await directory.removeEntry(key);break;}
+        catch(error){if(error instanceof DOMException&&error.name==='NotFoundError')break;
+          if(attempt<4)await new Promise<void>(resolve=>setTimeout(resolve,100*(attempt+1)));
+        }
+      }
+    }
+  }catch{/* Storage unavailable or already removed. */}
+}
 export class AudioDispatcher {
   private stopActive: (() => void) | undefined;
   private disposed = false;
@@ -79,7 +97,7 @@ export class AudioDispatcher {
       let worker: Worker;
       try { worker = this.createWorker(); }
       catch { reject(new AudioError('worker-error')); return; }
-      let settled = false;
+      let settled = false, cancelling = false;
       let cancelTimer: ReturnType<typeof setTimeout> | undefined;
       const finish = (error?: AudioError, result?: T) => {
         if (settled) return;
@@ -89,11 +107,13 @@ export class AudioDispatcher {
         signal?.removeEventListener('abort', cancel);
         worker.onmessage = null; worker.onerror = null; worker.onmessageerror = null;
         worker.terminate();
-        this.stopActive = undefined;
-        if (error) reject(error); else resolve(result!);
+        if(error){
+          void cleanupJobFiles(request.jobId).finally(()=>{this.stopActive=undefined;reject(error);});
+        }else{this.stopActive=undefined;resolve(result!);}
       };
       const cancel = () => {
-        if (settled) return;
+        if (settled||cancelling) return;
+        cancelling=true;
         try { worker.postMessage({ type: 'cancel', jobId: request.jobId } satisfies AudioWorkerRequest); } catch {}
         cancelTimer = setTimeout(() => finish(new AudioError('cancelled')), 1800);
       };
@@ -102,6 +122,7 @@ export class AudioDispatcher {
       signal?.addEventListener('abort', cancel, { once: true });
       worker.onmessage = async ({ data }: MessageEvent<AudioWorkerResponse>) => {
         if (settled || !data || data.jobId !== request.jobId) return;
+        if(cancelling){if(data.type==='complete'||data.type==='failed'||data.type==='probe-complete')finish(new AudioError('cancelled'));return;}
         if (data.type === 'progress') {
           const p = data.progress;
           if (!p || !Number.isFinite(p.processedFrames) || p.processedFrames < 0 ||
@@ -125,11 +146,12 @@ export class AudioDispatcher {
             let rawBlob: Blob;
             if (data.output.kind === 'blob') rawBlob = data.output.blob;
             else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; }
+            if(settled||cancelling){await cleanup?.();finish(new AudioError('cancelled'));return;}
             const expectedMime = (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : (request.type === 'convert-m4a' || request.type === 'ringtone-m4r') ? 'audio/mp4' : request.type === 'convert-flac' ? 'audio/flac' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
             const blob = rawBlob.type === expectedMime ? rawBlob : rawBlob.slice(0,rawBlob.size,expectedMime);
             if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== expectedMime ||
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {
-              finish(new AudioError('worker-error')); return;
+              await cleanup?.();finish(new AudioError('worker-error')); return;
             }
             finish(undefined, {
               blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,

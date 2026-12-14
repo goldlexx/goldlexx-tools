@@ -70,6 +70,12 @@ export function bindAudioConverter(lang:'ru'|'en') {
   const pause=root.querySelector<HTMLInputElement>('#audio-silence-duration');
   const format=root.querySelector<HTMLSelectElement>('#audio-output-format');
   const bitrate=root.querySelector<HTMLSelectElement>('#audio-bitrate');
+  const mp3Bitrate=root.querySelector<HTMLSelectElement>('#audio-mp3-bitrate');
+  const quality=root.querySelector<HTMLElement>('#audio-mp3-quality');
+  const syncQuality=()=>{if(quality)quality.hidden=format?.value!=='mp3';};
+  format?.addEventListener('change',()=>{syncQuality();clearResult();});
+  mp3Bitrate?.addEventListener('change',()=>clearResult());
+  syncQuality();
   const target=root.querySelector<HTMLInputElement>('#audio-target-size');
   const cancel=root.querySelector<HTMLButtonElement>('#audio-convert-cancel')!;
   const progress=root.querySelector<HTMLProgressElement>('#audio-progress')!;
@@ -87,7 +93,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
   const setBusy=(busy:boolean)=>{
-    fileInput.disabled=busy;if(pitchValue)pitchValue.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;if(strength)strength.disabled=busy;if(preset)preset.disabled=busy;bands.forEach(band=>band.disabled=busy);run.disabled=busy||!profile;cancel.hidden=!busy;
+    fileInput.disabled=busy;if(pitchValue)pitchValue.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(mp3Bitrate)mp3Bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;if(strength)strength.disabled=busy;if(preset)preset.disabled=busy;bands.forEach(band=>band.disabled=busy);run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;
   };
   const showProfile=(value:AudioInputProfile)=>{
@@ -115,6 +121,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
       const value=await dispatcher.probe(selected,controller.signal,onProgress,extract?'extract':'convert');
       if(current!==generation)return;
       if(reverse&&value.durationSeconds>60){setStatus(lang==='ru'?'Для обратного воспроизведения выберите запись до 60 секунд.':'Choose a recording up to 60 seconds to reverse.',true);return;}
+      if((pitch||equalizer||silence)&&![44100,48000].includes(value.sampleRate)){setStatus(lang==='ru'?'Этот инструмент пока поддерживает записи 44,1 и 48 кГц.':'This tool currently supports 44.1 and 48 kHz recordings.',true);return;}
       if(denoise&&value.sampleRate!==48000){setStatus(lang==='ru'?'Шумоподавление пока поддерживает записи 48 кГц.':'Speech denoising currently requires 48 kHz recordings.',true);return;}
       profile=value;showProfile(value);setStatus(t.ready);run.disabled=false;
     }catch(error){
@@ -133,15 +140,18 @@ export function bindAudioConverter(lang:'ru'|'en') {
     const targetBytes=targetKiB===undefined?undefined:targetKiB*1024;
     const rates=[32,48,64,96,128,160,192];
     const rate=targetBytes===undefined?Number(bitrate?.value??96):rates.filter(n=>n<=targetBytes*8*.9/(profile!.durationSeconds*1000)).at(-1)??32;
+    const mp3Rate=compress?rate:Number(mp3Bitrate?.value??128);
+    if(format?.value==='mp3'&&![32,48,64,96,128,160,192,256,320].includes(mp3Rate)){setStatus(lang==='ru'?'Выберите допустимый битрейт MP3.':'Choose a valid MP3 bitrate.',true);return;}
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await (reverse?dispatcher.reverseToWav(selected,controller.signal,onProgress):pitch?dispatcher.pitchToWav(selected,Number(pitchValue!.value),controller.signal,onProgress):equalizer?dispatcher.equalizeToWav(selected,bands.map(band=>Number(band.value)),controller.signal,onProgress):denoise?dispatcher.denoiseToWav(selected,Number(strength!.value)/100,controller.signal,onProgress):silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):format?.value==='m4a' ? dispatcher.convertToM4a(selected,controller.signal,onProgress) : format?.value==='flac' ? dispatcher.convertToFlac(selected,controller.signal,onProgress) : format?.value==='mp3' ? dispatcher.convertToMp3(selected,controller.signal,onProgress,compress?rate*1000:128000) : compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
+      const value=await (reverse?dispatcher.reverseToWav(selected,controller.signal,onProgress):pitch?dispatcher.pitchToWav(selected,Number(pitchValue!.value),controller.signal,onProgress):equalizer?dispatcher.equalizeToWav(selected,bands.map(band=>Number(band.value)),controller.signal,onProgress):denoise?dispatcher.denoiseToWav(selected,Number(strength!.value)/100,controller.signal,onProgress):silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):format?.value==='m4a' ? dispatcher.convertToM4a(selected,controller.signal,onProgress) : format?.value==='flac' ? dispatcher.convertToFlac(selected,controller.signal,onProgress) : format?.value==='mp3' ? dispatcher.convertToMp3(selected,controller.signal,onProgress,mp3Rate*1000) : compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
         t.done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
+      if(!compress&&format?.value==='mp3')root.querySelector<HTMLElement>('#audio-result-details')!.textContent+=' · '+mp3Rate+' kbps';
       if(silence){
         const removed=Math.max(0,profile.durationSeconds-value.durationSeconds);
         root.querySelector<HTMLElement>('#audio-result-details')!.textContent+=' · '+(lang==='ru'?'Удалено: ':'Removed: ')+removed.toFixed(2)+(lang==='ru'?' сек.':' sec.');

@@ -69,3 +69,10 @@ JPEG, PNG и WebP поддерживаются нативными `createImageBi
 ## D5: fontkit attribution decision
 
 Do not include `@pdf-lib/fontkit` in the dependency tree or the shipped bundle. Upstream attribution for the exact 1.1.1 artifact and some bundled components remains unresolved (https://github.com/Hopding/pdf-lib/discussions/1791 and https://github.com/Hopding/pdf-lib/issues/1793). Rather than reconstruct or invent notices, D5 uses the already shipped local Manrope font subsets and their existing SIL OFL 1.1 notice, `public/fonts/manrope-LICENSE.txt`. Canvas renders only the new text mark, at four samples per physical point, to a transparent PNG; pdf-lib embeds this image. Original PDF text and vector data remain intact. No new npm dependency or font binary is introduced, and no new fontkit attribution obligation arises. The upstream notice question itself is not claimed to be resolved.
+
+
+## VIDEO — предварительное исследование (2026-12-14)
+
+Основной кандидат — уже установленный Mediabunny 1.66.7 (MPL-2.0), который используется в AUDIO. WebCodecs применяется через runtime capability checks. Для GIF рассматривается gifenc 1.0.3 (MIT), но он пока не добавлен. FFmpeg.wasm не включается в MVP из-за размера, производительности, требований многопоточности и отдельной проверки лицензий core/кодеков. MP4Box.js (BSD-3-Clause) пока избыточен, так как Mediabunny уже закрывает основную работу с MP4.
+
+Подробная матрица, ограничения, источники и решения: [docs/video/LIBRARY_RESEARCH.md](docs/video/LIBRARY_RESEARCH.md). Архитектура и дорожная карта: [docs/video/PROJECT_MAP.md](docs/video/PROJECT_MAP.md).

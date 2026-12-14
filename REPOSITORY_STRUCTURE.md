@@ -21,7 +21,7 @@ PHOTO, DOCUMENTS, AUDIO и VIDEO — это не четыре независим
 | PHOTO | https://photo.goldlexx.ru/ | Production |
 | DOCUMENTS | https://docs.goldlexx.ru/ | Production |
 | AUDIO | https://audio.goldlexx.ru/ | Production: 16 инструментов, SHA `2085fea8202f8aa83590e0d9d1908e0263acb7ce`; A19 объединён с main |
-| VIDEO | Будущий домен | Планируется, реализация не начата |
+| VIDEO | https://video.goldlexx.ru/ | Карта проекта подготовлена, реализация не начата |
 
 Каждое направление может иметь собственную сборку и домен, но не обязано иметь отдельный репозиторий с исходным кодом.
 
@@ -75,3 +75,13 @@ AUDIO опубликован из проверенного SHA; интеграц
 GitHub перенаправляет старые URL репозитория и Git-операции на новое имя, но локальные Git-клоны следует переключить на `https://github.com/goldlexx/goldlexx-tools.git`. URL GitHub Pages для project sites — исключение. У Goldlexx Tools используется собственный домен `tools.goldlexx.ru`; после переименования следует проверить Settings → Pages и production-публикацию. Явные ссылки `repository: goldlexx/goldlexx-tools` в deployment workflow уже обновлены — на автоматический redirect в CI полагаться не нужно.
 
 Официальная инструкция: [Renaming a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
+
+
+## VIDEO — карта проекта
+
+Для направления VIDEO подготовлены отдельные документы:
+- [Карта проекта](docs/video/PROJECT_MAP.md)
+- [Исследование библиотек и лицензий](docs/video/LIBRARY_RESEARCH.md)
+- [План QA](docs/video/QA_PLAN.md)
+
+VIDEO разрабатывается в этом monorepo. Будущий goldlexx/video-tools будет deployment-only репозиторием, а не отдельной кодовой базой приложения.

@@ -26,9 +26,9 @@ Goldlexx Tools — единая платформа бесплатных брау
 | **PHOTO** | [photo.goldlexx.ru](https://photo.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **DOCUMENTS** | [docs.goldlexx.ru](https://docs.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | Production: 16 инструментов, SHA `1dc8dc6` | `src/audio/`; A19 объединён с main |
-| **VIDEO** | Будущий раздел | Планируется | Разработка ещё не начата |
+| **VIDEO** | [video.goldlexx.ru](https://video.goldlexx.ru/) | Карта проекта подготовлена; разработка не начата | [docs/video/](docs/video/) |
 
-PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `1dc8dc68755d1ed5759ddeaae30b4bd0d2da9154`. Для этого релиза прошли CI и Fast feedback: A22 проверил загрузчик в Chromium на 34 RU/EN маршрутах, четырёх ширинах, светлой/тёмной темах и WCAG; A8 проверил реальное извлечение аудио из видео. Исходники объединены с main в A19. VIDEO отложен.
+PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `1dc8dc68755d1ed5759ddeaae30b4bd0d2da9154`. Для этого релиза прошли CI и Fast feedback: A22 проверил загрузчик в Chromium на 34 RU/EN маршрутах, четырёх ширинах, светлой/тёмной темах и WCAG; A8 проверил реальное извлечение аудио из видео. Исходники объединены с main в A19. Для VIDEO подготовлена проектная карта и исследование библиотек; реализация и публикация ещё не начаты.
 
 ## PHOTO · инструменты для изображений
 
@@ -97,7 +97,7 @@ PHOTO и DOCUMENTS собираются отдельно. AUDIO опублико
 | `scripts/` | Подготовка сборки, статических страниц и ресурсов |
 | `qa/` | Модульные, движковые и браузерные проверки |
 
-Подробности: [структура репозиториев и направлений](REPOSITORY_STRUCTURE.md), [архитектура](ARCHITECTURE.md), [дизайн-система](DESIGN_SYSTEM.md), [библиотеки и лицензии](LIBRARIES.md), [план реализации](IMPLEMENTATION_PLAN.md), [план QA](QA_PLAN.md), [отчёт QA](QA_REPORT.md).
+Подробности: [структура репозиториев и направлений](REPOSITORY_STRUCTURE.md), [архитектура](ARCHITECTURE.md), [дизайн-система](DESIGN_SYSTEM.md), [библиотеки и лицензии](LIBRARIES.md), [план реализации](IMPLEMENTATION_PLAN.md), [план QA](QA_PLAN.md), [отчёт QA](QA_REPORT.md), [карта VIDEO](docs/video/PROJECT_MAP.md), [исследование библиотек VIDEO](docs/video/LIBRARY_RESEARCH.md).
 
 ## Локальная разработка
 

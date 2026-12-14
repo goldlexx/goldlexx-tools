@@ -9,7 +9,10 @@ type WorkerFactory = () => Worker;
 export class AudioDispatcher {
   private stopActive: (() => void) | undefined;
   private disposed = false;
-  constructor(private readonly createWorker: WorkerFactory = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })) {}
+  private readonly createWorker: WorkerFactory;
+  constructor(createWorker: WorkerFactory = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })) {
+    this.createWorker=createWorker;
+  }
   get busy() { return Boolean(this.stopActive); }
   probe(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' | 'extract' = 'convert'): Promise<AudioInputProfile> {
     return this.request({ type: 'probe', jobId: crypto.randomUUID(), file, purpose }, signal, onProgress);

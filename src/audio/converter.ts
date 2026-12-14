@@ -121,6 +121,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
       const value=await dispatcher.probe(selected,controller.signal,onProgress,extract?'extract':'convert');
       if(current!==generation)return;
       if(reverse&&value.durationSeconds>60){setStatus(lang==='ru'?'Для обратного воспроизведения выберите запись до 60 секунд.':'Choose a recording up to 60 seconds to reverse.',true);return;}
+      if((pitch||equalizer||silence)&&![44100,48000].includes(value.sampleRate)){setStatus(lang==='ru'?'Этот инструмент пока поддерживает записи 44,1 и 48 кГц.':'This tool currently supports 44.1 and 48 kHz recordings.',true);return;}
       if(denoise&&value.sampleRate!==48000){setStatus(lang==='ru'?'Шумоподавление пока поддерживает записи 48 кГц.':'Speech denoising currently requires 48 kHz recordings.',true);return;}
       profile=value;showProfile(value);setStatus(t.ready);run.disabled=false;
     }catch(error){

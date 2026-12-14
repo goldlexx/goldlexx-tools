@@ -1,5 +1,5 @@
 import type { AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
-import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName } from './limits.ts';
+import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName, isSupportedPcmRate } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
 
@@ -246,7 +246,7 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
     const error = purpose === 'convert' || purpose === 'extract'
       ? checkBaselineWav(profile, outputStorage)
       : !Number.isFinite(durationSeconds) || durationSeconds <= 0 ? 'input-invalid'
-      : ![44100, 48000].includes(sampleRate) || ![1, 2].includes(channels) ? 'codec-unavailable'
+      : !(purpose==='trim'?isSupportedPcmRate(sampleRate):[44100,48000].includes(sampleRate)) || ![1, 2].includes(channels) ? 'codec-unavailable'
       : durationSeconds > 24 * 60 * 60 ? 'limits' : null;
     if (error) throw new AudioEngineError(error);
     return profile;
@@ -296,6 +296,7 @@ export async function convertToWav(
     ]);
     const durationSeconds = metadataDuration && metadataDuration > 0 ? metadataDuration : await track.computeDuration();
     const profile = { durationSeconds, sampleRate, channels };
+    if((silence||equalizer)&&![44100,48000].includes(sampleRate))throw new AudioEngineError('codec-unavailable');
     if(denoise&&(sampleRate!==48000||![1,2].includes(channels)))throw new AudioEngineError('codec-unavailable');
     if(denoise&&(!Number.isFinite(denoise.strength)||denoise.strength<0||denoise.strength>1))throw new AudioEngineError('invalid-range');
     const rangeError = trimRange ? checkTrimRange(trimRange.startSeconds, trimRange.endSeconds, durationSeconds) : null;
@@ -319,6 +320,7 @@ export async function convertToWav(
       if (!await media.canEncodeAudio('opus', { sampleRate, numberOfChannels: channels, bitrate })) throw new AudioEngineError('codec-unavailable');
     }
     if (format === 'mp3') {
+      if(sampleRate>48000)throw new AudioEngineError('codec-unavailable');
       if (![32000,48000,64000,96000,128000,160000,192000,256000,320000].includes(bitrate)) throw new AudioEngineError('invalid-range');
       const config = { sampleRate, numberOfChannels: channels, bitrate };
       let supported:boolean;

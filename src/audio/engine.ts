@@ -2,6 +2,7 @@ import type { AudioInputProfile, AudioProgress, AudioStorage } from './contracts
 import { audioLimits, checkBaselineWav, checkConversionOutputProfile, checkConversionProfile, checkInputSize, checkMergeInputs, checkOutputSize, checkTrimRange, safeAudioBaseName, isSupportedPcmRate, pcmFrameCountForDuration } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
+import { acquireAudioResultLock } from './opfs-results.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -84,13 +85,15 @@ async function makeOpfsWriter(jobId: string, extension: string): Promise<OutputW
   const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
   let directory: any, access: SyncHandle | undefined;
   const key = 'job-' + jobId + '.' + extension;
+  const releaseLock=await acquireAudioResultLock(key);
+  let lockReleased=false,closed=false,finished=false;
+  const release=()=>{if(!lockReleased){lockReleased=true;releaseLock();}};
   try {
     const root = await storage.getDirectory();
     directory = await root.getDirectoryHandle(TEMP_DIRECTORY, { create: true });
     const file = await directory.getFileHandle(key, { create: true });
     access = await file.createSyncAccessHandle() as SyncHandle;
     access.truncate(0);
-    let closed = false;
     return {
       storage: 'opfs',
       write(data, position) {
@@ -100,20 +103,24 @@ async function makeOpfsWriter(jobId: string, extension: string): Promise<OutputW
         if (written !== data.byteLength) throw new AudioEngineError('processing');
       },
       async finish() {
-        if (!access) throw new AudioEngineError('processing');
+        if (!access || closed) throw new AudioEngineError('processing');
         access.flush();
         const bytes = access.getSize();
-        access.close(); access = undefined; closed = true;
+        access.close(); access = undefined; closed = true; finished = true;
+        release();
         return { bytes, output: { kind: 'opfs', key } };
       },
       async abort() {
+        if(finished){release();return;}
         if (!closed) { try { access?.close(); } catch {} access = undefined; closed = true; }
-        await directory.removeEntry(key).catch(() => {});
+        try{await directory.removeEntry(key);}catch{}
+        release();
       },
     };
   } catch (error) {
     try { access?.close(); } catch {}
     if (directory) await directory.removeEntry(key).catch(() => {});
+    release();
     throw error;
   }
 }

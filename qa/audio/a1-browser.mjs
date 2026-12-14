@@ -221,6 +221,9 @@ try{
   assert.ok(wetPower/dryPower>4,'bass preset should materially boost the 80 Hz band');
   await page.locator('#audio-eq-0').fill('-6');
   assert.equal(await page.locator('#audio-eq-preset').inputValue(),'custom');
+  assert.equal(await page.locator('#audio-result').isVisible(),false,'changed EQ must invalidate the previous download');
+  await page.locator('#audio-convert-run').click();
+  await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
   const eqDownload=page.waitForEvent('download');
   await page.locator('#audio-download').click();
   assert.equal((await eqDownload).suggestedFilename(),'eq-fixture-equalized.wav');

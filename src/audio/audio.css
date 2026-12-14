@@ -212,6 +212,7 @@ html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Ch
   display:grid; gap:4px; min-width:0; margin:10px 0 0; padding:10px 12px;
   border:1px solid var(--border); border-radius:.75rem;
   background:var(--bg-subtle); color:var(--ink-primary); overflow-wrap:anywhere;
+  scroll-margin-top:88px; scroll-margin-bottom:24px;
 }
 .audio-selection-feedback[hidden] { display:none; }
 .audio-selection-feedback__summary { font-size:.9rem; line-height:1.4; overflow-wrap:anywhere; }
@@ -229,6 +230,7 @@ html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Ch
   overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
 }
 .audio-workspace [id$="-result"] { scroll-margin-top:80px; }
+.audio-workspace .audio-status,.audio-workspace .audio-range-hint { scroll-margin-top:88px; scroll-margin-bottom:24px; }
 @media(max-width:767px) {
   .audio-drop-hint__desktop { display:none; }
   .audio-drop-hint__mobile { display:inline; }

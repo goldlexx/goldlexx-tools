@@ -7,7 +7,9 @@ export function validEqGains(gains:unknown):gains is number[]{
 type Coeff={b0:number;b1:number;b2:number;a1:number;a2:number};
 export class AudioEqualizer {
   private filters:{coeff:Coeff;z1:Float64Array;z2:Float64Array}[]=[];
-  constructor(rate:number,private channels:number,gains:number[]){
+  private channels:number;
+  constructor(rate:number,channels:number,gains:number[]){
+    this.channels=channels;
     if(![44100,48000].includes(rate)||![1,2].includes(channels)||!validEqGains(gains))throw new RangeError('Invalid EQ settings');
     for(let i=0;i<5;i++){
       if(gains[i]===0)continue;

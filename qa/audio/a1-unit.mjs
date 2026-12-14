@@ -1,6 +1,6 @@
 import './a14-unit.mjs';
 import assert from 'node:assert/strict';
-import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, pcmFrameCountForDuration, MiB } from '../../src/audio/limits.ts';
+import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, pcmFrameCountForDuration, isSupportedPcmRate, MiB } from '../../src/audio/limits.ts';
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
@@ -25,6 +25,8 @@ assert.equal(checkBaselineWav({durationSeconds:exactBoundaryDuration,sampleRate:
 assert.equal(checkBaselineWav({durationSeconds:(exactBoundaryFrames-1)/96_000,sampleRate:96_000,channels:2},'opfs'),null);
 assert.equal(checkBaselineWav({durationSeconds:(exactBoundaryFrames+1)/96_000,sampleRate:96_000,channels:2},'opfs'),'limits');
 assert.equal(pcmFrameCountForDuration(1.00001,48_000),48_001);
+assert.equal(isSupportedPcmRate(192_000),true);
+assert.equal(checkBaselineWav({durationSeconds:1,sampleRate:192_000,channels:2},'opfs'),null);
 assert.throws(()=>pcmFrameCountForDuration(-1,48_000),RangeError);
 assert.throws(()=>wavPcm16Bytes(Infinity,2),RangeError);
 assert.throws(()=>wavPcm16Bytes(1,3),RangeError);

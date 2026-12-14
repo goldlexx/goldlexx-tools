@@ -225,7 +225,7 @@ html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Ch
   box-shadow:0 8px 28px rgba(0,0,0,.2);
 }
 .audio-result-jump[hidden] { display:none; }
-.audio-workspace [id$="-result"] { scroll-margin-top:16px; }
+.audio-workspace [id$="-result"] { scroll-margin-top:80px; }
 @media(max-width:767px) {
   .audio-drop-hint__desktop { display:none; }
   .audio-drop-hint__mobile { display:inline; }

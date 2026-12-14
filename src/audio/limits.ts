@@ -38,7 +38,7 @@ export function wavPcm16Bytes(frames: number, channels: number): number {
   return bytes;
 }
 // Standard mono/stereo PCM sample rates; individual encoders and DSP operations retain their own checks.
-export const pcmSampleRates=Object.freeze([8000,11025,12000,16000,22050,24000,32000,44100,48000,88200,96000]);
+export const pcmSampleRates=Object.freeze([8000,11025,12000,16000,22050,24000,32000,44100,48000,88200,96000,192000]);
 export function isSupportedPcmRate(rate:number):boolean{return pcmSampleRates.includes(rate);}
 export function pcmFrameCountForDuration(durationSeconds:number,sampleRate:number):number {
   if(!Number.isFinite(durationSeconds)||durationSeconds<0||!Number.isSafeInteger(sampleRate)||sampleRate<=0)throw new RangeError('Invalid audio duration or sample rate');

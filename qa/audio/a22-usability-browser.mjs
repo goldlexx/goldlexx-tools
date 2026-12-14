@@ -43,6 +43,10 @@ try{
    if(slug){
      const pickers=page.locator('.audio-file-picker');
      assert.equal(await pickers.count(),slug==='record'?0:slug==='metadata'?2:1,route+' picker count');
+     if(slug!=='record'){
+       const expected=lang==='ru'?(slug==='merge'?'Выбрать файлы':'Выбрать файл'):(slug==='merge'?'Choose files':'Choose file');
+       assert.equal(await pickers.first().getByRole('button',{name:expected,exact:true}).count(),1,route+' picker name');
+     }
      const pickerAudit=await pickers.evaluateAll(labels=>labels.map(label=>{
        const input=label.querySelector('input[type="file"]');
        const inputStyle=input?getComputedStyle(input):null;

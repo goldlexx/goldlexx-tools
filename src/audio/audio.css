@@ -19,7 +19,7 @@
   border: 0;
 }
 .audio-file-picker::after {
-  content: "Выбрать файл";
+  content: "Выбрать файл" / "";
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -36,11 +36,11 @@
   pointer-events: none;
   transition: background var(--tr), border-color var(--tr);
 }
-html[lang="en"] .audio-file-picker::after { content: "Choose file"; }
-.audio-file-picker[for="audio-files"]::after { content: "Выбрать файлы"; }
-html[lang="en"] .audio-file-picker[for="audio-files"]::after { content: "Choose files"; }
-.audio-file-picker[for="audio-cover-file"]::after { content: "Выбрать обложку"; }
-html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Choose cover"; }
+html[lang="en"] .audio-file-picker::after { content: "Choose file" / ""; }
+.audio-file-picker[for="audio-files"]::after { content: "Выбрать файлы" / ""; }
+html[lang="en"] .audio-file-picker[for="audio-files"]::after { content: "Choose files" / ""; }
+.audio-file-picker[for="audio-cover-file"]::after { content: "Выбрать обложку" / ""; }
+html[lang="en"] .audio-file-picker[for="audio-cover-file"]::after { content: "Choose cover" / ""; }
 .audio-file-picker:hover::after, .audio-file-picker:active::after { background: var(--accent-hover); border-color: var(--accent-hover); }
 .audio-file-picker:has(input:disabled) { cursor: not-allowed; }
 .audio-file-picker:has(input:disabled)::after { opacity: .5; background: var(--accent); border-color: var(--accent); }

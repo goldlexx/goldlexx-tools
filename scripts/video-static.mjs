@@ -26,7 +26,7 @@ for (const lang of ['ru', 'en']) {
   }
 }
 
-await writeFile(new URL('404.html', dist), renderVideoHtml(template, 'ru', base, true, undefined, false, siteOrigin));
+await writeFile(new URL('404.html', dist), renderVideoHtml(template, 'ru', base, true, undefined, production, siteOrigin));
 
 const robots = production
   ? 'User-agent: *\nAllow: /\n\nSitemap: ' + siteOrigin + base + 'sitemap.xml\n'

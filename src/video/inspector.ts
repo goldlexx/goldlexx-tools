@@ -30,7 +30,7 @@ const copy: Record<'ru' | 'en', Copy> = {
   en: {
     noFile: 'Choose a video file first.', loading: 'Loading the video engine…', probe: 'Checking the container and tracks…',
     tracks: 'Reading track details…', duration: 'Checking the duration…', capabilities: 'Checking codec capabilities…',
-    durationComputed: ' (computed)';
+    durationComputed: ' (computed)',
     ready: 'Video inspected. The file stayed on your device.', cancelled: 'Inspection cancelled.',
     invalid: 'Could not read this video. Check its format and file integrity.',
     unsupported: 'Could not identify a supported video container or video track.',

@@ -143,19 +143,7 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  }
  const fixture={name:'voice.wav',mimeType:'audio/wav',buffer:wav()};
- const opfsSnapshot=await page.evaluate(async()=>{
-   if(typeof navigator.storage?.getDirectory!=='function')return null;
-   const root=await navigator.storage.getDirectory();
-   const directory=await root.getDirectoryHandle('goldlexx-audio-temp',{create:true});
-   const key='qa-snapshot-'+crypto.randomUUID()+'.txt';
-   const handle=await directory.getFileHandle(key,{create:true});
-   const writer=await handle.createWritable();
-   await writer.write('snapshot survives removal');await writer.close();
-   const snapshot=await handle.getFile();
-   await directory.removeEntry(key);
-   return await snapshot.text();
- });
- if(opfsSnapshot!==null)assert.equal(opfsSnapshot,'snapshot survives removal','OPFS File snapshot must remain readable after its directory entry is removed');
+ // The real conversion/preview scenarios below exercise OPFS snapshots after cleanup.
  async function prepare(slug,run){
    await page.goto(origin+'/'+slug+'/',{waitUntil:'domcontentloaded'});
    await page.setViewportSize({width:375,height:812});

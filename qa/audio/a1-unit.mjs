@@ -120,6 +120,9 @@ const previousNavigator=Object.getOwnPropertyDescriptor(globalThis,'navigator');
 const heldResultLocks=new Set();
 const lockTails=new Map();
 const resultLockPrefix='goldlexx-audio-result:';
+const cleanupKey='job-00000000-0000-4000-8000-000000000004.wav';
+let resolveCleanupQueued;
+const cleanupQueued=new Promise(resolve=>{resolveCleanupQueued=resolve;});
 const staleKey='job-00000000-0000-4000-8000-000000000001.wav';
 const smallKey='job-00000000-0000-4000-8000-000000000002.wav';
 const largeKey='job-00000000-0000-4000-8000-000000000003.wav';
@@ -153,6 +156,7 @@ try{
     storage:{getDirectory:async()=>({getDirectoryHandle:async()=>opfsDirectory})},
     locks:{request:async(name,options,callback)=>{
       if(options.ifAvailable&&lockTails.has(name))return callback(null);
+      if(name===resultLockPrefix+cleanupKey&&!options.ifAvailable&&lockTails.has(name))resolveCleanupQueued();
       const previous=lockTails.get(name)??Promise.resolve();
       let releaseGate;
       const gate=new Promise(resolve=>{releaseGate=resolve;});
@@ -188,10 +192,9 @@ try{
   assert.equal(heldResultLocks.has(largeLock),false,'clearing a large result must release its cross-tab lock');
   assert.equal(opfsFiles.has(largeKey),false,'clearing a large result must remove its OPFS file');
 
-  const cleanupKey='job-00000000-0000-4000-8000-000000000004.wav';
   const cleanupLock=await acquireAudioResultLock(cleanupKey);
   const pendingCleanup=cleanupJobFiles('00000000-0000-4000-8000-000000000004');
-  await Promise.resolve();
+  await cleanupQueued;
   assert.equal(opfsFiles.has(cleanupKey),true,'error cleanup must wait for an active result reader instead of deleting its file');
   cleanupLock();
   await pendingCleanup;

@@ -20,3 +20,10 @@ export function applyFades(data: Float32Array, channels: number, offset: number,
   }
   return data;
 }
+
+export function createFadeProcessor(channels:number,rate:number,total:number,fadeIn:number,fadeOut:number,duration:number) {
+  if(!validFades(fadeIn,fadeOut,duration))return null;
+  const a=Math.min(total,Math.round(fadeIn*rate));
+  const b=Math.min(total-a,Math.round(fadeOut*rate));
+  return (data:Float32Array,offset:number)=>applyFades(data,channels,offset,total,a,b);
+}

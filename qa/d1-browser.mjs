@@ -64,7 +64,9 @@ try {
     if(process.env.D1_BROWSER&&process.env.D1_BROWSER!==name)continue;
     activeBrowser=name;
     phase='launch';
-    const browser=await engine.launch({proxy});
+    // Chromium can speculatively open TCP connections before Playwright fulfills the mocked consented PHOTO script.
+    // Disable that test-browser optimization only; retain the deny proxy and all actual request assertions.
+    const browser=await engine.launch({proxy,...(name==='chromium'?{args:['--disable-preconnect']}: {})});
     network.versions[name]=browser.version();
     const ctx=await browser.newContext({serviceWorkers:'block',acceptDownloads:true,colorScheme:'light'});
     ctx.setDefaultTimeout(9000);
@@ -76,7 +78,14 @@ try {
     };
     observe(ctx);
     page.on('request',r=>requests.push(r.url()));page.on('pageerror',e=>errors.push(String(e)));
-    await ctx.route('https://mc.yandex.ru/**',route=>route.fulfill({status:200,contentType:'application/javascript',body:'window.__d1Metrica = true; window.__d1YmCalls = []; window.ym = (...a) => window.__d1YmCalls.push(a);'}));
+    await ctx.route('https://mc.yandex.ru/**',async route=>{
+      const request=route.request(),frame=request.frame(),url=frame.url();
+      // A mock is allowed only on the two consented PHOTO paths. Any other attempt fails the suite.
+      if(!['/compress/','/photo/'].map(path=>origin+base.slice(0,-1)+path).includes(url)||request.url()!=='https://mc.yandex.ru/metrika/tag.js'){
+        logProxy('UNEXPECTED_MOCK',url+' → '+request.url());await route.abort();return;
+      }
+      await route.fulfill({status:200,contentType:'application/javascript',body:'window.__d1Metrica = true; window.__d1YmCalls = []; window.ym = (...a) => window.__d1YmCalls.push(a);'});
+    });
     for(const lang of ['ru','en'])for(const id of ['','photo','documents',...tools.map(t=>t.id)]){
       const rel=(lang==='en'?'/en/':'/')+(id?id+'/':'');
       await record(name,'direct and reload '+rel,async()=>{

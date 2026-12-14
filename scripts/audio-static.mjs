@@ -59,6 +59,7 @@ await writeFile(new URL('THIRD-PARTY-NOTICES.txt',dist),
   'GOLDLEXX AUDIO TOOLS\n'+
   'Mediabunny 1.66.7 — MPL-2.0. Source: https://github.com/Vanilagy/mediabunny/tree/v1.66.7\n'+
   'No optional FLAC or MP3 encoder extensions are distributed.\n\n'+
+  'RNNoise 0.1 (Xiph), WASM build from Jitsi.\nSource: https://github.com/jitsi/rnnoise-wasm/tree/76193e87d99f1ae45b81ba2ba351ea6aa3c56b22\nRNNoise source: https://github.com/xiph/rnnoise/tree/9acc1e5a633e0961a5895a73204df24744f199b6\n'+await readFile(new URL('../src/audio/vendor/JITSI-LICENSE.txt',import.meta.url),'utf8')+'\n'+await readFile(new URL('../src/audio/vendor/RNNOISE-LICENSE.txt',import.meta.url),'utf8')+'\n\n'+
   'Manrope font license\n'+fontLicense);
 
 async function walk(dir){

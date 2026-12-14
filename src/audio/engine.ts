@@ -266,6 +266,7 @@ export async function convertToWav(
   format: 'wav' | 'opus' = 'wav',
   bitrate = 96000,
   silence?: { thresholdDb: number; minPauseSeconds: number },
+  denoise?: { strength: number },
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
@@ -282,6 +283,7 @@ export async function convertToWav(
   let source: InstanceType<typeof media.AudioSampleSource> | undefined;
   let writer: OutputWriter | undefined;
   let finalized = false;
+  let denoiser: import('./denoise.ts').SpeechDenoiser | undefined;
   try {
     progress({ phase: 'probe', processedFrames: 0 });
     if (!await input.canRead()) throw new AudioEngineError('input-invalid');
@@ -293,6 +295,8 @@ export async function convertToWav(
     ]);
     const durationSeconds = metadataDuration && metadataDuration > 0 ? metadataDuration : await track.computeDuration();
     const profile = { durationSeconds, sampleRate, channels };
+    if(denoise&&(sampleRate!==48000||![1,2].includes(channels)))throw new AudioEngineError('codec-unavailable');
+    if(denoise&&(!Number.isFinite(denoise.strength)||denoise.strength<0||denoise.strength>1))throw new AudioEngineError('invalid-range');
     const rangeError = trimRange ? checkTrimRange(trimRange.startSeconds, trimRange.endSeconds, durationSeconds) : null;
     if (rangeError) throw new AudioEngineError(rangeError);
     const sourceFrames = Math.ceil(durationSeconds * sampleRate);
@@ -321,6 +325,7 @@ export async function convertToWav(
     let processedFrames = 0, scannedFrames = 0;
     if(silence&&!validSilenceOptions(silence.thresholdDb,silence.minPauseSeconds))throw new AudioEngineError('invalid-range');
     const remover=silence?new SilenceRemover(sampleRate,channels,silence.thresholdDb,silence.minPauseSeconds):undefined;
+    if(denoise&&denoise.strength>0){try{denoiser=await (await import('./denoise.ts')).SpeechDenoiser.create(channels,denoise.strength,signal);}catch{if(signal.aborted)throw new AudioEngineError('cancelled');throw new AudioEngineError('engine-load');}}
     const write=async(data:Float32Array)=>{
       if(!data.length)return;
       const block=new media.AudioSample({data,format:'f32',numberOfChannels:channels,sampleRate,timestamp:processedFrames/sampleRate});
@@ -339,13 +344,14 @@ export async function convertToWav(
       const data = new Float32Array(frames * channels);
       try {
         sample.copyTo(data, { format: 'f32', planeIndex: 0, frameOffset, frameCount: frames });
-        await write(remover?remover.push(data):data);
+        await write(denoiser?denoiser.push(data):remover?remover.push(data):data);
       } finally { sample.close(); }
       scannedFrames += frames;
       progress({ phase: 'process', processedFrames:scannedFrames, totalFrames });
     }
     throwIfAborted(signal);
     if(remover)await write(remover.finish());
+    if(denoiser)await write(denoiser.finish());
     if (processedFrames <= 0) throw new AudioEngineError('input-invalid');
     source.close();
     progress({ phase: 'finalize', processedFrames, totalFrames });
@@ -353,7 +359,7 @@ export async function convertToWav(
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
+      fileName: safeAudioBaseName(file.name) + (denoise ? '-denoised' : silence ? '-silence-removed' : trimRange ? '-trimmed' : '') + (format === 'opus' ? '.ogg' : '.wav'), bytes: result.bytes,
       durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       output: result.output, storage: writer.storage,
     };
@@ -367,7 +373,7 @@ export async function convertToWav(
     if (message.includes('limit') || message.includes('too large')) throw new AudioEngineError('limits');
     if (message.includes('decode') || message.includes('unsupported')) throw new AudioEngineError('codec-unavailable');
     throw new AudioEngineError('processing');
-  } finally { input.dispose(); }
+  } finally { denoiser?.dispose(); input.dispose(); }
 }
 
 export async function mergeToWav(

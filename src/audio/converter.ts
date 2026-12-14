@@ -46,7 +46,7 @@ function errorText(code:AudioErrorCode,t:AudioMessages) {
   return t.failed;
 }
 export function bindAudioConverter(lang:'ru'|'en') {
-  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"]');
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"], [data-audio-tool="denoise"]');
   if(!root)return;
   const t=messages[lang];
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
@@ -54,6 +54,8 @@ export function bindAudioConverter(lang:'ru'|'en') {
   const run=root.querySelector<HTMLButtonElement>('#audio-convert-run')!;
   const compress=root.dataset.audioTool==='compress';
   const silence=root.dataset.audioTool==='silence';
+  const denoise=root.dataset.audioTool==='denoise';
+  const strength=root.querySelector<HTMLInputElement>('#audio-denoise-strength');
   const threshold=root.querySelector<HTMLInputElement>('#audio-silence-threshold');
   const pause=root.querySelector<HTMLInputElement>('#audio-silence-duration');
   const format=root.querySelector<HTMLSelectElement>('#audio-output-format');
@@ -75,7 +77,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
   const setBusy=(busy:boolean)=>{
-    fileInput.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
+    fileInput.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;if(strength)strength.disabled=busy;run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;
   };
   const showProfile=(value:AudioInputProfile)=>{
@@ -102,6 +104,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     try{
       const value=await dispatcher.probe(selected,controller.signal,onProgress);
       if(current!==generation)return;
+      if(denoise&&value.sampleRate!==48000){setStatus(lang==='ru'?'Шумоподавление пока поддерживает записи 48 кГц.':'Speech denoising currently requires 48 kHz recordings.',true);return;}
       profile=value;showProfile(value);setStatus(t.ready);run.disabled=false;
     }catch(error){
       if(current!==generation)return;
@@ -110,6 +113,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
   });
   run.addEventListener('click',async()=>{
     if(!selected||!profile){setStatus(t.noFile,true);return;}
+    if(denoise&&(!strength?.value||!strength.validity.valid)){setStatus(lang==='ru'?'Укажите силу от 0 до 100%.':'Choose strength from 0 to 100%.',true);return;}
     if(silence&&(!threshold?.value||!pause?.value||!threshold.validity.valid||!pause.validity.valid)){setStatus(lang==='ru'?'Проверьте порог и длительность паузы.':'Check threshold and pause duration.',true);return;}
     const targetKiB=target?.value?Number(target.value):undefined;
     if(targetKiB!==undefined&&(!target!.validity.valid||!Number.isFinite(targetKiB)||targetKiB<1)){setStatus(lang==='ru'?'Укажите корректный целевой размер.':'Enter a valid target size.',true);return;}
@@ -119,7 +123,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await (silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
+      const value=await (denoise?dispatcher.denoiseToWav(selected,Number(strength!.value)/100,controller.signal,onProgress):silence?dispatcher.silenceToWav(selected,Number(threshold!.value),Number(pause!.value),controller.signal,onProgress):compress||format?.value==='opus' ? dispatcher.convertToOpus(selected,controller.signal,onProgress,rate*1000) : dispatcher.convertToWav(selected,controller.signal,onProgress));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;

@@ -15,6 +15,7 @@ export type AudioWorkerRequest =
   | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' }
   | { type: 'convert-wav'; jobId: string; file: File }
   | { type: 'convert-opus'; jobId: string; file: File; bitrate?: number }
+  | { type: 'denoise-wav'; jobId:string; file:File; strength:number }
   | { type: 'silence-wav'; jobId: string; file: File; thresholdDb: number; minPauseSeconds: number }
   | { type: 'trim-wav'; jobId: string; file: File; startSeconds: number; endSeconds: number }
   | { type: 'merge-wav'; jobId: string; files: File[] }

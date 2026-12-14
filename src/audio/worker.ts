@@ -46,6 +46,9 @@ workerScope.addEventListener('message', event => {
       if (request.type === 'probe') {
         const profile = await probeAudio(request.file, signal, progress, request.purpose ?? 'convert');
         if (!signal.aborted) emit({ type: 'probe-complete', jobId: request.jobId, profile, canConvertToWav: true });
+      } else if (request.type === 'denoise-wav') {
+        const result=await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,undefined,request);
+        emitComplete(result);
       } else if (request.type === 'silence-wav') {
         const result=await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,request);
         emitComplete(result);

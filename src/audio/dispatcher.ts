@@ -11,13 +11,7 @@ async function readOpfsFile(key: string): Promise<{ file: File; cleanup: () => P
   const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
   const handle = await directory.getFileHandle(key);
   const file = await handle.getFile();
-  return { file, cleanup: async () => {
-    try { await directory.removeEntry(key); }
-    catch (error) {
-      if (error instanceof DOMException && error.name === 'NotFoundError') return;
-      throw error;
-    }
-  } };
+  return { file, cleanup: async () => { await directory.removeEntry(key).catch(() => {}); } };
 }
 // Remove only the terminated job's own files. Retry briefly if a sync handle is
 // still closing after worker termination; do not touch other tabs or jobs.

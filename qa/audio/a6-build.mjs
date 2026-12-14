@@ -16,7 +16,7 @@ for(const [lang,prefix] of [['ru',''],['en','en/']]){
   assert.doesNotMatch(home,/audio-home__trust|audio-preview-note|5 инструментов доступны|5 tools available/);
   assert.doesNotMatch(home,/audio-planned-card/);
   assert.match(home,/href="(?:\/en)?\/compress\/"/);
-  assert.match(home,/id="audio-reset-filters"/);
+  for(const category of ['all','format','cut','sound','record'])assert.ok(home.includes('data-cat="'+category+'"'));
   for(const route of routes){
     const html=await readFile(new URL(prefix+route+'/index.html',dir),'utf8');
     assert.match(html,new RegExp('<html lang="'+lang+'"[^>]*data-direction="audio"'));

@@ -57,10 +57,10 @@ try{
       assert.equal(await page.locator('.audio-preview-note').count(),0,'redundant intro note removed');
       assert.equal(await page.locator('.audio-active-card').count(),16,'sixteen active tools');
       assert.equal(await page.locator('#audio-search, .audio-home .directory-toolbar .cmd-search').count(),0,'catalog has no extra inline search field');
-      await page.locator('#audio-categories [data-cat="edit"]').click();
-      assert.equal(await page.locator('.audio-active-card:visible').count(),13,'edit category shows thirteen active tools');
-      await page.locator('#audio-categories [data-cat="format"]').click();
-      assert.equal(await page.locator('.audio-active-card:visible').count(),3,'format category shows three active tools');
+      for(const [category,count] of [['format',3],['cut',5],['sound',6],['record',2]]){
+        await page.locator('#audio-categories [data-cat="'+category+'"]').click();
+        assert.equal(await page.locator('.audio-active-card:visible').count(),count,category+' category tool count');
+      }
       await page.locator('#audio-categories [data-cat="all"]').click();
       assert.equal(await page.locator('.audio-active-card:visible').count(),16,'sixteen active tools');
     }

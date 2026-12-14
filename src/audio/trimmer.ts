@@ -52,9 +52,11 @@ function errorText(code:AudioErrorCode,t:AudioMessages) {
   return t.failed;
 }
 export function bindAudioTrimmer(lang:'ru'|'en') {
-  const root=document.querySelector<HTMLElement>('[data-audio-tool="trim"]');
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="trim"], [data-audio-tool="ringtone"]');
   if(!root)return;
   const t=messages[lang];
+  const ringtone=root.dataset.audioTool==='ringtone';
+  const done=ringtone?(lang==='ru'?'Рингтон готов к скачиванию.':'Your ringtone is ready to download.'):t.done;
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
   const info=root.querySelector<HTMLElement>('#audio-file-info')!;
   const controls=root.querySelector<HTMLElement>('#audio-trim-controls')!;
@@ -105,6 +107,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
       start>=0&&end>start&&end<=profile!.durationSeconds;
     const fadesValid=fadeInInput.value!==''&&fadeOutInput.value!==''&&validFades(Number(fadeInInput.value),Number(fadeOutInput.value),end-start);
     rangeError.textContent=profile&&!rangeValid?t.invalidRange:profile&&!fadesValid?(lang==='ru'?'Сумма плавного начала и затухания не должна превышать длительность фрагмента.':'Combined fades must not exceed the selected duration.'):'';
+    if(ringtone&&rangeValid&&end-start>30.000001){rangeError.textContent=lang==='ru'?'Выберите фрагмент не длиннее 30 секунд.':'Choose a clip no longer than 30 seconds.';rangeValid=false;}
     rangeValid=rangeValid&&fadesValid;
     updateControls();
   };
@@ -116,8 +119,8 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     root.querySelector<HTMLElement>('#audio-info-channels')!.textContent=value.channels===1?t.mono:value.channels===2?t.stereo:String(value.channels);
     root.querySelector<HTMLElement>('#audio-info-codec')!.textContent=value.codec;
     startInput.min='0';startInput.max=String(value.durationSeconds);startInput.value='0';
-    endInput.min='0';endInput.max=String(value.durationSeconds);endInput.value=String(value.durationSeconds);
-    fadeInInput.value=fadeOutInput.value='0';
+    endInput.min='0';endInput.max=String(value.durationSeconds);endInput.value=String(ringtone?Math.min(value.durationSeconds,30):value.durationSeconds);
+    fadeInInput.value=fadeOutInput.value=ringtone?String(Math.min(.25,Number(endInput.value)/2)):'0';
   };
   const onProgress=(value:AudioProgress)=>{
     progress.hidden=false;
@@ -151,13 +154,14 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     const start=Number(startInput.value),end=Number(endInput.value);
     clearResult();controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await dispatcher.trimToWav(selected,start,end,controller.signal,onProgress,{fadeInSeconds:Number(fadeInInput.value),fadeOutSeconds:Number(fadeOutInput.value)});
+      const fades={fadeInSeconds:Number(fadeInInput.value),fadeOutSeconds:Number(fadeOutInput.value)};
+      const value=await (ringtone?dispatcher.ringtoneToMp3(selected,start,end,fades,controller.signal,onProgress):dispatcher.trimToWav(selected,start,end,controller.signal,onProgress,fades));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
-        t.done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
-      resultPanel.hidden=false;setStatus(t.done);
+        done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
+      resultPanel.hidden=false;setStatus(done);
     }catch(error){
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
     }finally{setBusy(false);controller=undefined;}

@@ -215,7 +215,7 @@ class StreamingMergeResampler {
   }
 }
 
-export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' = 'convert'): Promise<AudioInputProfile> {
+export async function probeAudio(file: File, signal: AbortSignal, progress: (value: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' | 'extract' = 'convert'): Promise<AudioInputProfile> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
   throwIfAborted(signal);
@@ -225,10 +225,11 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
   progress({ phase: 'probe', processedFrames: 0 });
   const input = new media.Input({
     source: new media.BlobSource(file, { maxCacheSize: 4 * 1024 ** 2 }),
-    formats: [media.WAVE, media.MP3, media.FLAC, media.OGG, media.MP4],
+    formats: [media.WAVE, media.MP3, media.FLAC, media.OGG, media.MP4, media.QTFF, media.MATROSKA],
   });
   try {
     if (!await input.canRead()) throw new AudioEngineError('input-invalid');
+    if(purpose==='extract'&&!await input.getPrimaryVideoTrack())throw new AudioEngineError('input-invalid');
     const track = await input.getPrimaryAudioTrack();
     if (!track) throw new AudioEngineError('input-invalid');
     if (!await track.canDecode()) throw new AudioEngineError('codec-unavailable');
@@ -242,7 +243,7 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
       fileName: file.name, fileBytes: file.size, durationSeconds, sampleRate, channels,
       codec: codec ?? 'unknown', outputStorage,
     };
-    const error = purpose === 'convert'
+    const error = purpose === 'convert' || purpose === 'extract'
       ? checkBaselineWav(profile, outputStorage)
       : !Number.isFinite(durationSeconds) || durationSeconds <= 0 ? 'input-invalid'
       : ![44100, 48000].includes(sampleRate) || ![1, 2].includes(channels) ? 'codec-unavailable'
@@ -276,7 +277,7 @@ export async function convertToWav(
   throwIfAborted(signal);
   const input = new media.Input({
     source: new media.BlobSource(file, { maxCacheSize: 4 * 1024 ** 2 }),
-    formats: [media.WAVE, media.MP3, media.FLAC, media.OGG, media.MP4],
+    formats: [media.WAVE, media.MP3, media.FLAC, media.OGG, media.MP4, media.QTFF, media.MATROSKA],
   });
   let output: InstanceType<typeof media.Output> | undefined;
   let source: InstanceType<typeof media.AudioSampleSource> | undefined;

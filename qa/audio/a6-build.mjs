@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const dir=new URL('../../dist-audio/',import.meta.url);
-const routes=['convert','compress','trim','split','silence','denoise','equalizer','pitch','merge','volume','speed'];
+const routes=['convert','compress','extract','trim','split','silence','denoise','equalizer','pitch','merge','volume','speed'];
 for(const [lang,prefix] of [['ru',''],['en','en/']]){
   const home=await readFile(new URL(prefix+'index.html',dir),'utf8');
   assert.match(home,new RegExp('<html lang="'+lang+'"[^>]*data-direction="audio"'));
@@ -9,7 +9,7 @@ for(const [lang,prefix] of [['ru',''],['en','en/']]){
   assert.doesNotMatch(home,/id="shared-footer-slot"/);
   assert.match(home,/class="site-footer"/);
   assert.match(home,/id="tool-search-toggle"/);
-  assert.equal((home.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,11);
+  assert.equal((home.match(/class="tool-card compact-tile audio-active-card"/g)||[]).length,12);
   assert.match(home,/class="action-ribbon"/);
   assert.match(home,/class="privacy-bar"/);
   assert.match(home,/class="u-faq home-faq"/);

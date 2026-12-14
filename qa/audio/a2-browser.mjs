@@ -13,8 +13,8 @@ function dataChunk(bytes) {
   }
   throw new Error('WAV data chunk not found');
 }
-function makeWav() {
-  const rate=48000,channels=2,frames=rate*2,dataBytes=frames*channels*2;
+function makeWav(seconds=2) {
+  const rate=48000,channels=2,frames=rate*seconds,dataBytes=frames*channels*2;
   const out=Buffer.alloc(44+dataBytes);
   out.write('RIFF',0);out.writeUInt32LE(out.length-8,4);out.write('WAVEfmt ',8);
   out.writeUInt32LE(16,16);out.writeUInt16LE(1,20);out.writeUInt16LE(channels,22);
@@ -92,6 +92,34 @@ try{
     const gain=Math.min(1,i/4799,(23999-i)/4799);
     for(let ch=0;ch<2;ch++)assert.ok(Math.abs(wet.readInt16LE(i*4+ch*2)-dry.readInt16LE(i*4+ch*2)*gain)<2);
   }
+  await page.goto(origin+'/ringtone/',{waitUntil:'networkidle'});
+  await page.locator('#audio-file').setInputFiles({name:'ringtone-fixture.wav',mimeType:'audio/wav',buffer:makeWav(35)});
+  await page.waitForFunction(()=>document.querySelector('#audio-trim-run')?.disabled===false,null,{timeout:30000});
+  assert.equal(await page.locator('#audio-trim-end').inputValue(),'30');
+  assert.equal(await page.locator('#audio-fade-in').inputValue(),'0.25');
+  await page.locator('#audio-trim-end').fill('31');
+  assert.equal(await page.locator('#audio-trim-run').isDisabled(),true);
+  await page.locator('#audio-trim-end').fill('2');
+  await page.locator('#audio-trim-start').fill('1');
+  await page.evaluate(()=>document.querySelector('[data-audio-tool="ringtone"]').addEventListener('audio:result',event=>{window.__ringtoneBlob=event.detail.blob;}));
+  await page.locator('#audio-trim-run').click();
+  await page.waitForSelector('#audio-trim-result:not([hidden])',{timeout:60000});
+  const ring=await page.evaluate(async()=>{
+    const blob=window.__ringtoneBlob, context=new AudioContext();
+    try{
+      const data=await context.decodeAudioData(await blob.arrayBuffer());
+      const samples=data.getChannelData(0),rate=data.sampleRate;
+      const rms=(a,b)=>{let energy=0;for(let i=Math.round(rate*a);i<Math.round(rate*b);i++)energy+=samples[i]**2;return Math.sqrt(energy/(rate*(b-a)));};
+      return {type:blob.type,duration:data.duration,channels:data.numberOfChannels,early:rms(.02,.07),mid:rms(.4,.6),late:rms(.93,.98)};
+    }finally{await context.close();}
+  });
+  assert.equal(ring.type,'audio/mpeg');
+  assert.ok(Math.abs(ring.duration-1)<.15);
+  assert.equal(ring.channels,2);
+  assert.ok(ring.mid>.05 && ring.early<ring.mid*.5 && ring.late<ring.mid*.6,'ringtone has audible content and faded edges');
+  const ringtoneDownload=page.waitForEvent('download');
+  await page.locator('#audio-trim-download').click();
+  assert.equal((await ringtoneDownload).suggestedFilename(),'ringtone-fixture-ringtone.mp3');
   await page.goto(origin+'/split/',{waitUntil:'networkidle'});
   await page.locator('#audio-file').setInputFiles({name:'split-fixture.wav',mimeType:'audio/wav',buffer:input});
   await page.waitForFunction(()=>document.querySelector('#audio-split-run')?.disabled===false,null,{timeout:30000});

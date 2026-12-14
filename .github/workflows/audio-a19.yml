@@ -29,6 +29,9 @@ jobs:
           AUDIO_PRODUCTION: 'true'
       - run: node qa/audio/a7-build.mjs
       - run: node qa/audio/a7-browser.mjs
+        env:
+          IMAGE_TOOLS_DIRECTION: audio
+          AUDIO_PRODUCTION: 'true'
   privacy:
     runs-on: ubuntu-latest
     strategy:

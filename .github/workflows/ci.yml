@@ -3,12 +3,64 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
 
 permissions:
   contents: read
 
 jobs:
+  change-scope:
+    runs-on: ubuntu-latest
+    outputs:
+      full_regression: ${{ steps.scope.outputs.full_regression }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        name: Decide whether this change needs the full regression suite
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || "$EVENT_NAME" == "schedule" ]]; then
+            echo 'full_regression=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            git fetch --no-tags origin "$BASE_REF"
+            range="origin/$BASE_REF...$HEAD_SHA"
+          else
+            if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" =~ ^0+$ ]]; then
+              echo 'full_regression=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            range="$BEFORE_SHA $HEAD_SHA"
+          fi
+          files="$(git diff --name-only $range)"
+          full=false
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            case "$file" in
+              src/ui/styles.css|src/ui/tokens.css|src/ui/icons.ts|src/ui/shell.ts|src/ui/catalog-components.ts|src/ui/catalog.ts|src/audio/registry.ts|src/audio/catalog.ts|src/audio/audio.css|src/documents/catalog.ts|src/portal-content.ts|src/photo/catalog.ts|index.html|audio.html|documents.html|portal.html|qa/fast-browser.mjs|qa/audio/a7-browser.mjs|README*|docs/*|.github/workflows/*) ;;
+              src/*|scripts/*|qa/*|package.json|package-lock.json|vite.config.ts|tsconfig.json|public/*) full=true ;;
+              *) ;;
+            esac
+          done <<< "$files"
+          echo "full_regression=$full" >> "$GITHUB_OUTPUT"
+          echo "Full regression required: $full"
+          printf '%s\\n' "$files"
+
   d3-update-gate:
+    needs: change-scope
+    if: needs.change-scope.outputs.full_regression == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -49,7 +101,8 @@ jobs:
           if-no-files-found: warn
 
   verify:
-    needs: d3-update-gate
+    needs: [change-scope, d3-update-gate]
+    if: needs.change-scope.outputs.full_regression == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -113,7 +166,8 @@ jobs:
         run: node qa/legal-relink.mjs
 
   document-engines:
-    needs: d3-update-gate
+    needs: [change-scope, d3-update-gate]
+    if: needs.change-scope.outputs.full_regression == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

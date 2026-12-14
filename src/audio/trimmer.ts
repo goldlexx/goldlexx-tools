@@ -56,6 +56,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   if(!root)return;
   const t=messages[lang];
   const ringtone=root.dataset.audioTool==='ringtone';
+  const ringtoneFormat=root.querySelector<HTMLSelectElement>('#audio-ringtone-format');
   const done=ringtone?(lang==='ru'?'Рингтон готов к скачиванию.':'Your ringtone is ready to download.'):t.done;
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
   const info=root.querySelector<HTMLElement>('#audio-file-info')!;
@@ -75,11 +76,12 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   const download=root.querySelector<HTMLButtonElement>('#audio-trim-download')!;
   const dispatcher=new AudioDispatcher();
   let selected:File|undefined, profile:AudioInputProfile|undefined, result:AudioResult|undefined;
-  let controller:AbortController|undefined, objectUrl:string|undefined, sourceUrl:string|undefined;
+  let controller:AbortController|undefined, objectUrl:string|undefined, sourceUrl:string|undefined, downloadUrl:string|undefined;
   let generation=0, busy=false, rangeValid=false;
   const setStatus=(value:string,error=false)=>{status.textContent=value;status.dataset.state=error?'error':'info';};
   const updateControls=()=>{
     fileInput.disabled=busy;
+    if(ringtoneFormat)ringtoneFormat.disabled=busy||!profile;
     startInput.disabled=busy||!profile;
     endInput.disabled=busy||!profile;
     fadeInInput.disabled=fadeOutInput.disabled=busy||!profile;
@@ -93,6 +95,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   const clearResult=()=>{
     void result?.cleanup?.();
     if(objectUrl)URL.revokeObjectURL(objectUrl);
+    if(downloadUrl)URL.revokeObjectURL(downloadUrl);downloadUrl=undefined;
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
   const clearSource=()=>{
@@ -155,10 +158,12 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     clearResult();controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
       const fades={fadeInSeconds:Number(fadeInInput.value),fadeOutSeconds:Number(fadeOutInput.value)};
-      const value=await (ringtone?dispatcher.ringtoneToMp3(selected,start,end,fades,controller.signal,onProgress):dispatcher.trimToWav(selected,start,end,controller.signal,onProgress,fades));
+      const value=await (ringtone?(ringtoneFormat?.value==='m4r'?dispatcher.ringtoneToM4r(selected,start,end,fades,controller.signal,onProgress):dispatcher.ringtoneToMp3(selected,start,end,fades,controller.signal,onProgress)):dispatcher.trimToWav(selected,start,end,controller.signal,onProgress,fades));
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
+      // Firefox may replace .m4r with .mp4 when saving an audio/mp4 Blob. Keep preview MIME and use a separate generic download Blob.
+      if(value.fileName.endsWith('.m4r'))downloadUrl=URL.createObjectURL(value.blob.slice(0,value.blob.size,'application/octet-stream'));
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
         done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
       resultPanel.hidden=false;setStatus(done);
@@ -169,12 +174,12 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   cancel.addEventListener('click',()=>{controller?.abort();dispatcher.cancel();});
   download.addEventListener('click',()=>{
     if(!result||!objectUrl)return;
-    const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=result.fileName;
+    const anchor=document.createElement('a');anchor.href=downloadUrl??objectUrl;anchor.download=result.fileName;
     document.body.append(anchor);anchor.click();anchor.remove();
   });
   window.addEventListener('pagehide',()=>{
     controller?.abort();dispatcher.dispose();void result?.cleanup?.();
-    if(objectUrl)URL.revokeObjectURL(objectUrl);if(sourceUrl)URL.revokeObjectURL(sourceUrl);
+    if(objectUrl)URL.revokeObjectURL(objectUrl);if(sourceUrl)URL.revokeObjectURL(sourceUrl);if(downloadUrl)URL.revokeObjectURL(downloadUrl);
   },{once:true});
   updateControls();
 }

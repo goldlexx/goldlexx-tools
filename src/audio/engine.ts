@@ -262,7 +262,7 @@ export async function convertToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
   trimRange?: { startSeconds: number; endSeconds: number; fadeInSeconds?: number; fadeOutSeconds?: number; ringtone?: boolean },
-  format: 'wav' | 'opus' | 'mp3' = 'wav',
+  format: 'wav' | 'opus' | 'mp3' | 'flac' | 'm4a' = 'wav',
   bitrate = 96000,
   silence?: { thresholdDb: number; minPauseSeconds: number },
   denoise?: { strength: number },
@@ -326,19 +326,30 @@ export async function convertToWav(
       catch { throw new AudioEngineError('engine-load'); }
       if (!supported) throw new AudioEngineError('codec-unavailable');
     }
-    const mime = format === 'mp3' ? 'audio/mpeg' : format === 'opus' ? 'audio/ogg' : 'audio/wav';
-    const extension = format === 'mp3' ? 'mp3' : format === 'opus' ? 'ogg' : 'wav';
+    if(format==='flac'){
+      let supported:boolean;
+      try{supported=await (await import('./flac-encoder.ts')).enableFlacEncoder({sampleRate,numberOfChannels:channels});}
+      catch{throw new AudioEngineError('engine-load');}
+      if(!supported)throw new AudioEngineError('codec-unavailable');
+    }
+    if(format==='m4a'){
+      let supported:boolean;
+      try{supported=await (await import('./aac-encoder.ts')).enableAacEncoder({sampleRate,numberOfChannels:channels,bitrate:128000});}catch{throw new AudioEngineError('engine-load');}
+      if(!supported)throw new AudioEngineError('codec-unavailable');
+    }
+    const mime = format === 'm4a' ? 'audio/mp4' : format === 'flac' ? 'audio/flac' : format === 'mp3' ? 'audio/mpeg' : format === 'opus' ? 'audio/ogg' : 'audio/wav';
+    const extension = format === 'm4a' ? (trimRange?.ringtone?'m4r':'m4a') : format === 'flac' ? 'flac' : format === 'mp3' ? 'mp3' : format === 'opus' ? 'ogg' : 'wav';
     writer = await makeWriter(jobId, mime, extension);
     const profileError = checkBaselineWav({ ...profile, durationSeconds: outputDuration }, writer.storage);
     if (profileError) throw new AudioEngineError(profileError);
     throwIfAborted(signal);
     output = new media.Output({
-      format: format === 'mp3' ? new media.Mp3OutputFormat() : format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),
+      format: format === 'm4a' ? new media.Mp4OutputFormat({fastStart:false}) : format === 'flac' ? new media.FlacOutputFormat() : format === 'mp3' ? new media.Mp3OutputFormat() : format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),
       target: new media.StreamTarget(new WritableStream<{ data: Uint8Array; position: number }>({
         write(chunk) { writer!.write(chunk.data, chunk.position); },
       })),
     });
-    source = new media.AudioSampleSource(format === 'mp3' ? { codec: 'mp3', bitrate } : format === 'opus' ? { codec: 'opus', bitrate } : { codec: 'pcm-s16' });
+    source = new media.AudioSampleSource(format === 'm4a' ? {codec:'aac',bitrate:128000,fullCodecString:'mp4a.40.2'} : format === 'flac' ? { codec:'flac', bitrate:media.QUALITY_HIGH } : format === 'mp3' ? { codec: 'mp3', bitrate } : format === 'opus' ? { codec: 'opus', bitrate } : { codec: 'pcm-s16' });
     output.addAudioTrack(source);
     await output.start();
     const sink = new media.AudioSampleSink(track);

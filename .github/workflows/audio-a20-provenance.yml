@@ -1,0 +1,30 @@
+name: A20 codec provenance
+on:
+  push:
+    branches: ['audio/a20-formats']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: |
+          npm ci --ignore-scripts
+          npm install --ignore-scripts --save-exact @mediabunny/flac-encoder@1.66.7 @mediabunny/aac-encoder@1.66.7
+          node --input-type=module -e 'import {readFileSync} from "node:fs";const p=JSON.parse(readFileSync("package-lock.json","utf8"));for(const name of ["flac","aac"]){const key="node_modules/@mediabunny/"+name+"-encoder";console.log("CODEC_LOCK "+key+" "+JSON.stringify(p.packages[key]));}'
+          for codec in flac aac; do
+            p="node_modules/@mediabunny/${codec}-encoder"
+            echo "CODEC_PACKAGE ${codec}"
+            find "$p" -maxdepth 4 -type f | sort
+            cat "$p/package.json"
+            find "$p" -type f -iname '*license*' -print
+            grep -n -E 'license|source|build|LGPL|BSD' "$p/README.md" || true
+          done

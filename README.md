@@ -25,10 +25,10 @@ Goldlexx Tools — единая платформа бесплатных брау
 | --- | --- | --- | --- |
 | **PHOTO** | [photo.goldlexx.ru](https://photo.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **DOCUMENTS** | [docs.goldlexx.ru](https://docs.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
-| **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | Production: 16 инструментов, SHA `2085fea` | `src/audio/`; интеграция A19 |
+| **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | Production: 16 инструментов, SHA `2085fea` | `src/audio/`; A19 объединён с main |
 | **VIDEO** | Будущий раздел | Планируется | Разработка ещё не начата |
 
-PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `2085fea8202f8aa83590e0d9d1908e0263acb7ce`, финальная матрица Chromium/Firefox/WebKit успешна. Интеграция общей кодовой базы ведётся в A19. VIDEO отложен.
+PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `2085fea8202f8aa83590e0d9d1908e0263acb7ce`, финальная матрица Chromium/Firefox/WebKit успешна. Исходники объединены с main в A19. VIDEO отложен.
 
 ## PHOTO · инструменты для изображений
 
@@ -68,7 +68,7 @@ PHOTO и DOCUMENTS собираются отдельно. AUDIO опублико
 
 ## AUDIO · 16 инструментов
 
-Конвертация (MP3, WAV, Ogg Opus), сжатие, извлечение из видео, обрезка с плавными краями, рингтоны, разделение, удаление тишины, шумоподавление, эквалайзер, объединение, громкость, метаданные MP3, диктофон, реверс, тональность и скорость. Входные кодеки и лимиты зависят от браузера. FLAC/M4A/M4R на экспорт — в плане A20.
+Конвертация (MP3, WAV, Ogg Opus), сжатие, извлечение из видео, обрезка с плавными краями, рингтоны, разделение, удаление тишины, шумоподавление, эквалайзер, объединение, громкость, метаданные MP3, диктофон, реверс, тональность и скорость. Входные кодеки и лимиты зависят от браузера. FLAC опубликован; M4A/AAC-LC и M4R прошли браузерные тесты, публикация зависит от финальной проверки комплекта исходников.
 
 Сборка: `IMAGE_TOOLS_DIRECTION=audio AUDIO_PRODUCTION=true npm run build`; результат `dist-audio/`. Тесты `qa/audio/`, карта проекта — [#32](https://github.com/goldlexx/goldlexx-tools/issues/32).
 

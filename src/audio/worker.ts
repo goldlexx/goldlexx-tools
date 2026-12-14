@@ -36,7 +36,7 @@ workerScope.addEventListener('message', event => {
   }, extras?: { appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean }) => {
     if (signal.aborted) return;
     emit({
-      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav',
+      type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : (request.type === 'convert-m4a' || request.type === 'ringtone-m4r') ? 'audio/mp4' : request.type === 'convert-flac' ? 'audio/flac' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav',
       bytes: result.bytes, durationSeconds: result.durationSeconds, sampleRate: result.sampleRate,
       channels: result.channels, output: result.output, ...extras,
     });
@@ -50,9 +50,9 @@ workerScope.addEventListener('message', event => {
         if (!signal.aborted) emit({ type: 'probe-complete', jobId: request.jobId, profile, canConvertToWav: true });
       } else if (request.type === 'reverse-wav') {
         emitComplete(await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,undefined,undefined,undefined,true));
-      } else if (request.type === 'ringtone-mp3') {
+      } else if ((request.type === 'ringtone-mp3' || request.type === 'ringtone-m4r')) {
         if(request.endSeconds-request.startSeconds>30.000001)throw new AudioEngineError('invalid-range');
-        emitComplete(await convertToWav(request.file,request.jobId,signal,progress,{...request,ringtone:true},'mp3',128000));
+        emitComplete(await convertToWav(request.file,request.jobId,signal,progress,{...request,ringtone:true},request.type==='ringtone-m4r'?'m4a':'mp3',128000));
       } else if (request.type === 'equalizer-wav') {
         emitComplete(await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,undefined,undefined,request));
       } else if (request.type === 'denoise-wav') {
@@ -77,7 +77,7 @@ workerScope.addEventListener('message', event => {
           ? await mergeToWav(request.files, request.jobId, signal, progress)
           : request.type === 'trim-wav'
             ? await convertToWav(request.file, request.jobId, signal, progress, { startSeconds: request.startSeconds, endSeconds: request.endSeconds, fadeInSeconds: request.fadeInSeconds, fadeOutSeconds: request.fadeOutSeconds })
-            : await convertToWav(request.file, request.jobId, signal, progress, undefined, request.type === 'convert-mp3' ? 'mp3' : request.type === 'convert-opus' ? 'opus' : 'wav', request.type === 'convert-mp3' || request.type === 'convert-opus' ? request.bitrate : undefined);
+            : await convertToWav(request.file, request.jobId, signal, progress, undefined, request.type === 'convert-m4a' ? 'm4a' : request.type === 'convert-flac' ? 'flac' : request.type === 'convert-mp3' ? 'mp3' : request.type === 'convert-opus' ? 'opus' : 'wav', request.type === 'convert-mp3' || request.type === 'convert-opus' ? request.bitrate : undefined);
         emitComplete(result);
       }
     } catch (error) {

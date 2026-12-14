@@ -14,6 +14,9 @@ export type AudioInputProfile = {
 export type AudioWorkerRequest =
   | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' | 'extract' }
   | { type: 'convert-wav'; jobId: string; file: File }
+  | { type: 'convert-m4a'; jobId:string; file:File }
+  | { type: 'ringtone-m4r'; jobId:string; file:File; startSeconds:number; endSeconds:number; fadeInSeconds:number; fadeOutSeconds:number }
+  | { type: 'convert-flac'; jobId: string; file: File }
   | { type: 'convert-mp3'; jobId: string; file: File; bitrate?: number }
   | { type: 'convert-opus'; jobId: string; file: File; bitrate?: number }
   | { type: 'equalizer-wav'; jobId:string; file:File; gains:number[] }
@@ -35,7 +38,7 @@ export type AudioProgress = {
 export type AudioWorkerResponse =
   | { type: 'progress'; jobId: string; progress: AudioProgress }
   | { type: 'probe-complete'; jobId: string; profile: AudioInputProfile; canConvertToWav: true }
-  | { type: 'complete'; jobId: string; fileName: string; mime: 'audio/wav' | 'audio/ogg' | 'audio/mpeg'; bytes: number;
+  | { type: 'complete'; jobId: string; fileName: string; mime: 'audio/wav' | 'audio/ogg' | 'audio/mpeg' | 'audio/flac' | 'audio/mp4'; bytes: number;
       durationSeconds: number; sampleRate: number; channels: number;
       output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string };
       appliedGainDb?: number; sourcePeakDb?: number; outputPeakDb?: number; clippingPrevented?: boolean }

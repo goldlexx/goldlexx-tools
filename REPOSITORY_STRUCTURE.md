@@ -20,7 +20,7 @@ PHOTO, DOCUMENTS, AUDIO и VIDEO — это не четыре независим
 | --- | --- | --- |
 | PHOTO | https://photo.goldlexx.ru/ | Production |
 | DOCUMENTS | https://docs.goldlexx.ru/ | Production |
-| AUDIO | https://audio.goldlexx.ru/ | Production: 16 инструментов, SHA `2085fea8202f8aa83590e0d9d1908e0263acb7ce`; интеграция A19 |
+| AUDIO | https://audio.goldlexx.ru/ | Production: 16 инструментов, SHA `2085fea8202f8aa83590e0d9d1908e0263acb7ce`; A19 объединён с main |
 | VIDEO | Будущий домен | Планируется, реализация не начата |
 
 Каждое направление может иметь собственную сборку и домен, но не обязано иметь отдельный репозиторий с исходным кодом.

@@ -24,6 +24,12 @@ export class AudioDispatcher {
   convertToWav(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'convert-wav', jobId: crypto.randomUUID(), file }, signal, onProgress);
   }
+  convertToM4a(file:File,signal?:AbortSignal,onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
+    return this.request({type:'convert-m4a',jobId:crypto.randomUUID(),file},signal,onProgress);
+  }
+  convertToFlac(file:File,signal?:AbortSignal,onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
+    return this.request({type:'convert-flac',jobId:crypto.randomUUID(),file},signal,onProgress);
+  }
   convertToMp3(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, bitrate = 128000): Promise<AudioResult> {
     return this.request({ type: 'convert-mp3', jobId: crypto.randomUUID(), file, bitrate }, signal, onProgress);
   }
@@ -41,6 +47,9 @@ export class AudioDispatcher {
   }
   reverseToWav(file:File,signal?:AbortSignal,onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
     return this.request({type:'reverse-wav',jobId:crypto.randomUUID(),file},signal,onProgress);
+  }
+  ringtoneToM4r(file:File,startSeconds:number,endSeconds:number,fades:{fadeInSeconds:number;fadeOutSeconds:number},signal?:AbortSignal,onProgress?:(progress:AudioProgress)=>void):Promise<AudioResult>{
+    return this.request({type:'ringtone-m4r',jobId:crypto.randomUUID(),file,startSeconds,endSeconds,...fades},signal,onProgress);
   }
   ringtoneToMp3(file: File, startSeconds: number, endSeconds: number, fades: {fadeInSeconds:number;fadeOutSeconds:number}, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({type:'ringtone-mp3',jobId:crypto.randomUUID(),file,startSeconds,endSeconds,...fades},signal,onProgress);
@@ -116,7 +125,7 @@ export class AudioDispatcher {
             let rawBlob: Blob;
             if (data.output.kind === 'blob') rawBlob = data.output.blob;
             else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; }
-            const expectedMime = (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
+            const expectedMime = (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : (request.type === 'convert-m4a' || request.type === 'ringtone-m4r') ? 'audio/mp4' : request.type === 'convert-flac' ? 'audio/flac' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
             const blob = rawBlob.type === expectedMime ? rawBlob : rawBlob.slice(0,rawBlob.size,expectedMime);
             if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== expectedMime ||
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {

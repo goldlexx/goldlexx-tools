@@ -101,6 +101,23 @@ try{
   assert.equal(mp3.channels,2);
   await page.locator('#audio-download').click();
   assert.equal((await page.evaluate(()=>window.__audioDownload)).fileName,'a1-fixture.mp3');
+  await page.locator('#audio-output-format').selectOption('flac');
+  await page.locator('#audio-convert-run').click();
+  await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
+  const flac=await page.evaluate(async()=>{
+    const blob=window.__audioBlob,ctx=new AudioContext({sampleRate:48000});
+    try{
+      const data=await ctx.decodeAudioData(await blob.arrayBuffer());
+      const samples=[];
+      for(let frame=0;frame<data.length;frame++)for(let ch=0;ch<data.numberOfChannels;ch++)samples.push(Math.round(data.getChannelData(ch)[frame]*32768));
+      return {type:blob.type,magic:new TextDecoder().decode((await blob.arrayBuffer()).slice(0,4)),size:blob.size,frames:data.length,channels:data.numberOfChannels,samples};
+    }finally{await ctx.close();}
+  });
+  assert.equal(flac.type,'audio/flac');assert.equal(flac.magic,'fLaC');assert.equal(flac.frames,48000);assert.equal(flac.channels,2);
+  assert.ok(flac.size<input.length,'FLAC compresses the sine fixture without loss');
+  const pcm=dataChunk(input);for(let i=0;i<flac.samples.length;i++)assert.ok(Math.abs(flac.samples[i]-pcm.readInt16LE(i*2))<=1,'FLAC PCM mismatch at '+i);
+  await page.locator('#audio-download').click();
+  assert.equal((await page.evaluate(()=>window.__audioDownload)).fileName,'a1-fixture.flac');
   await page.goto(origin+'/compress/',{waitUntil:'networkidle'});
   await page.locator('#audio-file').setInputFiles({name:'compression-fixture.wav',mimeType:'audio/wav',buffer:input});
   await page.waitForFunction(()=>document.querySelector('#audio-convert-run')?.disabled===false,null,{timeout:30000});

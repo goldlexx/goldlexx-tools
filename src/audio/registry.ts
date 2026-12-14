@@ -2,11 +2,11 @@ import type { Lang } from '../i18n.ts';
 
 export const audioTools = [
   { id: 'audio-convert', route: 'convert', icon: 'convert', category: 'format',
-    ru: ['Конвертер аудио', 'Преобразование аудио в WAV или Ogg Opus.', 'WAV · Ogg Opus'],
-    en: ['Audio converter', 'Convert audio to WAV or Ogg Opus.', 'WAV · Ogg Opus'] },
+    ru: ['Конвертер аудио', 'Преобразование аудио в MP3, WAV или Ogg Opus.', 'MP3 · WAV · Ogg Opus'],
+    en: ['Audio converter', 'Convert audio to MP3, WAV or Ogg Opus.', 'MP3 · WAV · Ogg Opus'] },
   { id: 'audio-compress', route: 'compress', icon: 'compress', category: 'format',
-    ru: ['Сжатие аудио', 'Уменьшение размера записи с помощью Ogg Opus.', 'Битрейт · Целевой размер'],
-    en: ['Compress audio', 'Reduce recording size using Ogg Opus.', 'Bitrate · Target size'] },
+    ru: ['Сжатие аудио', 'Уменьшение размера записи в MP3 или Ogg Opus.', 'Битрейт · Целевой размер'],
+    en: ['Compress audio', 'Reduce recording size in MP3 or Ogg Opus.', 'Bitrate · Target size'] },
   { id: 'audio-trim', route: 'trim', icon: 'audio-trim', category: 'edit',
     ru: ['Обрезка аудио', 'Выбор нужного фрагмента записи.', 'Начало · Конец'],
     en: ['Trim audio', 'Select a section of a recording.', 'Start · End'] },

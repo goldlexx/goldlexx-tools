@@ -172,10 +172,10 @@ try{
    const feedbackTiming=await page.evaluate(()=>({delay:window.__audioQaFeedbackDelay,visible:window.__audioQaFeedbackVisible}));
    assert.equal(feedbackTiming.visible,true,'file feedback must be present synchronously in the change event');
    assert.ok(Number.isFinite(feedbackTiming.delay)&&feedbackTiming.delay<=100,`first file feedback DOM update must happen within 100 ms (measured ${feedbackTiming.delay} ms); Android QA must separately confirm the target device`);
-   await page.waitForFunction(()=>{const el=document.querySelector('.audio-selection-feedback');if(!el||el.hidden)return false;const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;},null,{timeout:5000});
-   const feedbackRect=await page.locator('.audio-selection-feedback').evaluate(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom};});
+   await page.waitForFunction(()=>{const el=document.querySelector('.audio-selection-feedback');if(!el||el.hidden)return false;const r=el.getBoundingClientRect();const headerBottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom??0;return r.top>=headerBottom-2&&r.bottom<=innerHeight+1;},null,{timeout:5000});
+   const feedbackRect=await page.locator('.audio-selection-feedback').evaluate(el=>{const r=el.getBoundingClientRect();const headerBottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom??0;return {top:r.top,bottom:r.bottom,headerBottom};});
    const feedbackViewport=await page.evaluate(()=>window.innerHeight);
-   assert.ok(feedbackRect.top>=0&&feedbackRect.bottom<=feedbackViewport+1,`file confirmation must be visible after selection: ${JSON.stringify(feedbackRect)}`);
+   assert.ok(feedbackRect.top>=feedbackRect.headerBottom-2&&feedbackRect.bottom<=feedbackViewport+1,`file confirmation must be visible after selection: ${JSON.stringify(feedbackRect)}`);
    await page.setViewportSize({width:375,height:812});
    await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
    assert.match(await page.locator('.audio-converter-panel').textContent(),/voice\.wav/);

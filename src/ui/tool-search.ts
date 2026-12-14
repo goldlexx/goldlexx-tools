@@ -24,6 +24,7 @@ const keywords: Record<string,string> = {
   'pdf-to-images':'сохранить страницы картинками image raster jpg jpeg png pdf',
   'pdf-protect':'зашифровать пароль encrypt password pdf',
   'pdf-unlock':'убрать пароль снять защиту decrypt password pdf',
+  'audio-ringtone':'рингтон мелодия звонок на телефон обрезать музыку ringtone maker phone ring',
   'audio-compress':'аудио сжатие сжать размер битрейт compress bitrate reduce size',
   'audio-convert':'аудио конвертер конвертировать преобразовать wav mp3 flac ogg opus m4a',
   'audio-trim':'аудио обрезать вырезать фрагмент начало конец trim cut',

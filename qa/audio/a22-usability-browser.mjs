@@ -319,6 +319,7 @@ try{
    if(typeof navigator.storage?.getDirectory!=='function'||!navigator.locks)return null;
    const root=await navigator.storage.getDirectory();
    const directory=await root.getDirectoryHandle('goldlexx-audio-temp',{create:true});
+   if(typeof directory.entries!=='function')return null;
    const key='job-'+crypto.randomUUID()+'.wav';
    const handle=await directory.getFileHandle(key,{create:true});
    const writer=await handle.createWritable();await writer.write(new Uint8Array([1,2,3,4]));await writer.close();

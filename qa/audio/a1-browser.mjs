@@ -82,6 +82,8 @@ try{
   assert.equal(ogg.toString('ascii',0,4),'OggS');
   assert.ok(ogg.includes(Buffer.from('OpusHead')));
   assert.ok(ogg.length<input.length,'Opus should reduce the WAV fixture size');
+  await page.locator('#audio-download').click();
+  assert.equal((await page.evaluate(()=>window.__audioDownload)).fileName,'a1-fixture.ogg');
   await page.locator('#audio-output-format').selectOption('mp3');
   await page.locator('#audio-convert-run').click();
   await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
@@ -97,11 +99,8 @@ try{
   assert.ok(mp3.size>1000&&mp3.size<input.length);
   assert.ok(Math.abs(mp3.duration-1)<.15,'MP3 must decode with the expected duration');
   assert.equal(mp3.channels,2);
-  const mp3Download=page.waitForEvent('download');
   await page.locator('#audio-download').click();
-  assert.equal((await mp3Download).suggestedFilename(),'a1-fixture.mp3');
-  await page.locator('#audio-download').click();
-  assert.equal((await page.evaluate(()=>window.__audioDownload)).fileName,'a1-fixture.ogg');
+  assert.equal((await page.evaluate(()=>window.__audioDownload)).fileName,'a1-fixture.mp3');
   await page.goto(origin+'/compress/',{waitUntil:'networkidle'});
   await page.locator('#audio-file').setInputFiles({name:'compression-fixture.wav',mimeType:'audio/wav',buffer:input});
   await page.waitForFunction(()=>document.querySelector('#audio-convert-run')?.disabled===false,null,{timeout:30000});
@@ -121,6 +120,14 @@ try{
   await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
   const actual=await page.evaluate(()=>window.__audioBlob.size);
   assert.match(await page.locator('#audio-result-details').textContent(),actual<=1024?/Целевой размер достигнут/:/Целевой размер не достигнут/);
+  await page.locator('#audio-output-format').selectOption('mp3');
+  await page.locator('#audio-target-size').fill('');
+  await page.locator('#audio-bitrate').selectOption('64');
+  await page.locator('#audio-convert-run').click();
+  await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});
+  const mp3Compressed=await page.evaluate(()=>({type:window.__audioBlob.type,size:window.__audioBlob.size}));
+  assert.equal(mp3Compressed.type,'audio/mpeg');
+  assert.ok(mp3Compressed.size>1000&&mp3Compressed.size<mp3.size);
   await page.goto(origin+'/silence/',{waitUntil:'networkidle'});
   const quiet=Buffer.from(input);dataChunk(quiet).fill(0,12000*4,36000*4);
   await page.locator('#audio-file').setInputFiles({name:'silence-fixture.wav',mimeType:'audio/wav',buffer:quiet});

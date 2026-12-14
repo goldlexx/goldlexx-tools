@@ -51,8 +51,9 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
     for (const [lang, path] of [['ru', '/'], ['en', '/en/']]) {
       const photoHome = (mode === 'photo' ? '' : photo) + path;
       const docsHome = (mode === 'documents' ? '' : docs) + path;
+      const audioHome = 'https://audio.goldlexx.ru' + path;
       const header = renderHeader(lang, base, headerDirection);
-      for (const [id, href] of [['images', photoHome], ['documents', docsHome]]) {
+      for (const [id, href] of [['images', photoHome], ['documents', docsHome], ['audio', audioHome]]) {
         assert.ok(header.includes('id="section-' + id + '" href="' + href + '"'), mode + ' header ' + lang + ' ' + id);
         assert.ok(header.includes('id="mobile-section-' + id + '" href="' + href + '"'), mode + ' mobile ' + lang + ' ' + id);
         assert.ok(renderFooter(lang, base, true).includes('class="footer-link" href="' + href + '"'), mode + ' footer ' + lang + ' ' + id);
@@ -68,6 +69,10 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
         const html = renderPortal(readFileSync('portal.html', 'utf8'), lang, base, portal);
         assert.ok(html.includes('class="direction-card" data-palette="blue" href="' + photoHome + '"'));
         assert.ok(html.includes('class="direction-card" data-palette="violet" href="' + docsHome + '"'));
+        assert.ok(html.includes('class="direction-card" data-palette="teal" href="' + audioHome + '"'));
+        assert.ok(html.includes('class="direction-card direction-card--planned" data-palette="orange"'));
+        assert.ok(html.includes(lang==='ru'?'16 инструментов':'16 tools'));
+        assert.equal((html.match(/class="direction-card(?: direction-card--planned)?"/g)||[]).length,4);
         assert.ok(html.includes('rel="canonical" href="' + portal + path + '"'));
       }
       if (mode === 'documents') {
@@ -78,7 +83,7 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
         assert.ok(html.includes('href="/en/documents/pdf-merge/" data-lang-switch="en"'));
       }
     }
-  `], { stdio: 'inherit', env: { ...process.env, IMAGE_TOOLS_DIRECTION: mode, IMAGE_TOOLS_READY_DIRECTIONS: 'photo,documents' } });
+  `], { stdio: 'inherit', env: { ...process.env, IMAGE_TOOLS_DIRECTION: mode, IMAGE_TOOLS_READY_DIRECTIONS: 'photo,documents,audio' } });
 }
 
 console.log('D7.8.3 cross-domain navigation and tool links passed in RU/EN');
@@ -87,6 +92,7 @@ if (process.argv.includes('--artifacts')) {
   const ready = (process.env.IMAGE_TOOLS_READY_DIRECTIONS ?? '').split(',').map(mode => mode.trim());
   const photoOrigin = 'https://photo.goldlexx.ru';
   const docsOrigin = 'https://docs.goldlexx.ru';
+  const audioOrigin = 'https://audio.goldlexx.ru';
   const portalOrigin = 'https://tools.goldlexx.ru';
   const photoPaths = tools.map(tool => `/${tool.id}/`);
   const docPaths = activeDocumentIds.map(id => `/documents/${id}/`);
@@ -161,8 +167,15 @@ if (process.argv.includes('--artifacts')) {
         const fallback = mode === 'portal' ? portalOrigin : '';
         const photo = ready.includes('photo') ? photoOrigin + '/' + prefix : fallback + '/' + prefix + 'photo/';
         const docs = ready.includes('documents') ? docsOrigin + '/' + prefix : fallback + '/' + prefix + 'documents/';
+        const audio = ready.includes('audio') ? audioOrigin + '/' + prefix : fallback + '/' + prefix + 'audio/';
         assert.ok(html.includes(`class="direction-card" data-palette="blue" href="${photo}"`), mode + ' PHOTO card');
         assert.ok(html.includes(`class="direction-card" data-palette="violet" href="${docs}"`), mode + ' DOCUMENTS card');
+        if (ready.includes('audio')) {
+          assert.ok(html.includes(`class="direction-card" data-palette="teal" href="${audio}"`), mode + ' AUDIO card');
+          assert.ok(html.includes(prefix?'16 tools planned':'16 инструментов в плане'));
+          assert.equal((html.match(/class="direction-card(?: direction-card--planned)?"/g)||[]).length,4);
+        }
+        assert.ok(html.includes('class="direction-card direction-card--planned" data-palette="orange"'));
       }
     }
     const sw = await read('sw.js');

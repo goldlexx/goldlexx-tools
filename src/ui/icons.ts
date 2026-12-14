@@ -1,5 +1,6 @@
 const paths: Record<string, string> = {
   'audio-record': '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>',
+  video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
   'audio-wave': '<path d="M3 12h2m2-5v10m4-14v18m4-14v10m4-7v4h2"/>',
   'audio-trim': '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4M14 12l6 0"/>',
   'audio-merge': '<path d="M3 5h4l5 7m-9 7h4l5-7h9m-4-4 4 4-4 4"/>',

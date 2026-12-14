@@ -15,7 +15,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
       pages: read
@@ -27,7 +27,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
-          for attempt in $(seq 1 90); do
+          for attempt in $(seq 1 180); do
             state=$(gh api --method GET "repos/$REPOSITORY/actions/workflows/ci.yml/runs" \
               -f branch=main -f event=push -f head_sha="$RELEASE_SHA" -F per_page=1 \
               --jq '.workflow_runs[0].conclusion // .workflow_runs[0].status // "missing"')
@@ -41,7 +41,7 @@ jobs:
                 exit 1
                 ;;
             esac
-            echo "Waiting for CI for $RELEASE_SHA (state: $state, attempt: $attempt/90)."
+            echo "Waiting for CI for $RELEASE_SHA (state: $state, attempt: $attempt/180)."
             sleep 10
           done
           echo "::error::Timed out waiting for CI for $RELEASE_SHA."
@@ -65,7 +65,7 @@ jobs:
           SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
           IMAGE_TOOLS_DIRECTION: portal
           IMAGE_TOOLS_PORTAL_STATIC_ORIGIN: https://static.goldlexx.ru
-          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents
+          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
           VITE_YM_ID: ${{ vars.VITE_YM_ID }}
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           YANDEX_VERIFICATION: ${{ vars.YANDEX_VERIFICATION }}

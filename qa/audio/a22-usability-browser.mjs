@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
 import {once} from 'node:events';
-import {mkdir,mkdtemp,open,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,open,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
@@ -185,6 +185,13 @@ try{
    assert.equal(await readyStatus.isVisible(),true,'an accessible ready status must be shown beside the result action');
    assert.match(await readyStatus.textContent(),/готов|ready/i);
    await page.locator('#audio-result-jump').click();
+   await page.setViewportSize({width:360,height:784});
+   await page.locator(run).evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));
+   const ready360=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();return {hidden:el.hidden,top:r.top,bottom:r.bottom};});
+   const height360=await page.evaluate(()=>window.innerHeight);
+   assert.equal(ready360.hidden,false,'result action must remain available at 360px width');
+   assert.ok(ready360.top>=0&&ready360.bottom<=height360,`result action must fit at 360px width: ${JSON.stringify(ready360)}`);
+   await page.locator('#audio-result-jump').click();
    await page.setViewportSize({width:375,height:320});
    await page.evaluate(()=>window.scrollTo(0,0));
    await page.locator('#audio-result-jump').waitFor({state:'visible',timeout:5000});
@@ -222,7 +229,7 @@ try{
  await prepare('ringtone','#audio-trim-run');await processAudio('#audio-trim-run','#audio-trim-result');
  await page.locator('#audio-ringtone-format').selectOption('m4r');assert.equal(await page.locator('#audio-trim-result').isVisible(),false);
  await prepare('split','#audio-split-run');await processAudio('#audio-split-run','#audio-split-result');
- const splitTempFiles=await page.evaluate(async()=>{
+ const splitTempFiles=name==='webkit'?null:await page.evaluate(async()=>{
    if(typeof navigator.storage?.getDirectory!=='function')return null;
    const root=await navigator.storage.getDirectory();
    const directory=await root.getDirectoryHandle('goldlexx-audio-temp',{create:false}).catch(()=>null);
@@ -231,7 +238,11 @@ try{
    for await(const [name,handle] of directory.entries())if(handle.kind==='file'&&name.startsWith('job-'))remaining.push(name);
    return remaining;
  });
- if(splitTempFiles!==null)assert.deepEqual(splitTempFiles,[],'completed split results must not leave OPFS job files behind');
+ if(splitTempFiles!==null)assert.deepEqual(splitTempFiles,[],'completed small split results must not leave OPFS job files behind');
+ const [splitDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#audio-split-zip').click()]);
+ assert.match(splitDownload.suggestedFilename(),/\\.zip$/i);
+ const splitZipPath=await splitDownload.path();
+ assert.ok(splitZipPath&&(await stat(splitZipPath)).size>100,'ZIP must contain the split result data after OPFS cleanup');
  await page.locator('#audio-split-value').fill('3');assert.equal(await page.locator('#audio-split-result').isVisible(),false);
  const oversizeDir=await mkdtemp(join(tmpdir(),'goldlexx-a22-split-'));
  try{

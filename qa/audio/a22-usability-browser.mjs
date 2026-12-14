@@ -23,7 +23,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript({path:resolve('node_modules/axe-core/axe.min.js')});
  const checkAxe=async()=>{await page.mouse.move(0,0);await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});const v=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.filter(v=>['critical','serious'].includes(v.impact)).map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary,checks:n.any.map(a=>a.data)}))}));});assert.deepEqual(v,[],page.url());};
- const sizes=[320,375,768,1280];
+ const sizes=[320,360,375,411,768,1280];
  const drop=async(picker,fixtures)=>{
    await picker.evaluate((label,files)=>{
      const dataTransfer=new DataTransfer();
@@ -143,10 +143,42 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  }
  const fixture={name:'voice.wav',mimeType:'audio/wav',buffer:wav()};
+ const opfsSnapshot=await page.evaluate(async()=>{
+   if(typeof navigator.storage?.getDirectory!=='function')return null;
+   const root=await navigator.storage.getDirectory();
+   const directory=await root.getDirectoryHandle('goldlexx-audio-temp',{create:true});
+   const key='qa-snapshot-'+crypto.randomUUID()+'.txt';
+   const handle=await directory.getFileHandle(key,{create:true});
+   const writer=await handle.createWritable();
+   await writer.write('snapshot survives removal');await writer.close();
+   const snapshot=await handle.getFile();
+   await directory.removeEntry(key);
+   return await snapshot.text();
+ });
+ if(opfsSnapshot!==null)assert.equal(opfsSnapshot,'snapshot survives removal','OPFS File snapshot must remain readable after its directory entry is removed');
  async function prepare(slug,run){
    await page.goto(origin+'/'+slug+'/',{waitUntil:'domcontentloaded'});
    await page.setViewportSize({width:375,height:812});
+   await page.evaluate(()=>{
+     const input=document.querySelector('#audio-file');if(!input)return;
+     window.__audioQaFeedbackDelay=null;
+     window.addEventListener('change',event=>{
+       if(event.target!==input)return;
+       const started=performance.now();
+       const observer=new MutationObserver(()=>{
+         const feedback=document.querySelector('.audio-selection-feedback');
+         if(feedback&&!feedback.hidden){window.__audioQaFeedbackDelay=performance.now()-started;observer.disconnect();}
+       });
+       observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+     },{capture:true,once:true});
+   });
    await page.locator('#audio-file').setInputFiles(fixture);
+   const immediate=await page.locator('.audio-selection-feedback').evaluate(el=>({hidden:el.hidden,text:el.textContent??''}));
+   assert.equal(immediate.hidden,false,'file selection feedback must appear in the change event');
+   assert.match(immediate.text,/voice\\.wav/,'selected file name must appear immediately');
+   assert.match(immediate.text,/Checking|Проверяем/,'the probing state must appear immediately');
+   const feedbackDelay=await page.evaluate(()=>window.__audioQaFeedbackDelay);
+   assert.ok(Number.isFinite(feedbackDelay)&&feedbackDelay<=100,`first file feedback must be immediate (measured ${feedbackDelay} ms)`);
    await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
    assert.match(await page.locator('.audio-converter-panel').textContent(),/voice\.wav/);
    await page.locator('.audio-selection-feedback').waitFor({state:'visible'});
@@ -154,7 +186,16 @@ try{
    assert.match(await page.locator('.audio-selection-feedback').textContent(),/KiB/);
  }
  async function processAudio(run,result){
+   await page.setViewportSize({width:411,height:784});
+   await page.locator(run).evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));
    await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
+   const readyAction=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();return {hidden:el.hidden,top:r.top,bottom:r.bottom};});
+   assert.equal(readyAction.hidden,false,'the result action must be shown when the completed result is below the viewport');
+   assert.ok(readyAction.top>=0&&readyAction.bottom<=innerHeight,`result action must stay visible beside the launch controls: ${JSON.stringify(readyAction)}`);
+   const readyStatus=page.locator('#audio-result-ready-status');
+   assert.equal(await readyStatus.isVisible(),true,'an accessible ready status must be shown beside the result action');
+   assert.match(await readyStatus.textContent(),/готов|ready/i);
+   await page.locator('#audio-result-jump').click();
    await page.setViewportSize({width:375,height:320});
    await page.evaluate(()=>window.scrollTo(0,0));
    await page.locator('#audio-result-jump').waitFor({state:'visible',timeout:5000});
@@ -192,6 +233,16 @@ try{
  await prepare('ringtone','#audio-trim-run');await processAudio('#audio-trim-run','#audio-trim-result');
  await page.locator('#audio-ringtone-format').selectOption('m4r');assert.equal(await page.locator('#audio-trim-result').isVisible(),false);
  await prepare('split','#audio-split-run');await processAudio('#audio-split-run','#audio-split-result');
+ const splitTempFiles=await page.evaluate(async()=>{
+   if(typeof navigator.storage?.getDirectory!=='function')return null;
+   const root=await navigator.storage.getDirectory();
+   const directory=await root.getDirectoryHandle('goldlexx-audio-temp',{create:false}).catch(()=>null);
+   if(!directory)return [];
+   const remaining=[];
+   for await(const [name,handle] of directory.entries())if(handle.kind==='file'&&name.startsWith('job-'))remaining.push(name);
+   return remaining;
+ });
+ if(splitTempFiles!==null)assert.deepEqual(splitTempFiles,[],'completed split results must not leave OPFS job files behind');
  await page.locator('#audio-split-value').fill('3');assert.equal(await page.locator('#audio-split-result').isVisible(),false);
  const oversizeDir=await mkdtemp(join(tmpdir(),'goldlexx-a22-split-'));
  try{
@@ -217,6 +268,25 @@ try{
  assert.equal(await rows.first().locator('strong').textContent(),'second.wav');
  await mkdir('qa-results/a22',{recursive:true});
  await page.screenshot({path:'qa-results/a22/'+name+'-merge-mobile.png',fullPage:true});
+ async function checkFooter(lang,width,theme,fontSize){
+   await page.goto(origin+(lang==='en'?'/en/':'/'),{waitUntil:'domcontentloaded'});
+   await page.setViewportSize({width,height:900});
+   await page.evaluate(({theme,size})=>{document.documentElement.dataset.theme=theme;document.documentElement.style.fontSize=size;},{theme,size:fontSize});
+   await page.locator('.site-footer').scrollIntoViewIfNeeded();
+   const metrics=await page.evaluate(()=>{
+     const nav=document.querySelector('.site-footer__nav');
+     const support=document.querySelector('.site-footer__nav .support-btn');
+     const licenses=document.querySelector('#fnav-licenses');
+     if(!nav||!support||!licenses)throw new Error('Footer elements are missing');
+     const n=nav.getBoundingClientRect(),s=support.getBoundingClientRect(),l=licenses.getBoundingClientRect();
+     return {leftDelta:s.left-n.left,supportTop:s.top,licenseTop:l.top,supportHeight:s.height,scrollWidth:document.documentElement.scrollWidth,innerWidth};
+   });
+   assert.ok(Math.abs(metrics.leftDelta)<=1,`support button must align with the footer link group at ${lang}/${width}/${theme}/${fontSize}: ${JSON.stringify(metrics)}`);
+   assert.ok(metrics.supportTop>metrics.licenseTop,'support button must occupy its own row below service links');
+   assert.ok(metrics.supportHeight>=44,'support button must retain a 44px touch target');
+   assert.ok(metrics.scrollWidth<=metrics.innerWidth+1,'footer must not cause horizontal overflow');
+ }
+ for(const lang of ['ru','en'])for(const width of [360,411])for(const theme of ['light','dark'])await checkFooter(lang,width,theme,'150%');
  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(async()=>{
    try{
@@ -230,5 +300,5 @@ try{
  },null,{timeout:10000});
  await page.screenshot({path:'qa-results/a22/'+name+'-catalog-mobile.png',fullPage:true});
  assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
- console.log('A22 '+name+': 34 localized routes, 4 widths, single accessible upload button, theme and WCAG checks, seven result invalidation scenarios passed');
+ console.log('A22 '+name+': 34 localized routes, 6 widths, immediate file feedback, visible result action, footer alignment, OPFS snapshot cleanup, theme/WCAG checks and processing regressions passed');
 }finally{await browser?.close();server.kill('SIGTERM');}

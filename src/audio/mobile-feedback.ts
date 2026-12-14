@@ -65,11 +65,32 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
   jump.id='audio-result-jump';
   jump.className='btn btn--primary audio-result-jump';
   jump.hidden=true;
-  jump.textContent=lang==='ru'?'Результат готов — перейти':'Result ready — view';
+  jump.textContent=lang==='ru'?'К результату':'View result';
+  const readyStatus=document.createElement('span');
+  readyStatus.id='audio-result-ready-status';
+  readyStatus.className='audio-result-ready-status';
+  readyStatus.setAttribute('role','status');
+  readyStatus.setAttribute('aria-live','polite');
+  readyStatus.setAttribute('aria-atomic','true');
+  readyStatus.hidden=true;
+  jump.setAttribute('aria-describedby',readyStatus.id);
+  const actions=root.querySelector<HTMLElement>('.audio-converter-actions');
+  if(actions){
+    actions.insertBefore(jump,actions.firstChild);
+    actions.insertBefore(readyStatus,jump.nextSibling);
+  }else root.append(jump,readyStatus);
   let activePanel:HTMLElement|undefined;
   const updateJump=()=>{
     activePanel=panels.filter(panel=>!panel.hidden&&panel.isConnected).at(-1);
-    if(!activePanel){if(!jump.hidden)jump.hidden=true;return;}
+    if(!activePanel){
+      if(!jump.hidden)jump.hidden=true;
+      if(!readyStatus.hidden)readyStatus.hidden=true;
+      if(readyStatus.textContent)readyStatus.textContent='';
+      return;
+    }
+    const readyMessage=lang==='ru'?'Результат готов.':'The result is ready.';
+    if(readyStatus.hidden)readyStatus.hidden=false;
+    if(readyStatus.textContent!==readyMessage)readyStatus.textContent=readyMessage;
     jump.setAttribute('aria-controls',activePanel.id);
     const rect=activePanel.getBoundingClientRect();
     const visibleHeight=Math.max(0,Math.min(rect.bottom,window.innerHeight)-Math.max(rect.top,0));
@@ -91,6 +112,5 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
       heading.focus({preventScroll:true});
     }
   });
-  root.append(jump);
   updateJump();
 }

@@ -1,6 +1,6 @@
 import './a14-unit.mjs';
 import assert from 'node:assert/strict';
-import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, pcmFrameCountForDuration, isSupportedPcmRate, MiB } from '../../src/audio/limits.ts';
+import { checkInputSize, checkBaselineWav, checkConversionProfile, checkOutputSize, outputByteLimit, wavPcm16Bytes, safeAudioBaseName, pcmFrameCountForDuration, isSupportedPcmRate, MiB } from '../../src/audio/limits.ts';
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
@@ -17,13 +17,28 @@ assert.equal(checkInputSize(0),'input-invalid');
 assert.equal(checkInputSize(NaN),'input-invalid');
 assert.equal(wavPcm16Bytes(28_800_000,2),115_200_044);
 const exactBoundaryFrames=33_554_421;
-const exactBoundaryDuration=exactBoundaryFrames/96_000;
-assert.ok(exactBoundaryDuration*96_000>exactBoundaryFrames&&exactBoundaryDuration*96_000-exactBoundaryFrames<1e-7,'the fixture must reproduce the floating-point overrun');
-assert.equal(pcmFrameCountForDuration(exactBoundaryDuration,96_000),exactBoundaryFrames);
-assert.equal(wavPcm16Bytes(pcmFrameCountForDuration(exactBoundaryDuration,96_000),2),128*MiB);
-assert.equal(checkBaselineWav({durationSeconds:exactBoundaryDuration,sampleRate:96_000,channels:2},'opfs'),null);
-assert.equal(checkBaselineWav({durationSeconds:(exactBoundaryFrames-1)/96_000,sampleRate:96_000,channels:2},'opfs'),null);
-assert.equal(checkBaselineWav({durationSeconds:(exactBoundaryFrames+1)/96_000,sampleRate:96_000,channels:2},'opfs'),'limits');
+for(const sampleRate of [88_200,96_000]){
+  const exactBoundaryDuration=exactBoundaryFrames/sampleRate;
+  const product=exactBoundaryDuration*sampleRate;
+  assert.ok(product>exactBoundaryFrames&&product-exactBoundaryFrames<1e-7,`the ${sampleRate} Hz fixture must reproduce the floating-point overrun`);
+  assert.equal(pcmFrameCountForDuration(exactBoundaryDuration,sampleRate),exactBoundaryFrames);
+  assert.equal(wavPcm16Bytes(exactBoundaryFrames,2),128*MiB);
+  for(const delta of [-1,0,1]){
+    const frames=exactBoundaryFrames+delta;
+    const durationSeconds=frames/sampleRate;
+    assert.equal(pcmFrameCountForDuration(durationSeconds,sampleRate),frames,`${sampleRate} Hz frame delta ${delta}`);
+    assert.equal(checkBaselineWav({durationSeconds,sampleRate,channels:2},'opfs'),delta===1?'limits':null,`${sampleRate} Hz WAV boundary delta ${delta}`);
+    assert.equal(wavPcm16Bytes(pcmFrameCountForDuration(durationSeconds,sampleRate),2),128*MiB+delta*4);
+  }
+}
+assert.equal(checkConversionProfile({durationSeconds:20*60,sampleRate:48_000,channels:2}),null,'a long compressed source may be valid when the selected encoded output fits');
+assert.equal(checkBaselineWav({durationSeconds:20*60,sampleRate:48_000,channels:2},'opfs'),'limits','the same profile must not be accepted as a 20-minute PCM WAV');
+assert.equal(outputByteLimit('opfs'),128*MiB);
+assert.equal(outputByteLimit('buffer'),16*MiB);
+assert.equal(checkOutputSize(128*MiB,'opfs'),null);
+assert.equal(checkOutputSize(128*MiB+1,'opfs'),'limits');
+assert.equal(checkOutputSize(16*MiB,'buffer'),null);
+assert.equal(checkOutputSize(16*MiB+1,'buffer'),'limits');
 assert.equal(pcmFrameCountForDuration(1.00001,48_000),48_001);
 assert.equal(isSupportedPcmRate(192_000),true);
 assert.equal(checkBaselineWav({durationSeconds:1,sampleRate:192_000,channels:2},'opfs'),null);
@@ -39,7 +54,7 @@ assert.equal(checkBaselineWav({...p,durationSeconds:601},'opfs'),'limits');
 assert.equal(checkBaselineWav(p,'buffer'),'limits');
 assert.equal(checkBaselineWav({...p,durationSeconds:60},'buffer'),null);
 assert.equal(checkBaselineWav({...p,sampleRate:96000},'opfs'),'limits');
-for(const sampleRate of [8000,11025,12000,16000,22050,24000,32000,44100,48000,88200,96000])for(const channels of [1,2])assert.equal(checkBaselineWav({durationSeconds:1,sampleRate,channels},'buffer'),null);
+for(const sampleRate of [8000,11025,12000,16000,22050,24000,32000,44100,48000,88200,96000,192000])for(const channels of [1,2])assert.equal(checkBaselineWav({durationSeconds:1,sampleRate,channels},'buffer'),null);
 assert.equal(checkBaselineWav({...p,sampleRate:12345},'opfs'),'codec-unavailable');
 assert.equal(checkBaselineWav({...p,channels:6},'opfs'),'codec-unavailable');
 assert.equal(checkBaselineWav({...p,durationSeconds:NaN},'opfs'),'input-invalid');

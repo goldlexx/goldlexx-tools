@@ -1,5 +1,5 @@
 import type { AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
-import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName, isSupportedPcmRate, pcmFrameCountForDuration } from './limits.ts';
+import { audioLimits, checkBaselineWav, checkConversionProfile, checkInputSize, checkMergeInputs, checkOutputSize, checkTrimRange, safeAudioBaseName, isSupportedPcmRate, pcmFrameCountForDuration } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
 
@@ -52,7 +52,7 @@ function makeBufferWriter(mime: string): OutputWriter {
     storage: 'buffer',
     write(data, position) {
       if (closed) throw new AudioEngineError('processing');
-      if (!Number.isSafeInteger(position) || position < 0 || position + data.byteLength > audioLimits.bufferBytes) throw new AudioEngineError('limits');
+      if (!Number.isSafeInteger(position) || position < 0 || checkOutputSize(position + data.byteLength, 'buffer')) throw new AudioEngineError('limits');
       length = Math.max(length, position + data.byteLength);
       let offset = 0;
       while (offset < data.byteLength) {
@@ -95,7 +95,7 @@ async function makeOpfsWriter(jobId: string, extension: string): Promise<OutputW
       storage: 'opfs',
       write(data, position) {
         if (closed || !access) throw new AudioEngineError('processing');
-        if (!Number.isSafeInteger(position) || position < 0 || position + data.byteLength > audioLimits.opfsBytes) throw new AudioEngineError('limits');
+        if (!Number.isSafeInteger(position) || position < 0 || checkOutputSize(position + data.byteLength, 'opfs')) throw new AudioEngineError('limits');
         const written = access.write(data, { at: position });
         if (written !== data.byteLength) throw new AudioEngineError('processing');
       },
@@ -245,10 +245,12 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
       fileName: file.name, fileBytes: file.size, durationSeconds, sampleRate, channels,
       codec: codec ?? 'unknown', outputStorage,
     };
-    const error = purpose === 'convert' || purpose === 'extract'
-      ? checkBaselineWav(profile, outputStorage)
+    // Probe only validates the source profile. Output limits depend on the chosen
+    // encoder and are enforced after the user selects a format and a writer exists.
+    const error = purpose === 'convert' || purpose === 'extract' || purpose === 'trim'
+      ? checkConversionProfile(profile)
       : !Number.isFinite(durationSeconds) || durationSeconds <= 0 ? 'input-invalid'
-      : !(purpose==='trim'?isSupportedPcmRate(sampleRate):[44100,48000].includes(sampleRate)) || ![1, 2].includes(channels) ? 'codec-unavailable'
+      : ![44100,48000].includes(sampleRate) || ![1, 2].includes(channels) ? 'codec-unavailable'
       : durationSeconds > 24 * 60 * 60 ? 'limits' : null;
     if (error) throw new AudioEngineError(error);
     return profile;
@@ -346,8 +348,12 @@ export async function convertToWav(
     const mime = format === 'm4a' ? 'audio/mp4' : format === 'flac' ? 'audio/flac' : format === 'mp3' ? 'audio/mpeg' : format === 'opus' ? 'audio/ogg' : 'audio/wav';
     const extension = format === 'm4a' ? (trimRange?.ringtone?'m4r':'m4a') : format === 'flac' ? 'flac' : format === 'mp3' ? 'mp3' : format === 'opus' ? 'ogg' : 'wav';
     writer = await makeWriter(jobId, mime, extension);
-    const profileError = checkBaselineWav({ ...profile, sampleRate:outputRate, durationSeconds: outputDuration }, writer.storage);
-    if (profileError) throw new AudioEngineError(profileError);
+    // WAV has a predictable PCM size and duration ceiling. Compressed formats
+    // are limited by their actual encoded bytes in the selected writer below.
+    if (format === 'wav') {
+      const profileError = checkBaselineWav({ ...profile, sampleRate:outputRate, durationSeconds: outputDuration }, writer.storage);
+      if (profileError) throw new AudioEngineError(profileError);
+    }
     throwIfAborted(signal);
     output = new media.Output({
       format: format === 'm4a' ? new media.Mp4OutputFormat({fastStart:false}) : format === 'flac' ? new media.FlacOutputFormat() : format === 'mp3' ? new media.Mp3OutputFormat() : format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),

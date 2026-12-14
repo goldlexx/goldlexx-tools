@@ -10,8 +10,21 @@ async function readOpfsFile(key: string): Promise<{ file: File; cleanup: () => P
   const root = await storage.getDirectory();
   const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
   const handle = await directory.getFileHandle(key);
+  // getFile() returns an immutable snapshot. The preview and download use that
+  // snapshot, so the temporary OPFS entry is no longer needed after this point.
+  // Remove it immediately instead of relying on pagehide, which mobile browsers
+  // may interrupt. Keep an idempotent retry for transient filesystem failures.
   const file = await handle.getFile();
-  return { file, cleanup: async () => { await directory.removeEntry(key).catch(() => {}); } };
+  let removed = false;
+  const cleanup = async () => {
+    if (removed) return;
+    try { await directory.removeEntry(key); removed = true; }
+    catch (error) {
+      if (error instanceof DOMException && error.name === 'NotFoundError') removed = true;
+    }
+  };
+  await cleanup();
+  return { file, cleanup };
 }
 // Remove only the terminated job's own files. Retry briefly if a sync handle is
 // still closing after worker termination; do not touch other tabs or jobs.

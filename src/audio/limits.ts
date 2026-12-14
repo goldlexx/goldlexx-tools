@@ -31,6 +31,19 @@ export function checkInputSize(bytes: number): AudioErrorCode | null {
   if (!Number.isSafeInteger(bytes) || bytes <= 0) return 'input-invalid';
   return bytes > audioLimits.inputBytes ? 'limits' : null;
 }
+export function outputByteLimit(storage: AudioStorage): number {
+  return storage === 'opfs' ? audioLimits.opfsBytes : audioLimits.bufferBytes;
+}
+export function checkOutputSize(bytes: number, storage: AudioStorage): AudioErrorCode | null {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) return 'limits';
+  return bytes > outputByteLimit(storage) ? 'limits' : null;
+}
+export function checkConversionProfile(profile: Pick<AudioInputProfile,'durationSeconds'|'sampleRate'|'channels'>): AudioErrorCode | null {
+  const { durationSeconds, sampleRate, channels } = profile;
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 'input-invalid';
+  if (!isSupportedPcmRate(sampleRate) || (channels !== 1 && channels !== 2)) return 'codec-unavailable';
+  return durationSeconds > 24 * 60 * 60 ? 'limits' : null;
+}
 export function wavPcm16Bytes(frames: number, channels: number): number {
   if (!Number.isSafeInteger(frames) || frames < 0 || (channels !== 1 && channels !== 2)) throw new RangeError('Invalid WAV profile');
   const bytes = 44 + frames * channels * 2;
@@ -49,13 +62,13 @@ export function pcmFrameCountForDuration(durationSeconds:number,sampleRate:numbe
   return Math.abs(exactFrames-nearestFrame)<=tolerance?nearestFrame:Math.ceil(exactFrames);
 }
 export function checkBaselineWav(profile: Pick<AudioInputProfile,'durationSeconds'|'sampleRate'|'channels'>, storage: AudioStorage): AudioErrorCode | null {
+  const profileError = checkConversionProfile(profile);
+  if (profileError) return profileError;
   const { durationSeconds, sampleRate, channels } = profile;
-  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 'input-invalid';
-  if (!isSupportedPcmRate(sampleRate) || (channels !== 1 && channels !== 2)) return 'codec-unavailable';
   const maxDuration = storage === 'opfs' ? audioLimits.opfsSeconds : audioLimits.bufferSeconds;
   if (durationSeconds > maxDuration) return 'limits';
   const bytes = wavPcm16Bytes(pcmFrameCountForDuration(durationSeconds,sampleRate), channels);
-  return bytes > (storage === 'opfs' ? audioLimits.opfsBytes : audioLimits.bufferBytes) ? 'limits' : null;
+  return checkOutputSize(bytes, storage);
 }
 export function safeAudioBaseName(name: string): string {
   const leaf = name.replace(/\\/g, '/').split('/').pop() ?? '';

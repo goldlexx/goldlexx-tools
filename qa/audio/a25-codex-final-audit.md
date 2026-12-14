@@ -22,7 +22,7 @@ If a requested environment or capability is unavailable, state **NOT TESTED** an
 
 ## 2. Run the existing automated checks
 
-Use the repository's existing tests; do not create substitutes. Run the same AUDIO validation set used by Fast Feedback:
+Use the repository's existing tests; do not create substitutes. Run the full AUDIO unit/build set:
 ```sh
 npm ci --ignore-scripts
 npm run build
@@ -35,14 +35,35 @@ node qa/audio/a6-unit.mjs
 node qa/audio/a7-unit.mjs
 node qa/audio/a21-resample-unit.mjs
 node qa/audio/a7-build.mjs
-node qa/audio/a7-browser.mjs
 ```
-Set the workflow environment where required:
+
+Set the AUDIO environment where required:
 - `IMAGE_TOOLS_DIRECTION=audio`
+- `IMAGE_TOOLS_BASE=/`
+- `IMAGE_TOOLS_READY_DIRECTIONS=photo,documents,audio`
 - `AUDIO_PRODUCTION=true`
 - `SITE_ORIGIN=https://audio.goldlexx.ru`
 
-Then run `qa/audio/a22-usability-browser.mjs` separately with `AUDIO_BROWSER=chromium`, `firefox` and `webkit`, installing the matching Playwright browsers first. Finally run `qa/audio/a8-extract-browser.mjs` with FFmpeg installed and the AUDIO direction enabled.
+Run the focused Chromium browser regressions in sequence:
+```sh
+node qa/audio/a1-browser.mjs
+node qa/audio/a2-browser.mjs
+node qa/audio/a3-browser.mjs
+node qa/audio/a4-browser.mjs
+node qa/audio/a5-browser.mjs
+node qa/audio/a6-browser.mjs
+node qa/audio/a7-browser.mjs
+node qa/audio/a8-extract-browser.mjs
+node qa/audio/a16-recorder-browser.mjs
+node qa/audio/a17-metadata-browser.mjs
+node qa/audio/a20-aac-browser.mjs
+node qa/audio/a20-quality-browser.mjs
+node qa/audio/a21-rates-browser.mjs
+node qa/audio/a21-load-browser.mjs
+```
+Install FFmpeg/ffprobe before A8, A17, A20 and A21 tests. Install Playwright Chromium and its system dependencies. These scripts cover the earlier worker slices, recorder permissions and cleanup, ID3 tag preservation, AAC/M4A/M4R, MP3 bitrate/input compatibility, sample-rate resampling, OPFS cancellation and memory/load behavior.
+
+Run the production/offline acceptance `qa/audio/a18-final-browser.mjs` with `AUDIO_BROWSER=chromium`, `firefox` and `webkit`. Run `qa/audio/a22-usability-browser.mjs` separately with the same three browser engines, installing the matching Playwright browsers first.
 
 Do not change a test to make it pass. Capture complete failing command, exit code and relevant logs. Do not treat skipped jobs as passes.
 

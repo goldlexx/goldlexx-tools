@@ -10,7 +10,7 @@ function formatBytes(bytes:number,lang:'ru'|'en') {
 export function bindAudioMobileFeedback(lang:'ru'|'en') {
   const root=document.querySelector<HTMLElement>('.audio-workspace[data-audio-tool]');
   if(!root)return;
-  const stickyHeaderBottom=()=>root.querySelector<HTMLElement>('.site-header')?.getBoundingClientRect().bottom??0;
+  const stickyHeaderBottom=()=>document.querySelector<HTMLElement>('.site-header')?.getBoundingClientRect().bottom??0;
   const revealError=(element:HTMLElement)=>{
     const message=element.textContent?.trim()??'';
     const isError=element.dataset.state==='error';

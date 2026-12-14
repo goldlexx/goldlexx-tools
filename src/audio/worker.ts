@@ -54,6 +54,8 @@ workerScope.addEventListener('message', event => {
       } else if (request.type === 'silence-wav') {
         const result=await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,request);
         emitComplete(result);
+      } else if (request.type === 'pitch-wav') {
+        emitComplete(await speedToWav(request.file, request.jobId, signal, progress, { speed: 1, semitones: request.semitones }));
       } else if (request.type === 'speed-wav') {
         const result = await speedToWav(request.file, request.jobId, signal, progress, request);
         emitComplete(result);

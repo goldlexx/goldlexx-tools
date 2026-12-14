@@ -1,10 +1,12 @@
 # VIDEO — карта проекта GOLDLEXX TOOLS
 
 **Дата аудита:** 14 декабря 2026  
-**Статус:** V0 foundation реализован в ветке `video/v0-foundation`; ожидает CI и приёмку, production не опубликован  
+**Статус:** V0 foundation реализован; Fast Feedback и полный CI прошли на commit `c8ae4894cd59d514d928d85878c0e087e3a80a33`; production не опубликован  
 **Целевой домен:** https://video.goldlexx.ru/  
 **Единый источник исходников:** https://github.com/goldlexx/goldlexx-tools  
-**Базовый commit V0:** 35783592592f73657f4427053a00c8bd3c91fe6d
+**Базовый commit V0:** 35783592592f73657f4427053a00c8bd3c91fe6d  
+**Implementation commit:** c8ae4894cd59d514d928d85878c0e087e3a80a33  
+**Draft PR:** https://github.com/goldlexx/goldlexx-tools/pull/43
 
 ## 1. Цель продукта
 
@@ -195,31 +197,35 @@ Mediabunny по умолчанию старается копировать уж�
 
 | Файл | Необходимое изменение |
 |---|---|
-| src/directions.ts | Добавить video в buildDirections, readyDirections и catalogDirections; реализовать маршруты и переходы |
-| src/ui/shell.ts | Добавить video в Direction, локализацию страниц инструментов и текст приватности |
-| src/ui/tool-search.ts | Добавить поиск по видеоинструментам и RU/EN ключевым словам |
-| src/portal-content.ts | Заменить жёстко заданную карточку «В разработке» на карточку VIDEO с количеством инструментов при готовности |
-| scripts/base.mjs | Добавить build direction video, includeVideo и origin https://video.goldlexx.ru |
-| vite.config.ts | Добавить video.html, Vite entry point и локальные маршруты для preview |
-| scripts/static.mjs | Подключить отдельный video-static pipeline |
-| video.html | Общая HTML-оболочка направления |
-| scripts/video-static.mjs | Статические RU/EN страницы, canonical, hreflang, sitemap, robots, 404, Service Worker, notices и build-info |
-| .github/workflows/fast-feedback.yml | Отдельная классификация изменений VIDEO и быстрые проверки |
-| .github/workflows/ci.yml | Добавить video QA в полный регресс для изменений движка, зависимостей и инфраструктуры |
-| .github/workflows/pages.yml | Добавлять video в READY_DIRECTIONS только после принятого production-релиза |
-| README.md / REPOSITORY_STRUCTURE.md / LIBRARIES.md | Обновлять статус, архитектуру и лицензионный реестр |
+| src/directions.ts | **Готово.** VIDEO добавлен в build directions и маршрутизацию; readiness остаётся отдельным условием публикации |
+| src/ui/shell.ts | **Готово.** VIDEO добавлен в Direction, локализацию, общую оболочку и текст приватности |
+| src/ui/tool-search.ts | **Готово.** RU/EN поиск по Video Inspector |
+| src/portal-content.ts | **Не меняли намеренно.** Карточка остаётся «В разработке», пока VIDEO не опубликован |
+| scripts/base.mjs | **Готово.** build direction video, includeVideo и origin |
+| vite.config.ts | **Готово.** video.html, Vite entry point и локальные маршруты |
+| scripts/static.mjs | **Готово.** отдельный video-static pipeline |
+| video.html | **Готово.** общая HTML-оболочка |
+| scripts/video-static.mjs | **Готово.** RU/EN, canonical/hreflang, sitemap, robots, 404, Service Worker, notices и build-info |
+| .github/workflows/fast-feedback.yml | **Готово.** отдельная VIDEO-проверка; изолированные изменения VIDEO не запускают полный регресс |
+| .github/workflows/ci.yml | **Готово.** V0 входит в полный CI |
+| .github/workflows/pages.yml | **Не меняли намеренно.** VIDEO не добавлен в READY_DIRECTIONS до production-релиза |
+| README.md / REPOSITORY_STRUCTURE.md / LIBRARIES.md | **Обновлено.** Статус, архитектура и библиотеки документированы |
 
-Важное текущее состояние: в src/directions.ts направление VIDEO уже записано как planned, но buildDirections, catalogDirections и тип Direction в общей оболочке пока не включают его как готовое направление. Одной записи домена недостаточно для полноценной публикации.
+Текущее состояние: VIDEO подключён к общей оболочке и отдельной сборке. В production portal направление по-прежнему не считается готовым: его не добавляли в READY_DIRECTIONS и не публиковали. Это намеренно — локальная готовность V0 не равна готовности публичного продукта.
 
 ## 8. Сборка и публикация
 
-После реализации сборка направления должна использовать:
-- IMAGE_TOOLS_DIRECTION=video
-- VIDEO_PRODUCTION=true
-- SITE_ORIGIN=https://video.goldlexx.ru
-- IMAGE_TOOLS_BASE=/
+V0 build commands:
 
-Ожидаемый артефакт: dist-video/.
+```sh
+npm run dev:video
+npm run build:video
+npm run qa:video
+```
+
+`qa:video` выполняет отдельную production-сборку, 8 unit-проверок, static/SEO/license QA и Chromium smoke с реальным WebM, responsive widths и offline shell. Сборка задаёт `IMAGE_TOOLS_DIRECTION=video`, `VIDEO_PRODUCTION=true`, `SITE_ORIGIN=https://video.goldlexx.ru` и `IMAGE_TOOLS_BASE=/`.
+
+Артефакт: `dist-video/`. В V0 output writer и OPFS намеренно отложены до первого экспортирующего инструмента.
 
 Публикация должна повторять проверенную модель AUDIO:
 1. Отдельный deployment-only репозиторий goldlexx/video-tools; исходники приложения в нём не хранить.
@@ -235,13 +241,15 @@ Mediabunny по умолчанию старается копировать уж�
 
 ## 9. Этапы разработки
 
-### V0 — Foundation
-- Подготовить src/video/, video.html и изолированный каталог.
-- Подключить общую шапку, футер, темы, RU/EN, поиск и приватность.
-- Реализовать probe файла, проверку дорожек и codec capability matrix.
-- Реализовать Worker/dispatcher, отмену, прогресс, timeout и гарантированную очистку ресурсов. OPFS/Blob output writer добавить вместе с первым инструментом экспорта: Inspector не создаёт выходной файл.
-- Настроить отдельную сборку и preview.
-- Добавить базовые тесты маршрутов и SEO.
+### V0 — Foundation · выполнено
+- [x] `src/video/`, `video.html` и изолированный каталог.
+- [x] Общая шапка, футер, темы, RU/EN, поиск и приватность.
+- [x] Video Inspector: probe контейнера, дорожек, кодеков, длительности, размеров, оценки FPS и encoder/decoder capabilities.
+- [x] Worker/dispatcher: прогресс, отмена, timeout, disposal и очистка Blob URL.
+- [x] Отдельные dev/production-команды и `dist-video/`.
+- [x] SEO, sitemap, robots, CSP, license notices, build provenance и integrity-checked Service Worker.
+- [x] 8 unit-проверок, static/SEO QA и Chromium smoke с реальным WebM, RU/EN, 7 ширинами и offline shell.
+- [ ] OPFS/Blob output writer — намеренно отложен до первого инструмента, который создаёт файл.
 
 ### V1 — Core tools
 - Inspector.
@@ -285,7 +293,7 @@ Mediabunny по умолчанию старается копировать уж�
 
 ## 11. Состояние репозитория на момент аудита
 
-Основной репозиторий: goldlexx/goldlexx-tools. V0 начат от main commit 35783592592f73657f4427053a00c8bd3c91fe6d в отдельной ветке `video/v0-foundation`. Изменения VIDEO пока не объединены с main.
+Основной репозиторий: goldlexx/goldlexx-tools. V0 начат от main commit 35783592592f73657f4427053a00c8bd3c91fe6d и реализован в ветке `video/v0-foundation`. Implementation commit `c8ae4894cd59d514d928d85878c0e087e3a80a33`; Draft PR #43 открыт. Fast Feedback и полный CI прошли. Изменения VIDEO пока не объединены с main.
 
 Открытый draft PR #41 (A25: Fix mobile AUDIO QA blockers) находится в ветке audio/a25-mobile-qa-final и не объединён с main. Карта VIDEO строится от main, а не от незавершённой ветки AUDIO.
 
@@ -295,7 +303,7 @@ Mediabunny по умолчанию старается копировать уж�
 - @mediabunny/flac-encoder 1.66.7;
 - @mediabunny/aac-encoder 1.66.7.
 
-В ветке `video/v0-foundation` созданы `src/video/`, `video.html`, `scripts/video-static.mjs` и `qa/video/`. Реализованы отдельная сборка VIDEO, каталог, Video Inspector, локальный Worker, RU/EN, SEO, статические страницы и Service Worker. Это V0 в процессе проверки, не production-релиз.
+В ветке `video/v0-foundation` созданы `src/video/`, `video.html`, `scripts/video-static.mjs` и `qa/video/`. Реализованы отдельная сборка VIDEO, каталог, Video Inspector, локальный Worker, RU/EN, SEO, статические страницы и Service Worker. V0 принят автоматическими Fast Feedback и полным CI; это ещё не production-релиз.
 
 ## 12. Решения, которые не менять без причины
 

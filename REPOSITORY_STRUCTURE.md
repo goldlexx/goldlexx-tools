@@ -21,7 +21,7 @@ PHOTO, DOCUMENTS, AUDIO и VIDEO — это не четыре независим
 | PHOTO | https://photo.goldlexx.ru/ | Production |
 | DOCUMENTS | https://docs.goldlexx.ru/ | Production |
 | AUDIO | https://audio.goldlexx.ru/ | Production: 16 инструментов, SHA `2085fea8202f8aa83590e0d9d1908e0263acb7ce`; A19 объединён с main |
-| VIDEO | https://video.goldlexx.ru/ | V0: отдельная сборка и Video Inspector; CI pending, production не опубликован |
+| VIDEO | https://video.goldlexx.ru/ | V0 реализован; Fast Feedback и полный CI прошли; production не опубликован |
 
 Каждое направление может иметь собственную сборку и домен, но не обязано иметь отдельный репозиторий с исходным кодом.
 
@@ -38,7 +38,7 @@ PHOTO, DOCUMENTS, AUDIO и VIDEO — это не четыре независим
 
 Deployment workflow получает полный commit SHA исходного monorepo, проверяет его и собирает выбранное направление. Это позволяет связать опубликованный артефакт с точной версией исходного кода.
 
-AUDIO опубликован из проверенного SHA; интеграция исходников не меняет опубликованную версию. VIDEO V0 разрабатывается в ветке `video/v0-foundation`; production deployment и отдельный publisher repository пока не создавались.
+AUDIO опубликован из проверенного SHA; интеграция исходников не меняет опубликованную версию. VIDEO V0 реализован в ветке `video/v0-foundation` (commit `c8ae4894cd59d514d928d85878c0e087e3a80a33`); Fast Feedback и полный CI прошли. Production deployment и отдельный publisher repository пока не создавались.
 
 ## Текущая структура исходного проекта
 

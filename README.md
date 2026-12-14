@@ -26,9 +26,9 @@ Goldlexx Tools — единая платформа бесплатных брау
 | **PHOTO** | [photo.goldlexx.ru](https://photo.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **DOCUMENTS** | [docs.goldlexx.ru](https://docs.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | Production: 16 инструментов, SHA `1dc8dc6` | `src/audio/`; A19 объединён с main |
-| **VIDEO** | [video.goldlexx.ru](https://video.goldlexx.ru/) | V0: каталог, Inspector, RU/EN, Worker, отдельная сборка; CI pending, не опубликовано | `src/video/`, `video.html`, `qa/video/` |
+| **VIDEO** | [video.goldlexx.ru](https://video.goldlexx.ru/) | V0: каталог и Inspector; Fast Feedback + полный CI пройдены; production не опубликован | `src/video/`, `video.html`, `qa/video/` |
 
-PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `1dc8dc68755d1ed5759ddeaae30b4bd0d2da9154`. Для этого релиза прошли CI и Fast feedback: A22 проверил загрузчик в Chromium на 34 RU/EN маршрутах, четырёх ширинах, светлой/тёмной темах и WCAG; A8 проверил реальное извлечение аудио из видео. Исходники объединены с main в A19. Для VIDEO выполнен V0: отдельная оболочка и сборка, RU/EN, каталог и первый Video Inspector на Mediabunny в Worker. Production deployment будет после проверки V0 и реализации основных инструментов.
+PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `1dc8dc68755d1ed5759ddeaae30b4bd0d2da9154`. Для этого релиза прошли CI и Fast feedback: A22 проверил загрузчик в Chromium на 34 RU/EN маршрутах, четырёх ширинах, светлой/тёмной темах и WCAG; A8 проверил реальное извлечение аудио из видео. Исходники объединены с main в A19. Для VIDEO реализован V0: отдельная оболочка и сборка, RU/EN, каталог и Video Inspector на Mediabunny в Worker. Fast Feedback и полный CI прошли; production deployment отложен до реализации основных инструментов и настройки публикации.
 
 ## PHOTO · инструменты для изображений
 
@@ -165,4 +165,4 @@ npm run qa:d4
 
 ## Статус
 
-16 инструментов AUDIO опубликованы, основная автоматизированная приёмка пройдена. A19–A24 — стабилизация, расширение форматов и реальная мобильная приёмка. VIDEO V0 реализован в отдельной ветке и проходит CI; публичная публикация и Codex-аудит отложены до завершения основной реализации. Публикации привязаны к проверенным SHA.
+16 инструментов AUDIO опубликованы, основная автоматизированная приёмка пройдена. A19–A24 — стабилизация, расширение форматов и реальная мобильная приёмка. VIDEO V0 реализован в отдельной ветке; Fast Feedback и полный CI прошли на commit `c8ae4894cd59d514d928d85878c0e087e3a80a33`. Публичная публикация и Codex-аудит отложены до завершения основной реализации. Публикации привязаны к проверенным SHA.

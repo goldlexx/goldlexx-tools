@@ -184,7 +184,7 @@ try{
    assert.match(await page.locator('.audio-selection-feedback').textContent(),/KiB/);
  }
  async function processAudio(run,result){
-   await page.setViewportSize({width:411,height:784});
+   await page.setViewportSize({width:375,height:320});
    await page.locator(run).evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));
    await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
    const readyAction=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();return {hidden:el.hidden,top:r.top,bottom:r.bottom};});

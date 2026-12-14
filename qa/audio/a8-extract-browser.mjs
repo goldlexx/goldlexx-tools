@@ -40,7 +40,7 @@ try{
   }
   async function extract(format, name, mime){
     await load(name,mime);
-    assert.equal(await page.locator('#audio-convert-run').isDisabled(),false,'video with audio must be readable: '+name);
+    assert.equal(await page.locator('#audio-convert-run').isDisabled(),false,'video with audio must be readable: '+name+' — '+await page.locator('#audio-status').textContent());
     await page.locator('#audio-output-format').selectOption(format);
     await page.locator('#audio-convert-run').click();
     await page.waitForSelector('#audio-result:not([hidden])',{timeout:60000});

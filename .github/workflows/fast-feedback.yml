@@ -79,6 +79,9 @@ jobs:
               src/portal-content.ts|index.html|portal.html|qa/portal-static.mjs|qa/portal-browser.mjs|qa/d7-directions.mjs)
                 portal=true
                 ;;
+              .github/workflows/ci.yml|.github/workflows/fast-feedback.yml)
+                video=true
+                ;;
               src/ui/*|.github/workflows/*)
                 audio_ui=true
                 documents=true

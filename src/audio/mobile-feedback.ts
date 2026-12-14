@@ -131,7 +131,8 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
     // still below the fold, so measuring the panel itself gives a false positive.
     const resultAction=activePanel.querySelector<HTMLElement>('button[id$="-download"],button[id$="-zip"]')??activePanel;
     const rect=resultAction.getBoundingClientRect();
-    const shouldHide=rect.top>=0&&rect.bottom<=window.innerHeight;
+    const stickyHeaderBottom=root.querySelector<HTMLElement>('.site-header')?.getBoundingClientRect().bottom??0;
+    const shouldHide=rect.top>=stickyHeaderBottom&&rect.bottom<=window.innerHeight;
     if(jump.hidden!==shouldHide)jump.hidden=shouldHide;
   };
   const observer=new MutationObserver(updateJump);

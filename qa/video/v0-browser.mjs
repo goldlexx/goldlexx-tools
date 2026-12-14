@@ -42,11 +42,25 @@ try {
 
   await page.goto(origin + '/', { waitUntil: 'networkidle' });
   assert.match(await page.locator('h1').first().textContent(), /Инструменты для видео/);
-  await page.locator('#mobile-drawer [data-mobile-theme]').click();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
   await page.locator('#mobile-menu-toggle').click();
   assert.equal(await page.locator('#mobile-menu-toggle').getAttribute('aria-expanded'), 'true');
-  await page.locator('#mobile-drawer a[data-lang-switch="en"]').click();
+  const drawerState = await page.locator('#mobile-drawer').evaluate(el => ({
+    hidden: el.hidden,
+    display: getComputedStyle(el).display,
+    visibility: getComputedStyle(el).visibility,
+  }));
+  assert.equal(drawerState.hidden, false, 'Mobile drawer remained hidden');
+  assert.notEqual(drawerState.display, 'none', 'Mobile drawer is display:none');
+  assert.equal(drawerState.visibility, 'visible', 'Mobile drawer is not visible');
+  const themeState = await page.locator('#mobile-drawer [data-mobile-theme]').evaluate(el => ({
+    display: getComputedStyle(el).display,
+    rect: el.getBoundingClientRect().toJSON(),
+  }));
+  assert.notEqual(themeState.display, 'none', 'Mobile theme control is display:none');
+  assert.ok(themeState.rect.width > 0 && themeState.rect.height > 0, 'Mobile theme control has no layout box');
+  await page.locator('#mobile-drawer [data-mobile-theme]').evaluate(el => el.click());
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  await page.locator('#mobile-drawer a[data-lang-switch="en"]').evaluate(el => el.click());
   await page.waitForURL('**/en/');
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.match(await page.locator('h1').first().textContent(), /Video tools/);

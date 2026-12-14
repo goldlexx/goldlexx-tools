@@ -5,7 +5,7 @@ import workerUrl from '../../node_modules/@mediabunny/mp3-encoder/dist/bundles/m
 // Use the separately hosted, same-origin worker instead of a blob worker.
 // The encoder is imported only for an MP3 conversion.
 export async function enableMp3Encoder(config: {sampleRate:number;numberOfChannels:number;bitrate:number}) {
-  if(await canEncodeAudio('mp3',config))return true;
+  // Use the same LAME CBR encoder in every browser: native WebKit can ignore the selected target bitrate.
   (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('@mediabunny/mp3-encoder:workerUrl')] =
     new URL(workerUrl, globalThis.location.href).href;
   registerMp3Encoder();

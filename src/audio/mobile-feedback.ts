@@ -51,6 +51,15 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
         : lang==='ru'?'Проверяем файл…':'Checking file…';
       if(status){status.textContent='';status.dataset.state='info';}
       syncStatus();
+      // The native picker can return focus near the bottom of a short viewport.
+      // Reveal the confirmation only when it would otherwise remain off-screen.
+      requestAnimationFrame(()=>{
+        const rect=feedback.getBoundingClientRect();
+        if(rect.top<0||rect.bottom>window.innerHeight){
+          const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+          feedback.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'});
+        }
+      });
     },{capture:true});
     if(status){
       const observer=new MutationObserver(syncStatus);

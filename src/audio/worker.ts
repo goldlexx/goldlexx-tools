@@ -48,6 +48,8 @@ workerScope.addEventListener('message', event => {
       if (request.type === 'probe') {
         const profile = await probeAudio(request.file, signal, progress, request.purpose ?? 'convert');
         if (!signal.aborted) emit({ type: 'probe-complete', jobId: request.jobId, profile, canConvertToWav: true });
+      } else if (request.type === 'reverse-wav') {
+        emitComplete(await convertToWav(request.file,request.jobId,signal,progress,undefined,'wav',undefined,undefined,undefined,undefined,true));
       } else if (request.type === 'ringtone-mp3') {
         if(request.endSeconds-request.startSeconds>30.000001)throw new AudioEngineError('invalid-range');
         emitComplete(await convertToWav(request.file,request.jobId,signal,progress,{...request,ringtone:true},'mp3',128000));

@@ -1,7 +1,7 @@
 name: AUDIO A7 production readiness
 on:
   push:
-    branches: ['audio/a7', 'audio/a8-daily-tools', 'audio/a8-extract']
+    branches: ['audio/a7', 'audio/a8-daily-tools', 'audio/a8-extract', 'audio/a8-integrated']
   workflow_dispatch:
 permissions:
   contents: read

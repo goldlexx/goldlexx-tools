@@ -947,9 +947,11 @@ html[data-theme="dark"] .u-alert--warn { background: #2b1e08; color: #fde68a; bo
 .document-search .cmd-search__input { padding-right: 10px; }
 .documents-home .cat-icon { background: var(--accent-soft); color: var(--accent); }
 .documents-home .cat-tab[aria-pressed="true"],
-.images-home .cat-tab[aria-pressed="true"] {
+.images-home .cat-tab[aria-pressed="true"],
+.audio-home .cat-tab[aria-pressed="true"] {
   background: var(--accent-soft); color: var(--accent); border-color: var(--accent);
 }
+.audio-home .tool-card p { text-wrap: pretty; }
 .documents-home .feat-card { min-width: 0; }
 .documents-home .feat-card h3 { overflow-wrap: anywhere; }
 .documents-home .fast-chip svg { flex: 0 0 auto; }

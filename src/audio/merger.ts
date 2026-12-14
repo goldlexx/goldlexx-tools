@@ -24,7 +24,7 @@ const messages = {
     checking:'Checking file',ready:'Files are ready to merge.',working:'Merging recordings in your browser…',
     done:'The merged recording is ready to download.',noFiles:'Choose audio files first.',
     atLeast:'Choose at least two audio files.',tooMany:'You can merge up to 20 files at a time.',
-    tooLarge:'The total size of selected files must not exceed 128 MB.',
+    tooLarge:'The total size of selected files must not exceed 128 MiB.',
     invalid:'Could not read this audio file. Check its format and integrity.',
     unsupported:'This format or audio codec is not supported by this browser.',
     limits:'The merged file exceeds local processing limits. Reduce the number or duration of files.',
@@ -42,8 +42,8 @@ type MergeMessages = { [K in keyof typeof messages.ru]: string };
 type MergeItem = { file: File; profile?: AudioInputProfile; error?: string };
 function formatBytes(bytes:number) {
   if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
+  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KiB';
+  return (bytes/1024**2).toFixed(1)+' MiB';
 }
 function formatDuration(seconds:number) {
   const safe=Math.max(0,Math.floor(seconds));

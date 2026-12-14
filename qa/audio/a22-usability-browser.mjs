@@ -71,6 +71,8 @@ try{
          assert.notEqual(await pickers.first().evaluate(el=>getComputedStyle(el).outlineStyle),'none',route+' file picker must show keyboard focus');
          await drop(pickers.first(),[{name:'invalid.txt',mimeType:'text/plain',bytes:[1,2,3]}]);
          await page.locator('#audio-status[data-state="error"]').waitFor();
+         await page.locator('.audio-selection-feedback[data-state="error"]').waitFor();
+         assert.match(await page.locator('.audio-selection-feedback').textContent(),/invalid\.txt/);
        }
      }
      const progress=page.locator('#audio-progress');
@@ -140,9 +142,19 @@ try{
    await page.locator('#audio-file').setInputFiles(fixture);
    await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
    assert.match(await page.locator('.audio-converter-panel').textContent(),/voice\.wav/);
+   await page.locator('.audio-selection-feedback').waitFor({state:'visible'});
+   assert.match(await page.locator('.audio-selection-feedback').textContent(),/voice\.wav/);
+   assert.match(await page.locator('.audio-selection-feedback').textContent(),/KiB/);
  }
  async function processAudio(run,result){
    await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
+   await page.evaluate(()=>window.scrollTo(0,0));
+   await page.locator('#audio-result-jump').waitFor({state:'visible',timeout:5000});
+   await page.locator('#audio-result-jump').click();
+   await page.waitForFunction(selector=>{
+     const panel=document.querySelector(selector);if(!panel)return false;
+     const rect=panel.getBoundingClientRect();return rect.top<innerHeight&&rect.bottom>0;
+   },result);
    await checkAxe();
  }
  await prepare('convert','#audio-convert-run');
@@ -163,7 +175,7 @@ try{
    const oversize=join(oversizeDir,'oversize.wav');const fd=await open(oversize,'w');await fd.truncate(128*1024*1024+1);await fd.close();
    await page.locator('#audio-file').setInputFiles(oversize);
    await page.locator('#audio-status[data-state="error"]').waitFor();
-   assert.match(await page.locator('#audio-status').textContent(),/128\s*МБ/);
+   assert.match(await page.locator('#audio-status').textContent(),/128\s*МиБ/);
  }finally{await rm(oversizeDir,{recursive:true,force:true});}
  await prepare('speed','#audio-speed-run');await processAudio('#audio-speed-run','#audio-speed-result');
  await page.locator('[data-speed-preset="1.5"]').click();assert.equal(await page.locator('#audio-speed-result').isVisible(),false);

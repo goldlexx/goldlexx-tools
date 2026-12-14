@@ -18,7 +18,7 @@ assert.equal(checkInputSize(NaN),'input-invalid');
 assert.equal(wavPcm16Bytes(28_800_000,2),115_200_044);
 const exactBoundaryFrames=33_554_421;
 const exactBoundaryDuration=exactBoundaryFrames/96_000;
-assert.equal(exactBoundaryDuration*96_000,33_554_21+0.000000004, 'the fixture must reproduce the floating-point overrun');
+assert.ok(exactBoundaryDuration*96_000>exactBoundaryFrames&&exactBoundaryDuration*96_000-exactBoundaryFrames<1e-7,'the fixture must reproduce the floating-point overrun');
 assert.equal(pcmFrameCountForDuration(exactBoundaryDuration,96_000),exactBoundaryFrames);
 assert.equal(wavPcm16Bytes(pcmFrameCountForDuration(exactBoundaryDuration,96_000),2),128*MiB);
 assert.equal(checkBaselineWav({durationSeconds:exactBoundaryDuration,sampleRate:96_000,channels:2},'opfs'),null);

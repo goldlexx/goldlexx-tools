@@ -1,0 +1,95 @@
+import { audioLimits } from './limits.ts';
+
+const MiB=1024**2;
+function formatBytes(bytes:number,lang:'ru'|'en') {
+  const number=(value:number)=>value.toLocaleString(lang==='ru'?'ru-RU':'en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+  if(bytes<1024)return bytes+' B';
+  if(bytes<MiB)return number(bytes/1024)+' KiB';
+  return number(bytes/MiB)+' MiB';
+}
+export function bindAudioMobileFeedback(lang:'ru'|'en') {
+  const root=document.querySelector<HTMLElement>('.audio-workspace[data-audio-tool]');
+  if(!root)return;
+  const picker=[...root.querySelectorAll<HTMLLabelElement>('.audio-file-picker')]
+    .find(label=>label.querySelector<HTMLInputElement>('#audio-file, #audio-files'));
+  if(picker){
+    const input=picker.querySelector<HTMLInputElement>('#audio-file, #audio-files')!;
+    const feedback=document.createElement('div');
+    feedback.className='audio-selection-feedback';
+    feedback.hidden=true;
+    feedback.dataset.state='pending';
+    feedback.setAttribute('role','status');
+    feedback.setAttribute('aria-live','polite');
+    feedback.setAttribute('aria-atomic','true');
+    const summary=document.createElement('strong');
+    summary.className='audio-selection-feedback__summary';
+    const detail=document.createElement('span');
+    detail.className='audio-selection-feedback__status';
+    feedback.append(summary,detail);
+    picker.insertAdjacentElement('afterend',feedback);
+    const status=root.querySelector<HTMLElement>('#audio-status');
+    let selectedFiles:File[]=[];
+    const syncStatus=()=>{
+      if(!selectedFiles.length||!status)return;
+      const message=status.textContent?.trim();
+      if(!message)return;
+      detail.textContent=message;
+      feedback.dataset.state=status.dataset.state==='error'?'error':'info';
+    };
+    input.addEventListener('change',()=>{
+      selectedFiles=Array.from(input.files??[]);
+      if(!selectedFiles.length){feedback.hidden=true;return;}
+      const totalBytes=selectedFiles.reduce((sum,file)=>sum+file.size,0);
+      const name=selectedFiles.length===1
+        ? selectedFiles[0].name
+        : lang==='ru'?'Выбрано файлов: '+selectedFiles.length:selectedFiles.length+' files selected';
+      summary.textContent=name+' · '+formatBytes(totalBytes,lang);
+      feedback.hidden=false;
+      feedback.dataset.state=totalBytes>audioLimits.inputBytes?'error':'pending';
+      detail.textContent=totalBytes>audioLimits.inputBytes
+        ? lang==='ru'?'Общий размер выбранных файлов превышает 128 МиБ.':'The selected files exceed the 128 MiB input limit.'
+        : lang==='ru'?'Проверяем файл…':'Checking file…';
+      if(status){status.textContent='';status.dataset.state='info';}
+      syncStatus();
+    },{capture:true});
+    if(status){
+      const observer=new MutationObserver(syncStatus);
+      observer.observe(status,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-state']});
+    }
+  }
+
+  const panels=[...root.querySelectorAll<HTMLElement>('[id$="-result"]')];
+  if(!panels.length)return;
+  const jump=document.createElement('button');
+  jump.type='button';
+  jump.id='audio-result-jump';
+  jump.className='btn btn--primary audio-result-jump';
+  jump.hidden=true;
+  jump.textContent=lang==='ru'?'Результат готов — перейти':'Result ready — view';
+  let activePanel:HTMLElement|undefined;
+  const updateJump=()=>{
+    activePanel=panels.filter(panel=>!panel.hidden&&panel.isConnected).at(-1);
+    if(!activePanel){jump.hidden=true;return;}
+    jump.setAttribute('aria-controls',activePanel.id);
+    const rect=activePanel.getBoundingClientRect();
+    const visibleHeight=Math.max(0,Math.min(rect.bottom,window.innerHeight)-Math.max(rect.top,0));
+    const requiredVisible=Math.min(120,Math.max(48,rect.height*.25));
+    jump.hidden=visibleHeight>=requiredVisible;
+  };
+  const observer=new MutationObserver(updateJump);
+  observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+  window.addEventListener('scroll',updateJump,{passive:true});
+  window.addEventListener('resize',updateJump);
+  jump.addEventListener('click',()=>{
+    if(!activePanel)return;
+    const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    activePanel.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'});
+    const heading=activePanel.querySelector<HTMLElement>('h2,h3');
+    if(heading){
+      if(!heading.hasAttribute('tabindex'))heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+    }
+  });
+  root.append(jump);
+  updateJump();
+}

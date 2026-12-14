@@ -7,7 +7,7 @@ const messages = {
     probing:'Проверяем аудиофайл…', ready:'Файл готов к обработке.', working:'Обработка выполняется в браузере…',
     done:'Аудиофайл готов к скачиванию.', noFile:'Сначала выберите аудиофайл.', invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
     unsupported:'Этот формат или аудиокодек не поддерживается данным браузером.',
-    limits:'Файл или результат превышает текущие ограничения. Попробуйте файл меньшего размера или длительности.',
+    limits:'Файл или результат превышает ограничения текущего режима хранения. Проверьте размер и длительность записи.',
     quota:'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
     engine:'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
     failed:'Не удалось обработать файл. Попробуйте другую запись.', cancelled:'Обработка отменена.',
@@ -18,7 +18,7 @@ const messages = {
     probing:'Checking audio file…', ready:'File is ready to process.', working:'Processing locally in your browser…',
     done:'Audio file is ready to download.', noFile:'Choose an audio file first.', invalid:'Could not read this audio file. Check its format and integrity.',
     unsupported:'This format or audio codec is not supported by this browser.',
-    limits:'The file or output exceeds current limits. Try a smaller or shorter file.',
+    limits:'The file or output exceeds the current browser storage limits. Check the file size and recording duration.',
     quota:'Not enough local storage. Free up space and try again.',
     engine:'Could not load the audio engine. Reload the page and try again.',
     failed:'Could not process this file. Try another recording.', cancelled:'Processing cancelled.',
@@ -28,8 +28,8 @@ const messages = {
 } as const;
 function formatBytes(bytes:number) {
   if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
+  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KiB';
+  return (bytes/1024**2).toFixed(1)+' MiB';
 }
 function formatDuration(seconds:number) {
   const safe=Math.max(0,Math.floor(seconds));

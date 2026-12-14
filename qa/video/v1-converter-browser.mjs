@@ -118,7 +118,8 @@ try {
       mimeType: video.currentSrc ? 'blob-url' : 'no-source',
     } : null;
   });
-  console.log('VIDEO converter preview diagnostic:', JSON.stringify({ previewLoaded, previewState, codec: document.querySelector('#video-converter-result-video-codec')?.textContent }));
+  const previewCodec = await page.locator('#video-converter-result-video-codec').textContent();
+  console.log('VIDEO converter preview diagnostic:', JSON.stringify({ previewLoaded, previewState, codec: previewCodec }));
 
   const hasOpfs = await page.evaluate(() => typeof navigator.storage?.getDirectory === 'function');
   if (hasOpfs) {

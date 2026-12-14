@@ -101,10 +101,12 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
     if(readyStatus.hidden)readyStatus.hidden=false;
     if(readyStatus.textContent!==readyMessage)readyStatus.textContent=readyMessage;
     jump.setAttribute('aria-controls',activePanel.id);
-    const rect=activePanel.getBoundingClientRect();
-    const visibleHeight=Math.max(0,Math.min(rect.bottom,window.innerHeight)-Math.max(rect.top,0));
-    const requiredVisible=Math.min(120,Math.max(48,rect.height*.25));
-    const shouldHide=visibleHeight>=requiredVisible;
+    // Keep the jump action until the actual download control is fully visible.
+    // The top of a long result panel may be visible while its download button is
+    // still below the fold, so measuring the panel itself gives a false positive.
+    const resultAction=activePanel.querySelector<HTMLElement>('button[id$="-download"],button[id$="-zip"]')??activePanel;
+    const rect=resultAction.getBoundingClientRect();
+    const shouldHide=rect.top>=0&&rect.bottom<=window.innerHeight;
     if(jump.hidden!==shouldHide)jump.hidden=shouldHide;
   };
   const observer=new MutationObserver(updateJump);

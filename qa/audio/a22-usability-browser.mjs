@@ -50,9 +50,8 @@ try{
      assert.equal(await page.locator('.audio-active-card:visible').count(),16,route+' all filter');
      const icons=await page.locator('.audio-active-card .tool-card__icon svg').evaluateAll(nodes=>nodes.map(node=>node.innerHTML));
      assert.equal(new Set(icons).size,16,route+' icons must be unique');
-     const activeState=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>({pressed:el.getAttribute('aria-pressed'),matches:el.matches('.audio-home .cat-tab[aria-pressed="true"]'),parent:el.closest('.audio-home')?.className,background:getComputedStyle(el).backgroundColor}));
-     console.log('AUDIO ACTIVE TAB',JSON.stringify(activeState));
-     assert.equal(activeState.pressed,'true',route+' all tab must be pressed');
+     const activePressed=await page.locator('#audio-categories [data-cat="all"]').getAttribute('aria-pressed');
+     assert.equal(activePressed,'true',route+' all tab must be pressed');
      const activeColors=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
        const actual=getComputedStyle(el).backgroundColor;
        const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();

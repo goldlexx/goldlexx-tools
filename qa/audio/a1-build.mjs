@@ -22,6 +22,7 @@ for(const [file,lang] of [['convert/index.html','ru'],['en/convert/index.html','
   assert.match(html,/id="audio-file"/);
   assert.match(html,/id="audio-convert-run"/);
   assert.match(html,/id="audio-output-format"/);
+  assert.match(html,/option value="mp3"/);
   assert.doesNotMatch(html,/metrika|mc\.yandex|data-document-tool=/);
 }
 assert.match(await readFile(new URL('robots.txt',dir),'utf8'),/Disallow: \//);
@@ -34,5 +35,6 @@ assert.ok(jsAssets.length>=3,'Worker, application and lazy engine chunks must be
 assert.ok(jsAssets.some((name,i)=>name.startsWith('worker-')&&jsSizes[i]<30*1024),'Worker bootstrap should remain small');
 assert.ok(jsSizes.some(size=>size>300*1024),'Mediabunny engine must remain outside the initial application bundle');
 assert.ok(assets.some(name=>/^rnnoise-.*\.wasm$/.test(name)),'RNNoise WASM is a local asset');
-assert.ok(!assets.some(name=>/lame|flac-encoder|pdfjs|qpdf|libheif/i.test(name)||(/\.wasm$/.test(name)&&!/^rnnoise-.*\.wasm$/.test(name))));
+assert.ok(assets.some(name=>/mediabunny-mp3-encoder\.worker-.*\.js$/.test(name)),'MP3 worker must be a local, separate asset');
+assert.ok(!assets.some(name=>/flac-encoder|pdfjs|qpdf|libheif/i.test(name)||(/\.wasm$/.test(name)&&!/^rnnoise-.*\.wasm$/.test(name))));
 console.log('AUDIO A1 production-build structure checks passed');

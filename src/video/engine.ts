@@ -174,9 +174,11 @@ export async function probeVideo(
     throwIfAborted(signal);
 
     progress({ phase: 'capabilities' });
-    const capabilityWidth = Math.max(16, Math.min(1920, Math.floor((width || 1280) / 2) * 2));
-    const capabilityHeight = Math.max(16, Math.min(1080, Math.floor((height || 720) / 2) * 2));
-    const capabilityFps = frameRate && frameRate <= 120 ? frameRate : 30;
+    const sourceWidth = Number.isFinite(width) && width > 0 ? width : 1280;
+    const sourceHeight = Number.isFinite(height) && height > 0 ? height : 720;
+    const capabilityWidth = Math.max(16, Math.floor(sourceWidth / 2) * 2);
+    const capabilityHeight = Math.max(16, Math.floor(sourceHeight / 2) * 2);
+    const capabilityFps = frameRate && Number.isFinite(frameRate) && frameRate > 0 ? frameRate : 30;
     const [outputVideoCodecs, outputAudioCodecs] = await Promise.all([
       media.getEncodableVideoCodecs(
         ['avc', 'hevc', 'vp8', 'vp9', 'av1'],

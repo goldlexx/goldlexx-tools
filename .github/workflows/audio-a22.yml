@@ -2,6 +2,12 @@ name: AUDIO A22 usability
 on:
   push:
     branches: ['audio/a22-usability', 'audio/a22-main']
+  pull_request:
+    paths:
+      - 'src/audio/**'
+      - 'src/ui/icons.ts'
+      - 'qa/audio/**'
+      - '.github/workflows/audio-a22.yml'
   workflow_dispatch:
 permissions:
   contents: read

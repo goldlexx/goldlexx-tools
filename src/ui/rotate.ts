@@ -135,7 +135,12 @@ export function mountRotateControls(
 
   syncUi();
 
+  const capture = () => ({ angle, flipH, flipV });
   return {
+    capture,
+    restore(state: ReturnType<typeof capture>) {
+      ({ angle, flipH, flipV } = state);
+    },
     readOptions(): RotateOptions {
       return { angle, flipH, flipV, quality: Number(qualityInput.value) };
     },

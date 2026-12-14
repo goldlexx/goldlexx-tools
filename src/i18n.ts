@@ -383,6 +383,7 @@ export interface LocalePack {
       qualityLabel: string;
       logoUnsupported: string;
       logoOpenFailed: string;
+      logoTooLarge: string;
       errText: string;
       errLogo: string;
       positions: Record<'tl' | 't' | 'tr' | 'l' | 'c' | 'r' | 'bl' | 'b' | 'br', string>;
@@ -1065,6 +1066,7 @@ export const locales: Record<Lang, LocalePack> = {
         qualityLabel: 'Качество JPEG и WebP',
         logoUnsupported: 'Поддерживаются JPG, PNG или WebP до 50 МБ.',
         logoOpenFailed: 'Не удалось открыть изображение логотипа.',
+        logoTooLarge: 'Разрешение логотипа должно быть не больше 12 мегапикселей.',
         errText: 'Введите текст водяного знака.',
         errLogo: 'Выберите изображение логотипа.',
         positions: {
@@ -1467,7 +1469,7 @@ export const locales: Record<Lang, LocalePack> = {
       queueTabsAria: 'Select a file to preview',
       clearAll: 'Clear all',
       originalTitle: 'Original',
-      collageHeader: n => `Collage · ${n} photos`,
+      collageHeader: n => `Collage · ${n} ${n === 1 ? 'photo' : 'photos'}`,
       removeFile: 'Remove file',
       replacePhoto: 'Replace photo',
       choosePhoto: 'Choose photo',
@@ -1593,7 +1595,7 @@ export const locales: Record<Lang, LocalePack> = {
       inCollage: 'In collage',
       pdfPageProgress: (idx, total) => `Page ${idx} of ${total}`,
       collagePhotoProgress: (idx, total) => `Photo ${idx} of ${total}`,
-      pdfReady: n => `PDF ready · ${n} pages`,
+      pdfReady: n => `PDF ready · ${n} ${n === 1 ? 'page' : 'pages'}`,
       collageReady: n => `Collage ready · ${n} photos`,
       pdfCountInit: n => `Pages: ${n}`,
       collageCountInit: n => `Photos: ${n}`,
@@ -1752,6 +1754,7 @@ export const locales: Record<Lang, LocalePack> = {
         qualityLabel: 'JPEG & WebP quality',
         logoUnsupported: 'Only JPG, PNG, or WebP up to 50 MB are supported.',
         logoOpenFailed: 'Could not decode logo image.',
+        logoTooLarge: 'The logo must be 12 megapixels or smaller.',
         errText: 'Enter watermark text.',
         errLogo: 'Select a logo image.',
         positions: {

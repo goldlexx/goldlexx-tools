@@ -71,6 +71,11 @@ export function mountConvertControls(panel: HTMLFieldSetElement, onChanged: () =
   syncUi();
 
   return {
+    capture: () => targetFormat,
+    restore(format: ConvertMime) {
+      targetFormat = format;
+      syncUi();
+    },
     readOptions(): ConvertOptions {
       return { targetFormat, quality: Number(qualityInput.value) };
     },

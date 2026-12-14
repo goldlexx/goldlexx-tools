@@ -162,7 +162,13 @@ export function renderCropSsr(tool: Tool, lang: Lang, basePath: string) {
     .replace('<div class="u-stage u-stage--crop" id="stage">', `<div class="u-stage u-stage--crop" id="stage">${dropHtml}`);
 }
 
-export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 'ru') {
+interface WorkspaceState {
+  photos: LocalPhoto[];
+  active: number;
+  settings: ReturnType<ReturnType<typeof mountCompression>['capture']>;
+}
+
+export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 'ru', previous?: WorkspaceState) {
   const t = getLocale(lang);
   const ws = t.ws;
   const toolLoc = t.tools[tool.id];
@@ -200,10 +206,11 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
   const mobileDock = required('mobile-dock');
   const dockStatus = required('mobile-dock-status');
   const dockBtn = required<HTMLButtonElement>('mobile-dock-btn');
-  const photos: LocalPhoto[] = [];
-  let active = 0;
+  const photos = previous?.photos ?? [];
+  let active = previous?.active ?? 0;
   let alive = true;
   let busy = false;
+  let intake: Promise<void> | undefined;
   let pending: HTMLImageElement | undefined;
   let heifPreview: AbortController | undefined;
   let url: string | undefined;
@@ -266,6 +273,7 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
 
   // The mobile preview is deliberately small. Keep keyboard focus clear of
   // its actual measured boundary, including translated or wrapped dock text.
+  const listeners = new AbortController();
   if (tool.id === 'collage') {
     const sticky = required('collage-sticky');
     container.addEventListener('focusin', event => {
@@ -280,7 +288,7 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
           window.scrollBy({top: rect.top - bounds.bottom - 8, behavior: 'instant'});
         }
       });
-    });
+    }, {signal: listeners.signal});
   }
 
   function releasePreview() {
@@ -550,8 +558,7 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
     }
   }
 
-  async function add(files: File[], replacePhoto?: LocalPhoto) {
-    if (!files.length || busy || !alive || compression?.running) return;
+  async function inspectAndAdd(files: File[], replacePhoto?: LocalPhoto) {
     const focusDrop = document.activeElement === dropButton;
     busy = true;
     syncLockState();
@@ -590,7 +597,10 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
         compression?.forget(replacePhoto);
         photos.splice(active, 1, ...accepted);
       } else {
-        if (replacing) photos.length = 0;
+        if (replacing) {
+          if (photos[active]) compression?.forget(photos[active]);
+          photos.length = 0;
+        }
         active = photos.length;
         photos.push(...accepted);
       }
@@ -604,6 +614,12 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
       compression?.render();
     }
     syncIntakeStatus();
+  }
+
+  async function add(files: File[], replacePhoto?: LocalPhoto) {
+    if (!files.length || intake || !alive || compression.running) return;
+    intake = inspectAndAdd(files, replacePhoto).finally(() => { intake = undefined; });
+    await intake;
   }
 
   function pickFiles() {
@@ -643,11 +659,22 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
     window.addEventListener('pagehide',pdfPageHide);
     window.addEventListener('pageshow',pdfPageShow);
   }
+  if (previous) {
+    // Initialize photo-specific controls before restoring the user's edits.
+    compression.render();
+    compression.restore(previous.settings);
+    syncIntakeStatus();
+  }
   render();
   return {
     add,
+    get pendingWork() { return intake ?? compression.pendingWork; },
+    capture(): WorkspaceState {
+      return { photos: [...photos], active, settings: compression.capture() };
+    },
     dispose() {
       alive = false;
+      listeners.abort();
       if(tool.id==='photo-to-pdf'){
         window.removeEventListener('pagehide',pdfPageHide);
         window.removeEventListener('pageshow',pdfPageShow);

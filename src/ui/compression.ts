@@ -164,6 +164,7 @@ export function mountCompression(
   const widthRetryNeeded = new Set<LocalPhoto>();
   const downloadUrls = new Map<LocalPhoto, string>();
   let running: AbortController | undefined;
+  let processing: Promise<void> | undefined;
   let disposed = false;
   let total = '';
   let inputError = '';
@@ -286,6 +287,19 @@ export function mountCompression(
     return totalBytes >= 1024 && totalBytes <= maxFileBytes ? totalBytes : 0;
   }
 
+  function syncTargetLimits() {
+    if (!targetSize || !targetUnit) return;
+    const mib = targetUnit.value === 'MiB';
+    targetSize.min = mib ? '0.01' : '1';
+    targetSize.max = mib ? '50' : '51200';
+    targetSize.step = mib ? '0.01' : '1';
+  }
+
+  function focusOutcome(control: HTMLElement) {
+    control.focus({preventScroll: true});
+    control.scrollIntoView({block: 'nearest'});
+  }
+
   function updateOptions() {
     if (!targetMode && quality && width) {
       required('quality-value').textContent = quality.value + '%';
@@ -357,7 +371,7 @@ export function mountCompression(
       : dirty && !running
         ? c.dirtyHint
         : photo
-          ? (issue ? '' : (photos.length === 1 && photoState === c.done && total ? '' : photoState))
+          ? (issue || aggregateResult || (photos.length === 1 && photoState === c.done && total) ? '' : photoState)
           : c.choosePhotoHint;
     const summary = collageControls?.hasInvalidRatio() ? collageControls.invalidRatioMessage() : [total, emptyHint].filter(Boolean).join(' · ');
     if (status.textContent !== summary) status.textContent = summary;
@@ -669,17 +683,12 @@ export function mountCompression(
   targetUnit?.addEventListener('change', () => {
     if (!targetSize || !targetUnit) return;
     const current = Number(targetSize.value);
+    syncTargetLimits();
     if (targetUnit.value === 'MiB') {
-      targetSize.min = '0.01';
-      targetSize.max = '50';
-      targetSize.step = '0.01';
       if (Number.isFinite(current) && current > 0) {
         targetSize.value = String(Math.min(50, Math.max(0.01, Math.round(current / 1024 * 100) / 100)));
       }
     } else {
-      targetSize.min = '1';
-      targetSize.max = '51200';
-      targetSize.step = '1';
       if (Number.isFinite(current) && current > 0) {
         targetSize.value = String(Math.min(51200, Math.max(1, Math.round(current * 1024))));
       }
@@ -698,12 +707,8 @@ export function mountCompression(
     }
     const targetPreset = (event.target as Element).closest<HTMLButtonElement>('[data-target]');
     if (targetPreset?.dataset.target && targetPreset.dataset.unit && targetSize && targetUnit) {
-      if (targetUnit.value !== targetPreset.dataset.unit) {
-        targetUnit.value = targetPreset.dataset.unit;
-        targetSize.min = '1';
-        targetSize.max = '51200';
-        targetSize.step = '1';
-      }
+      targetUnit.value = targetPreset.dataset.unit;
+      syncTargetLimits();
       targetSize.value = targetPreset.dataset.target;
       updateOptions();
       markDirty();
@@ -742,9 +747,7 @@ export function mountCompression(
       if (results.size) dirty = true;
     } else if (targetMode && targetSize && targetUnit && allowResize) {
       targetUnit.value = 'KiB';
-      targetSize.min = '1';
-      targetSize.max = '51200';
-      targetSize.step = '1';
+      syncTargetLimits();
       targetSize.value = '200';
       allowResize.checked = false;
       if (results.size) dirty = true;
@@ -770,7 +773,7 @@ export function mountCompression(
     dirty = false;
     start.click();
   });
-  start.addEventListener('click', async () => {
+  async function processPhotos() {
     if (running || checking() || !photos.length || collageControls?.hasInvalidRatio()) return;
     const targetBytes = targetMode ? parseTargetBytes() : 0;
     if (targetMode && !targetBytes) {
@@ -896,10 +899,7 @@ export function mountCompression(
       running = undefined;
       const restoreFocus = document.activeElement === cancel || document.activeElement === document.body;
       redraw();
-      if (restoreFocus) {
-        (download.hidden ? start : download).focus({preventScroll:true});
-        taskStatus.scrollIntoView({block:'nearest'});
-      }
+      if (restoreFocus) focusOutcome(download.hidden ? start : download);
       return;
     }
     for (const [index, photo] of photos.entries()) {
@@ -968,9 +968,12 @@ export function mountCompression(
     redraw();
     if (restoreFocus) {
       const targetFocus = downloadAll?.getClientRects().length ? downloadAll : (download.hidden ? start : download);
-      targetFocus.focus({preventScroll:true});
-      taskStatus.scrollIntoView({block:'nearest'});
+      focusOutcome(targetFocus);
     }
+  }
+  start.addEventListener('click', () => {
+    if (processing) return;
+    processing = processPhotos().finally(() => { processing = undefined; });
   });
   cancel.addEventListener('click', () => {
     running?.abort();
@@ -1025,8 +1028,64 @@ export function mountCompression(
     render();
   });
 
+  const fields = panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+    'input[id]:not([type="file"]), select[id], textarea[id]',
+  );
+  const capture = () => ({
+    fields: new Map(Array.from(fields, field => [field.id, {
+      value: field.value,
+      checked: field instanceof HTMLInputElement && field.checked,
+    }])),
+    resize: resizeControls?.capture(),
+    convert: convertControls?.capture(),
+    crop: cropControls?.capture(),
+    rotate: rotateControls?.capture(),
+    pdf: pdfControls?.capture(),
+    watermark: watermarkControls?.capture(),
+    collage: collageControls?.capture(),
+    comparison: Number(split?.value ?? 50),
+    results: new Map(results),
+    usedTargets: new Map(usedTargets),
+    aggregateResult,
+    dirty,
+  });
+
   return {
+    capture,
+    restore(state: ReturnType<typeof capture>) {
+      fields.forEach(field => {
+        const saved = state.fields.get(field.id);
+        if (!saved) return;
+        field.value = saved.value;
+        if (field instanceof HTMLInputElement) field.checked = saved.checked;
+      });
+      if (state.resize) resizeControls?.restore(state.resize);
+      if (state.convert) convertControls?.restore(state.convert);
+      if (state.crop) cropControls?.restore(state.crop);
+      if (state.rotate) rotateControls?.restore(state.rotate);
+      if (state.pdf) pdfControls?.restore(state.pdf);
+      if (state.watermark) watermarkControls?.restore(state.watermark);
+      if (state.collage) collageControls?.restore(state.collage);
+      syncTargetLimits();
+      updateOptions();
+      heifControls?.syncUi();
+      setComparison(state.comparison);
+      dirty = state.dirty;
+      for (const [photo, result] of state.results) {
+        results.set(photo, result);
+        states.set(photo, c.done);
+      }
+      for (const [photo, bytes] of state.usedTargets) usedTargets.set(photo, bytes);
+      aggregateResult = state.aggregateResult;
+      if (aggregateResult) {
+        photos.forEach(photo => states.set(photo, pdfMode ? c.inPdf : c.inCollage));
+        total = pdfMode ? c.pdfReady(photos.length) : c.collageReady(photos.length);
+      } else if (results.size) {
+        total = c.doneCount(results.size, photos.length);
+      }
+    },
     render,
+    get pendingWork() { return processing ?? watermarkControls?.pendingWork; },
     syncPreview() {
       const photo = selected();
       const result = photo && results.get(photo);

@@ -133,11 +133,15 @@ export async function verifyI18nInteractive(page, url, axeCheck) {
   assert.equal(await page.locator('#support-link').getAttribute('href'), SUPPORT_DONATE_URL);
   await axeCheck(page, 'EN Home 1440');
 
-  // Switch EN -> RU and back on a tool while preserving current tool slug.
+  // The language switch preserves the queue, settings and completed output.
   await page.goto(url + '/compress/');
   assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
   assert.equal(await page.locator('#support-link').getAttribute('href'), SUPPORT_DONATE_URL);
   assert.equal(await page.locator('#support-link').isVisible(), true);
+  await page.locator('#tool-file-input').setInputFiles(resolve('qa/fixtures/alpha.webp'));
+  await page.locator('#max-width').selectOption('1200');
+  await page.locator('#compress-start').click();
+  await page.locator('#compress-download').waitFor();
   await page.locator('#lang-switch [data-lang-switch="en"]').click();
   await page.waitForURL('**/en/compress/');
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
@@ -145,6 +149,10 @@ export async function verifyI18nInteractive(page, url, axeCheck) {
   assert.equal(await page.locator('#support-link').isVisible(), true);
   assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), getLocale('en').tools.compress.heading);
   assert.equal(await page.locator('#compress-start').innerText(), getLocale('en').tools.compress.actionLabel);
+  assert.equal(await page.locator('#photo-name').innerText(), 'alpha.webp');
+  assert.equal(await page.locator('#max-width').inputValue(), '1200');
+  await page.locator('#compress-download').waitFor();
+  assert.match(await page.locator('#compression-state').innerText(), /Done 1 of 1/);
 
   // Localized error message check on EN route.
   await page.locator('#tool-file-input').setInputFiles({
@@ -157,7 +165,6 @@ export async function verifyI18nInteractive(page, url, axeCheck) {
   assert.match(errText, /File format is not supported by this tool/i);
 
   // End-to-end English compression run.
-  await page.locator('#tool-file-input').setInputFiles(resolve('qa/fixtures/alpha.webp'));
   await page.locator('#compress-start').click();
   await page.locator('#compress-download').waitFor();
   assert.match(await page.locator('#compression-state').innerText(), /Done 1 of 1/);
@@ -168,6 +175,47 @@ export async function verifyI18nInteractive(page, url, axeCheck) {
   await page.locator('#lang-switch [data-lang-switch="ru"]').click();
   await page.waitForURL(u => !u.pathname.includes('/en/') && u.pathname.endsWith('/crop/'));
   assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+
+  await page.goto(url + '/compress-target/');
+  await page.evaluate(() => {
+    const read = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = async function () {
+      Blob.prototype.arrayBuffer = read;
+      await new Promise(resolve => { window.resumePhotoIntake = resolve; });
+      return read.call(this);
+    };
+  });
+  await page.locator('#tool-file-input').setInputFiles(resolve('qa/fixtures/alpha.png'));
+  await page.waitForFunction(() => Boolean(window.resumePhotoIntake));
+  await page.locator('#lang-switch [data-lang-switch="en"]').click();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+  await page.evaluate(() => window.resumePhotoIntake());
+  await page.waitForURL('**/en/compress-target/');
+  assert.equal(await page.locator('#photo-name').innerText(), 'alpha.png');
+  await page.locator('#target-unit').selectOption('MiB');
+  await page.locator('#target-size').fill('0.25');
+  await page.locator('#lang-switch [data-lang-switch="ru"]').click();
+  await page.waitForURL(url => !url.pathname.includes('/en/') && url.pathname.endsWith('/compress-target/'));
+  await page.locator('#target-size').waitFor();
+  assert.equal(await page.locator('#target-size').inputValue(), '0.25');
+  assert.equal(await page.locator('#target-size').evaluate(input => input.checkValidity()), true);
+  await page.locator('#compress-start').click();
+  await page.locator('#compress-download').waitFor();
+
+  await page.goto(url + '/photo-to-pdf/');
+  await page.locator('#tool-file-input').setInputFiles(resolve('qa/fixtures/alpha.png'));
+  await page.locator('[data-pdf-format="fit"]').click();
+  await page.locator('#compress-start').click();
+  await page.locator('#compress-download').waitFor();
+  const csp = page.locator('meta[http-equiv="Content-Security-Policy"]');
+  const policy = await csp.getAttribute('content');
+  assert.ok(policy);
+  await page.locator('#lang-switch [data-lang-switch="en"]').click();
+  await page.waitForURL('**/en/photo-to-pdf/');
+  assert.equal(await page.locator('[data-pdf-format="fit"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await csp.getAttribute('content'), policy);
+  await page.locator('#compress-download').waitFor();
+  assert.equal(await page.locator('#compression-state').innerText(), 'PDF ready · 1 page');
 
   // Mobile drawer auto-closes when viewport widens past breakpoint (DEF-F7).
   await page.setViewportSize({ width: 390, height: 844 });

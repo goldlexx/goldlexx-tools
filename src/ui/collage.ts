@@ -829,7 +829,16 @@ export function mountCollageControls(
 
   syncUi();
 
+  const capture = () => ({ settings: snapshot(), section, past: [...past], future: [...future] });
   return {
+    capture,
+    restore(state: ReturnType<typeof capture>) {
+      section = state.section;
+      historyPhotos = [...getPhotos()];
+      past.splice(0, past.length, ...state.past);
+      future.splice(0, future.length, ...state.future);
+      restoreSettings(state.settings);
+    },
     readOptions,
     hasInvalidRatio,
     invalidRatioMessage: () => l.invalidRatio,

@@ -1,5 +1,5 @@
 import { inspectFiles, standardImages } from '../core/files.ts';
-import { orientedSize } from '../core/headers.ts';
+import { orientedSize, pixelLimit } from '../core/headers.ts';
 import type { LocalPhoto, WatermarkOptions, WatermarkPosition } from '../core/types.ts';
 import { renderWatermarkLayer } from '../core/watermark.ts';
 import { getLocale, type Lang } from '../i18n.ts';
@@ -47,7 +47,7 @@ export function watermarkFields(lang: Lang = 'ru') {
         <span class="u-label">${w.logoFileLabel}</span>
         <div class="u-crop-bar__left">
           <button type="button" class="btn btn--secondary btn--sm" id="wm-pick-logo">${w.pickLogo}</button>
-          <span class="u-note" id="wm-logo-name">${w.logoTypesHint}</span>
+          <span class="u-note" id="wm-logo-name" role="status">${w.logoTypesHint}</span>
         </div>
         <input id="wm-logo-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
       </div>
@@ -123,32 +123,33 @@ export function mountWatermarkControls(
 
   let kind: 'text' | 'logo' = 'text';
   let position: WatermarkPosition = 'br';
-  let logoBlob: Blob | undefined;
-  let logoSize: { width: number; height: number } | undefined;
-  let logoImage: HTMLImageElement | undefined;
-  let logoUrl: string | undefined;
+  let logo: { blob: Blob; size: { width: number; height: number }; name: string; image: HTMLImageElement } | undefined;
+  let logoRequest = 0;
+  let loadingLogo = false;
+  let pendingLogo: HTMLImageElement | undefined;
+  let logoWork: Promise<void> | undefined;
   let livePreviewActive = true;
 
-  function releaseLogo() {
-    if (logoUrl) URL.revokeObjectURL(logoUrl);
-    logoUrl = undefined;
-    logoImage = undefined;
-    logoBlob = undefined;
-    logoSize = undefined;
+  function cancelLogoRequest() {
+    logoRequest++;
+    loadingLogo = false;
+    logoWork = undefined;
+    pendingLogo?.removeAttribute('src');
+    pendingLogo = undefined;
   }
 
   function readOptions(): WatermarkOptions | { error: string } {
     if (kind === 'text' && !textInput.value.trim()) {
       return { error: w.errText };
     }
-    if (kind === 'logo' && !logoBlob) {
+    if (kind === 'logo' && (!logo || loadingLogo)) {
       return { error: w.errLogo };
     }
     return {
       kind,
       text: textInput.value,
-      logo: logoBlob,
-      logoSize,
+      logo: logo?.blob,
+      logoSize: logo?.size,
       size: Number(sizeInput.value),
       opacity: Number(opacityInput.value),
       color: colorInput.value,
@@ -188,15 +189,15 @@ export function mountWatermarkControls(
     renderWatermarkLayer(ctx, imgW, imgH, {
       kind,
       text: textInput.value,
-      logo: logoBlob,
-      logoSize,
+      logo: logo?.blob,
+      logoSize: logo?.size,
       size: Number(sizeInput.value),
       opacity: Number(opacityInput.value),
       color: colorInput.value,
       position,
       angle: Number(angleInput.value),
       tiled: tiledCheck.checked,
-    }, logoImage);
+    }, logo?.image);
   }
 
   function syncUi(photo = selected()) {
@@ -260,33 +261,61 @@ export function mountWatermarkControls(
   });
 
   pickLogoBtn.addEventListener('click', () => logoInput.click());
-  logoInput.addEventListener('change', async () => {
+  async function loadLogo(file: File) {
+    cancelLogoRequest();
+    const request = logoRequest;
+    loadingLogo = true;
+    let url: string | undefined;
+    try {
+      const { photos } = await inspectFiles([file], standardImages.slice(0, 3), 1);
+      if (request !== logoRequest) return;
+      const accepted = photos[0];
+      if (!accepted?.header) {
+        syncLogoName(w.logoUnsupported);
+        return;
+      }
+      const size = orientedSize(accepted.header);
+      if (size.width * size.height > pixelLimit) {
+        syncLogoName(w.logoTooLarge);
+        return;
+      }
+      const blob = accepted.original.slice(0, accepted.original.size, accepted.mime);
+      url = URL.createObjectURL(blob);
+      const image = new Image();
+      pendingLogo = image;
+      image.src = url;
+      await image.decode();
+      if (request !== logoRequest) return;
+      logo = { blob, size, name: file.name, image };
+      syncLogoName();
+      syncUi();
+      onChanged();
+    } catch {
+      if (request !== logoRequest) return;
+      syncLogoName(w.logoOpenFailed);
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      if (request === logoRequest) {
+        loadingLogo = false;
+        pendingLogo = undefined;
+      }
+    }
+  }
+
+  logoInput.addEventListener('change', () => {
     const file = logoInput.files?.[0];
     logoInput.value = '';
     if (!file) return;
-    const { photos, issues } = await inspectFiles([file], standardImages.slice(0, 3), 1);
-    if (!photos.length || issues.length) {
-      logoName.textContent = w.logoUnsupported;
-      return;
-    }
-    const accepted = photos[0];
-    releaseLogo();
-    logoBlob = accepted.original.slice(0, accepted.original.size, accepted.mime);
-    logoSize = accepted.header ? orientedSize(accepted.header) : undefined;
-    logoUrl = URL.createObjectURL(logoBlob);
-    const img = new Image();
-    img.src = logoUrl;
-    try {
-      await img.decode();
-      logoImage = img;
-      logoName.textContent = `${accepted.original.name}` + (logoSize ? ` (${logoSize.width} × ${logoSize.height})` : '');
-    } catch {
-      releaseLogo();
-      logoName.textContent = w.logoOpenFailed;
-    }
-    syncUi();
-    onChanged();
+    const work = loadLogo(file).finally(() => {
+      if (logoWork === work) logoWork = undefined;
+    });
+    logoWork = work;
   });
+
+  function syncLogoName(error?: string) {
+    const selectedLogo = logo ? `${logo.name} (${logo.size.width} × ${logo.size.height})` : '';
+    logoName.textContent = [error, selectedLogo].filter(Boolean).join(' · ') || w.logoTypesHint;
+  }
 
   const observer = typeof ResizeObserver === 'function'
     ? new ResizeObserver(() => applyPreview(livePreviewActive))
@@ -295,7 +324,14 @@ export function mountWatermarkControls(
 
   syncUi();
 
+  const capture = () => ({ kind, position, logo });
   return {
+    capture,
+    restore(state: ReturnType<typeof capture>) {
+      ({ kind, position, logo } = state);
+      syncLogoName();
+    },
+    get pendingWork() { return logoWork; },
     readOptions,
     syncUi,
     applyPreview,
@@ -313,13 +349,15 @@ export function mountWatermarkControls(
       tiledCheck.checked = false;
       position = 'br';
       qualityInput.value = '90';
-      releaseLogo();
-      logoName.textContent = w.logoTypesHint;
+      cancelLogoRequest();
+      logo = undefined;
+      syncLogoName();
       syncUi();
     },
     dispose() {
       observer?.disconnect();
-      releaseLogo();
+      cancelLogoRequest();
+      logo = undefined;
       overlay.remove();
     },
   };

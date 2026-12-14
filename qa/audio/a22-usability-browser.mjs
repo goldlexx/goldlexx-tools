@@ -35,7 +35,12 @@ try{
  };
  for(const lang of ['ru','en'])for(const slug of ['',...tools]){
    const route=(lang==='en'?'/en/':'/')+(slug?slug+'/':'');
-   await page.goto(origin+route,{waitUntil:'networkidle'});await page.locator('.site-header').waitFor();
+   const response=await page.goto(origin+route,{waitUntil:'networkidle'});
+   if(!(await page.locator('.site-header').count())){
+     const debug=await page.evaluate(()=>({url:location.href,title:document.title,body:document.body.innerText.slice(0,1200),html:document.documentElement.outerHTML.slice(0,3500)}));
+     console.error('A22 HEADER DEBUG '+JSON.stringify({status:response?.status(),debug,serverLog:log}));
+   }
+   await page.locator('.site-header').waitFor();
    assert.equal(await page.locator('html').getAttribute('lang'),lang);
    for(const width of sizes){
      await page.setViewportSize({width,height:900});

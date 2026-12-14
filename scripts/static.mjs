@@ -10,12 +10,18 @@ import { renderPhotoCatalogSections, renderCategoryTabsHtml } from '../src/ui/ca
 import { catalogIntro, faqBody } from '../src/ui/catalog-components.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../src/ui/shell.ts';
 import { renderCropSsr, renderToolSeoSection } from '../src/ui/workspace.ts';
-import { base, includeDocuments, includePhotos, includePortal, outDir, siteOrigin as origin } from './base.mjs';
+import { base, includeDocuments, includePhotos, includePortal, includeAudio, outDir, siteOrigin as origin } from './base.mjs';
 import { documentToolPath, activeDocumentTools, isActiveDocumentId } from '../src/documents/registry.ts';
 import { renderDocumentHtml } from '../src/documents/catalog.ts';
 import { documentPrivacyHead } from '../src/documents/privacy.ts';
 import { verifiedPdfAssets, approvedPdfAssets, sha256 } from './pdf-assets.mjs';
 import { buildPortalStatic } from './portal-static.mjs';
+
+// AUDIO preview has its own static pipeline and no legacy engine precache.
+if (includeAudio) {
+  await import('./audio-static.mjs');
+  process.exit(0);
+}
 
 const dist = new URL('../' + outDir + '/', import.meta.url);
 // Refuse any production build whose accepted engine pack is missing.

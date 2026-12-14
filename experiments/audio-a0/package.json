@@ -1,0 +1,22 @@
+{
+  "name": "audio-a0",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node run.mjs",
+    "build": "vite build"
+  },
+  "type": "module",
+  "dependencies": {
+    "@audio/decode-wav": "2.0.1",
+    "@audio/encode-wav": "1.5.4",
+    "@mediabunny/flac-encoder": "1.66.7",
+    "@mediabunny/mp3-encoder": "1.66.7",
+    "mediabunny": "1.66.7"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "rollup": "4.71.0",
+    "vite": "6.4.6"
+  },
+  "private": true
+}

@@ -1,0 +1,62 @@
+name: A19 integration and privacy gate
+on:
+  push:
+    branches: ['audio/a19-integration']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_TOOLS_BASE: /
+      IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node qa/d7-directions.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/portal-static.mjs
+      - run: npm run build
+        env:
+          IMAGE_TOOLS_DIRECTION: audio
+          AUDIO_PRODUCTION: 'true'
+      - run: node qa/audio/a7-build.mjs
+      - run: node qa/audio/a7-browser.mjs
+        env:
+          IMAGE_TOOLS_DIRECTION: audio
+          AUDIO_PRODUCTION: 'true'
+  privacy:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      IMAGE_TOOLS_BASE: /
+      VITE_YM_ID: '99999999'
+      D1_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node qa/d1-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a19-privacy-${{ matrix.browser }}
+          path: qa-results/d1/
+          if-no-files-found: warn

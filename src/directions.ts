@@ -37,6 +37,10 @@ export const catalogDirections = directions.filter((d): d is CatalogDirection =>
   (d.id === 'audio' && (currentDirection === 'audio' || readyDirections.includes('audio')))
 );
 
+export function isDirectionReady(direction: BuiltDirection) {
+  return currentDirection === direction || readyDirections.includes(direction);
+}
+
 export function directionPath(direction: BuiltDirection, lang: Lang) {
   const prefix = lang === 'en' ? '/en/' : '/';
   if (direction === 'portal' || direction === currentDirection) return prefix;

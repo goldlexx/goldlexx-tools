@@ -1,0 +1,89 @@
+name: Deploy AUDIO to GitHub Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full accepted commit SHA from goldlexx/image-tools
+        required: true
+        type: string
+        default: 3af10a860cc4e3006fd0b3230360b1f3098dea6f
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      IMAGE_TOOLS_DIRECTION: audio
+      IMAGE_TOOLS_BASE: /
+      SITE_ORIGIN: https://audio.goldlexx.ru
+      AUDIO_PRODUCTION: 'true'
+      IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+    steps:
+      - name: Validate source SHA
+        shell: bash
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::source_sha must be a full lowercase Git SHA."
+            exit 1
+          fi
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Check Pages origin and base
+        shell: bash
+        env:
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          if [[ "$PAGES_ORIGIN" != "$SITE_ORIGIN" || ( -n "$PAGES_BASE_PATH" && "$PAGES_BASE_PATH" != / ) ]]; then
+            echo "::error::Configured Pages origin/base does not match AUDIO production domain."
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+        with:
+          repository: goldlexx/image-tools
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Verify exact source
+        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node qa/audio/a7-build.mjs
+      - name: Record source, domain and artifact size
+        shell: bash
+        run: |
+          printf '%s\n' "audio.goldlexx.ru" > dist-audio/CNAME
+          printf '{"direction":"audio","source_sha":"%s","site_origin":"%s"}\n' "$SOURCE_SHA" "$SITE_ORIGIN" > dist-audio/build-info.json
+          bytes=$(find dist-audio -type f -printf '%s\n' | awk '{sum += $1} END {printf "%.0f", sum}')
+          printf 'Source SHA: `%s`\n\nArtifact: `dist-audio` (%s bytes uncompressed)\n' "$SOURCE_SHA" "$bytes" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist-audio
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy AUDIO
+        id: deployment
+        uses: actions/deploy-pages@v4

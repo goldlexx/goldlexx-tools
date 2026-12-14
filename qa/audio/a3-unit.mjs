@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { checkMergeInputs, audioLimits } from '../../src/audio/limits.ts';
+const small={size:1024};
+assert.equal(checkMergeInputs([small]),'limits','merge requires at least two files');
+assert.equal(checkMergeInputs([small,small]),null);
+assert.equal(checkMergeInputs(Array.from({length:audioLimits.mergeFiles},()=>small)),null);
+assert.equal(checkMergeInputs(Array.from({length:audioLimits.mergeFiles+1},()=>small)),'limits');
+assert.equal(checkMergeInputs([{size:audioLimits.inputBytes+1},small]),'limits');
+assert.equal(checkMergeInputs([{size:audioLimits.mergeInputBytes/2},{size:audioLimits.mergeInputBytes/2}]),null);
+assert.equal(checkMergeInputs([{size:audioLimits.mergeInputBytes/2},{size:audioLimits.mergeInputBytes/2+1}]),'limits');
+assert.equal(checkMergeInputs([{size:0},small]),'input-invalid');
+console.log('AUDIO A3 merge input checks passed');

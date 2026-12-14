@@ -2,9 +2,10 @@ import { renderPortal } from './src/portal-content.ts';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
-import { base, includeDocuments, includePhotos, includePortal, outDir, direction, readyDirections, siteOrigin } from './scripts/base.mjs';
+import { base, includeDocuments, includePhotos, includePortal, includeAudio, outDir, direction, readyDirections, siteOrigin } from './scripts/base.mjs';
 import { activeDocumentTools, documentToolPath, isActiveDocumentId } from './src/documents/registry.ts';
 import { renderDocumentHtml } from './src/documents/catalog.ts';
+import { renderAudioHtml } from './src/audio/catalog.ts';
 import { directionPath } from './src/directions.ts';
 
 export default defineConfig({
@@ -18,6 +19,7 @@ export default defineConfig({
     ...(includePortal ? { portal: resolve(import.meta.dirname, 'portal.html') } : {}),
     ...(includePhotos ? { index: resolve(import.meta.dirname, 'index.html') } : {}),
     ...(includeDocuments ? { documents: resolve(import.meta.dirname, 'documents.html') } : {}),
+    ...(includeAudio ? { audio: resolve(import.meta.dirname, 'audio.html') } : {}),
   } } },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['@jsquash/avif'] },
@@ -35,6 +37,15 @@ export default defineConfig({
             const html=renderPortal(template,lang,base,'http://'+(req.headers.host??'localhost'));
             res.setHeader('Content-Type','text/html; charset=utf-8');
             res.end(await server.transformIndexHtml(path,html));
+          } catch(error) { next(error); }
+          return;
+        }
+        if(includeAudio && [base,base+'en/',base+'convert/',base+'en/convert/',base+'compress/',base+'en/compress/',base+'extract/',base+'en/extract/',base+'trim/',base+'en/trim/',base+'ringtone/',base+'en/ringtone/',base+'split/',base+'en/split/',base+'silence/',base+'en/silence/',base+'denoise/',base+'en/denoise/',base+'equalizer/',base+'en/equalizer/',base+'pitch/',base+'en/pitch/',base+'reverse/',base+'en/reverse/',base+'record/',base+'en/record/',base+'metadata/',base+'en/metadata/',base+'merge/',base+'en/merge/',base+'volume/',base+'en/volume/',base+'speed/',base+'en/speed/'].includes(path)) {
+          try {
+            const template=await readFile(resolve(import.meta.dirname,'audio.html'),'utf8');
+            const tool=path.endsWith('/convert/')?'convert':path.endsWith('/compress/')?'compress':path.endsWith('/extract/')?'extract':path.endsWith('/trim/')?'trim':path.endsWith('/ringtone/')?'ringtone':path.endsWith('/split/')?'split':path.endsWith('/silence/')?'silence':path.endsWith('/denoise/')?'denoise':path.endsWith('/equalizer/')?'equalizer':path.endsWith('/pitch/')?'pitch':path.endsWith('/reverse/')?'reverse':path.endsWith('/record/')?'record':path.endsWith('/metadata/')?'metadata':path.endsWith('/merge/')?'merge':path.endsWith('/volume/')?'volume':path.endsWith('/speed/')?'speed':undefined;
+            res.setHeader('Content-Type','text/html; charset=utf-8');
+            res.end(await server.transformIndexHtml(path,renderAudioHtml(template,lang,base,false,tool)));
           } catch(error) { next(error); }
           return;
         }

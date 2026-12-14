@@ -1,0 +1,56 @@
+name: AUDIO A7 production readiness
+on:
+  push:
+    branches: ['audio/a7', 'audio/a8-daily-tools', 'audio/a8-extract', 'audio/a8-integrated', 'audio/a15-reverse', 'audio/a16-recorder', 'audio/a17-metadata']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_TOOLS_DIRECTION: audio
+      IMAGE_TOOLS_BASE: /
+      IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node qa/audio/a1-unit.mjs
+      - run: node qa/audio/a2-unit.mjs
+      - run: node qa/audio/a3-unit.mjs
+      - run: node qa/audio/a4-unit.mjs
+      - run: node qa/audio/a5-unit.mjs
+      - run: node qa/audio/a6-unit.mjs
+      - run: node qa/audio/a7-unit.mjs
+      - run: npm run build
+      - run: node qa/audio/a1-build.mjs
+      - run: node qa/audio/a2-build.mjs
+      - run: node qa/audio/a3-build.mjs
+      - run: node qa/audio/a4-build.mjs
+      - run: node qa/audio/a5-build.mjs
+      - run: node qa/audio/a6-build.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/audio/a1-browser.mjs
+      - run: node qa/audio/a2-browser.mjs
+      - run: node qa/audio/a3-browser.mjs
+      - run: node qa/audio/a4-browser.mjs
+      - run: node qa/audio/a5-browser.mjs
+      - run: node qa/audio/a6-browser.mjs
+      - name: Ensure video fixture generator is available
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: node qa/audio/a8-extract-browser.mjs
+      - run: node qa/audio/a16-recorder-browser.mjs
+      - run: node qa/audio/a17-metadata-browser.mjs
+      - name: Build production-indexable AUDIO output
+        run: npm run build
+        env:
+          AUDIO_PRODUCTION: 'true'
+          SITE_ORIGIN: https://audio.goldlexx.ru
+      - run: node qa/audio/a7-build.mjs
+      - run: node qa/audio/a7-browser.mjs

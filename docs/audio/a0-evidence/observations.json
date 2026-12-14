@@ -1,0 +1,3872 @@
+{
+  "node": "v24.22.1",
+  "os": "win32",
+  "arch": "x64",
+  "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+  "hostMemory": 17072513024,
+  "tools": [
+    "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe version 9.1-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+  ],
+  "assets": {
+    "/assets/index-jzua__bG.js": {
+      "bytes": 2118,
+      "gzipBytes": 1047,
+      "sha256": "e81c8e9cf3fa7ccd6c20cf8a2f6cd1581b08ceaed7e50067f9b45cff4e3f9e5f"
+    },
+    "/": {
+      "bytes": 170,
+      "gzipBytes": 158,
+      "sha256": "459ff7dcac5d9d7992085a14893158d047e325e952c48e2ac4577792f933efa9"
+    },
+    "/sw.js": {
+      "bytes": 454,
+      "gzipBytes": 266,
+      "sha256": "4a81e90e39165d99c91b32db5dc8619a26bc22abc7fd9778a50084f98c320ef9"
+    },
+    "/assets/wav-CmJ1ncQk.js": {
+      "bytes": 14191,
+      "gzipBytes": 5550,
+      "sha256": "eb9dfbe20ef38ff362decf343064e4a17478749393d8d9ef960c281848d4590e"
+    },
+    "/assets/worker-o4yg4mA1.js": {
+      "bytes": 2069,
+      "gzipBytes": 1101,
+      "sha256": "a1669a7243d3e83d5802368996cdf67b1bd8f747164f2df236eb6be04d51fb3c"
+    },
+    "/assets/mediabunny-flac-encoder-BntKQS5p.js": {
+      "bytes": 323421,
+      "gzipBytes": 83460,
+      "sha256": "de4c15087a7278afce436a22dfbc2c95ca094b29b6142b91eb4be3a88bc8f2e9"
+    },
+    "/assets/meta-BF07zVH-.js": {
+      "bytes": 3156,
+      "gzipBytes": 1472,
+      "sha256": "1ea3c9985b9d4624316199a696e94b77fd7df20fb159bc7aeb0974e67d59b2e8"
+    },
+    "/assets/media-9Qn6GSNL.js": {
+      "bytes": 433950,
+      "gzipBytes": 114527,
+      "sha256": "1ad279f8c568c6cb98c1ab102210cf23aaf472a430dcdbc33ce02d6fb80e0ba3"
+    },
+    "/assets/mediabunny-mp3-encoder-Ch8QnAMD.js": {
+      "bytes": 474673,
+      "gzipBytes": 119768,
+      "sha256": "2dae710cff6b05a3e064678c75d990dc054107179b57e021e596d62ef9ef2b74"
+    },
+    "/assets/__vite-browser-external-9wXp6ZBx.js": {
+      "bytes": 31,
+      "gzipBytes": 51,
+      "sha256": "ffb8ae68fda0222e47efaa14ab3bc0920ea18a35a4df842fb0b5aac067e28639"
+    }
+  },
+  "runs": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+      "rows": [
+        {
+          "name": "stereo wav -> wav",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 10.79999999993015,
+          "initMs": 4.799999999930151,
+          "decodeMs": 3.6999999998370185,
+          "encodeMs": 47.30000000016298,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 16.600000000093132,
+          "workerMs": 85,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 91.90000000002328,
+          "traffic": [
+            {
+              "path": "/assets/worker-o4yg4mA1.js",
+              "method": "GET",
+              "bytes": 1101,
+              "contentLength": null
+            },
+            {
+              "path": "/assets/media-9Qn6GSNL.js",
+              "method": "GET",
+              "bytes": 114527,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "stereo mp3 -> wav",
+          "frames": 144047,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 9216,
+          "firstWriteMs": 6.699999999953434,
+          "initMs": 2.099999999976717,
+          "decodeMs": 14.20000000006985,
+          "encodeMs": 42.20000000006985,
+          "peak": 0,
+          "bytes": 576232,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 63.5,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 63.90000000002328,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.000979,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12943,
+            "clipped": 0,
+            "tail": 12591,
+            "frames": 144047,
+            "exact": false,
+            "correlation": 0.9999999999915731,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo wav -> mp3",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 55.5,
+          "initMs": 10.599999999976717,
+          "decodeMs": 3.9999999998835847,
+          "encodeMs": 159.10000000020955,
+          "peak": 0,
+          "bytes": 121920,
+          "writes": 127,
+          "maxWrite": 1920,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 184.89999999990687,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 185.5,
+          "traffic": [
+            {
+              "path": "/assets/mediabunny-mp3-encoder-Ch8QnAMD.js",
+              "method": "GET",
+              "bytes": 119768,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3.000979,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "mp3"
+          },
+          "quality": {
+            "peak": 12521,
+            "clipped": 0,
+            "tail": 12454,
+            "frames": 144047,
+            "exact": false,
+            "correlation": 0.9999999009072,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo flac -> wav",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 32768,
+          "firstWriteMs": 10,
+          "initMs": 2.799999999930151,
+          "decodeMs": 12.600000000325963,
+          "encodeMs": 50.1999999997206,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 69.60000000009313,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 70.10000000009313,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "stereo wav -> flac",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 36.29999999993015,
+          "initMs": 7.5,
+          "decodeMs": 1.5999999998603016,
+          "encodeMs": 72.00000000011642,
+          "peak": 0,
+          "bytes": 120631,
+          "writes": 37,
+          "maxWrite": 4457,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 91,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 91.59999999997672,
+          "traffic": [
+            {
+              "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+              "method": "GET",
+              "bytes": 83460,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "stereo vorbis -> wav",
+          "frames": 144832,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 4.900000000023283,
+          "initMs": 2.300000000046566,
+          "decodeMs": 15.099999999976717,
+          "encodeMs": 41.10000000032596,
+          "peak": 0,
+          "bytes": 579372,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.10000000009313226,
+          "workerMs": 63.70000000006985,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 64,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.017333,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13120,
+            "clipped": 0,
+            "tail": 12654,
+            "frames": 144832,
+            "exact": false,
+            "correlation": 0.99999999998336,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo wav -> vorbis",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: vorbis",
+          "failureWallMs": 5.685399999998481,
+          "traffic": []
+        },
+        {
+          "name": "stereo opus -> wav",
+          "frames": 144648,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 7680,
+          "firstWriteMs": 2.799999999930151,
+          "initMs": 1.2999999999301508,
+          "decodeMs": 15.20000000053551,
+          "encodeMs": 42.59999999916181,
+          "peak": 0,
+          "bytes": 578636,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 63.5,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 63.90000000002328,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.0135,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12877,
+            "clipped": 0,
+            "tail": 12532,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 0.9999999999746813,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo wav -> opus",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 7.900000000023283,
+          "initMs": 1.2999999999301508,
+          "decodeMs": 1.5000000001164153,
+          "encodeMs": 20.999999999883585,
+          "peak": 0,
+          "bytes": 48505,
+          "writes": 7,
+          "maxWrite": 8245,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 30.199999999953434,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 30.800000000046566,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.02,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "opus"
+          },
+          "quality": {
+            "peak": 12714,
+            "clipped": 0,
+            "tail": 12587,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 0.9999515837922419,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo m4a -> wav",
+          "frames": 144384,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 6.599999999976717,
+          "initMs": 4,
+          "decodeMs": 18.399999999906868,
+          "encodeMs": 60.400000000721775,
+          "peak": 0,
+          "bytes": 577580,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 90.19999999995343,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 90.79999999993015,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.008,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12634,
+            "clipped": 0,
+            "tail": 12511,
+            "frames": 144384,
+            "exact": false,
+            "correlation": 1,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo wav -> m4a",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 2.700000000069849,
+          "initMs": 3.5,
+          "decodeMs": 2.599999999976717,
+          "encodeMs": 48.099999999511056,
+          "peak": 0,
+          "bytes": 74224,
+          "writes": 4,
+          "maxWrite": 25285,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 65.70000000006985,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 66,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.008,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "aac"
+          },
+          "quality": {
+            "peak": 12665,
+            "clipped": 0,
+            "tail": 12502,
+            "frames": 144384,
+            "exact": false,
+            "correlation": 0.9999902289500695,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> wav",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 1.5,
+          "initMs": 1.1999999999534339,
+          "decodeMs": 1.099999999976717,
+          "encodeMs": 36.10000000032596,
+          "peak": 0,
+          "bytes": 264644,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 43.300000000046566,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 43.699999999953434,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13762,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132300,
+            "exact": true
+          }
+        },
+        {
+          "name": "mono mp3 -> wav",
+          "frames": 132527,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 4608,
+          "firstWriteMs": 1.900000000023283,
+          "initMs": 1,
+          "decodeMs": 6.900000000023283,
+          "encodeMs": 34.199999999953434,
+          "peak": 0,
+          "bytes": 265098,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 46.59999999997672,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 47,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.005147,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12565,
+            "clipped": 0,
+            "tail": 12523,
+            "frames": 132527,
+            "exact": false,
+            "correlation": 0.9999999999422289,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> mp3",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 27.5,
+          "initMs": 1.099999999976717,
+          "decodeMs": 1.2000000001862645,
+          "encodeMs": 106.50000000034925,
+          "peak": 0,
+          "bytes": 122252,
+          "writes": 117,
+          "maxWrite": 2088,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 114.59999999997672,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 115.10000000009313,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.005147,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "mp3"
+          },
+          "quality": {
+            "peak": 12533,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132527,
+            "exact": false,
+            "correlation": 0.9999780460314625,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono flac -> wav",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 2.199999999953434,
+          "initMs": 1.1999999999534339,
+          "decodeMs": 4.500000000232831,
+          "encodeMs": 32.29999999969732,
+          "peak": 0,
+          "bytes": 264644,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 40.09999999997672,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 40.5,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13762,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132300,
+            "exact": true
+          }
+        },
+        {
+          "name": "mono wav -> flac",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 20.800000000046566,
+          "initMs": 1.1000000000931323,
+          "decodeMs": 1.4999999997671694,
+          "encodeMs": 43.40000000037253,
+          "peak": 0,
+          "bytes": 59208,
+          "writes": 34,
+          "maxWrite": 2867,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 50.199999999953434,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 50.59999999997672,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 13762,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132300,
+            "exact": true
+          }
+        },
+        {
+          "name": "mono vorbis -> wav",
+          "frames": 132928,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 4096,
+          "firstWriteMs": 3.099999999976717,
+          "initMs": 1.1999999999534339,
+          "decodeMs": 11.999999999883585,
+          "encodeMs": 33.400000000256114,
+          "peak": 0,
+          "bytes": 265900,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 50.09999999997672,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 50.5,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.01424,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12769,
+            "clipped": 0,
+            "tail": 12665,
+            "frames": 132928,
+            "exact": false,
+            "correlation": 0.9999999999808498,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> vorbis",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: vorbis",
+          "failureWallMs": 5.898399999998219,
+          "traffic": []
+        },
+        {
+          "name": "mono opus -> wav",
+          "frames": 144648,
+          "sampleRate": 48000,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 3840,
+          "firstWriteMs": 2.5,
+          "initMs": 1.2000000000698492,
+          "decodeMs": 15.39999999909196,
+          "encodeMs": 50.10000000067521,
+          "peak": 0,
+          "bytes": 289340,
+          "writes": 73,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 71.5,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 71.89999999990687,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.0135,
+            "channels": 1,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12645,
+            "clipped": 0,
+            "tail": 12490,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 1,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> opus",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 2.599999999976717,
+          "initMs": 1.400000000023283,
+          "decodeMs": 1.0999999998603016,
+          "encodeMs": 20.000000000116415,
+          "peak": 0,
+          "bytes": 24226,
+          "writes": 4,
+          "maxWrite": 8271,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 27.099999999976717,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 27.5,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 48000,
+            "codec": "opus"
+          },
+          "quality": {
+            "peak": 12549,
+            "clipped": 0,
+            "tail": 12549,
+            "frames": 143688,
+            "exact": false,
+            "correlation": 0.9998556637797223,
+            "lag": 35
+          }
+        },
+        {
+          "name": "mono m4a -> wav",
+          "frames": 133120,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 4096,
+          "firstWriteMs": 2.900000000023283,
+          "initMs": 1.599999999976717,
+          "decodeMs": 11.800000000512227,
+          "encodeMs": 45.599999999278225,
+          "peak": 0,
+          "bytes": 266284,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 63.699999999953434,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 64,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.018594,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13687,
+            "clipped": 0,
+            "tail": 12457,
+            "frames": 133120,
+            "exact": false,
+            "correlation": 1,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> m4a",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 1.099999999976717,
+          "initMs": 1.6999999999534339,
+          "decodeMs": 1.2999999998137355,
+          "encodeMs": 18.50000000023283,
+          "peak": 0,
+          "bytes": 74267,
+          "writes": 4,
+          "maxWrite": 25512,
+          "storage": "opfs",
+          "importMs": 0.10000000009313226,
+          "workerMs": 25.900000000023283,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 26.5,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.018594,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "aac"
+          },
+          "quality": {
+            "peak": 13736,
+            "clipped": 0,
+            "tail": 12476,
+            "frames": 133120,
+            "exact": false,
+            "correlation": 0.9999953548387216,
+            "lag": 0
+          }
+        },
+        {
+          "name": "warm wav",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 1.1999999999534339,
+          "initMs": 1,
+          "decodeMs": 1.5999999998603016,
+          "encodeMs": 37.60000000009313,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 48.699999999953434,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 49.199999999953434,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "audiojs wav cold",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "maxBlockBytes": 131072,
+          "decodeMs": 1.599999999976717,
+          "encodeMs": 7.100000000093132,
+          "firstWriteMs": 2.400000000023283,
+          "bytes": 576080,
+          "writes": 10,
+          "maxWrite": 65572,
+          "storage": "opfs",
+          "importMs": 2.400000000023283,
+          "workerMs": 47,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 47.300000000046566,
+          "traffic": [
+            {
+              "path": "/assets/wav-CmJ1ncQk.js",
+              "method": "GET",
+              "bytes": 5550,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "audiojs wav warm",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "maxBlockBytes": 131072,
+          "decodeMs": 0.7999999999301508,
+          "encodeMs": 6.799999999930151,
+          "firstWriteMs": 1,
+          "bytes": 576080,
+          "writes": 10,
+          "maxWrite": 65572,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 15.699999999953434,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 16.099999999976717,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "VBR MP3 as .wav",
+          "frames": 144047,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 9216,
+          "firstWriteMs": 7.400000000023283,
+          "initMs": 6.200000000069849,
+          "decodeMs": 11.200000000186265,
+          "encodeMs": 48.000000000116415,
+          "peak": 0,
+          "bytes": 576232,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 71,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 71.39999999990687,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.000979,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12943,
+            "clipped": 0,
+            "tail": 12591,
+            "frames": 144047,
+            "exact": false,
+            "correlation": 0.9999999999915731,
+            "lag": 0
+          }
+        },
+        {
+          "name": "corrupt WAV",
+          "error": "page.evaluate: Error: process: Error: Invalid WAVE file - missing \"fmt \" chunk",
+          "failureWallMs": 5.2796999999991385,
+          "traffic": [],
+          "expectedError": true
+        },
+        {
+          "name": "recovery after corrupt",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 1.2000000000698492,
+          "initMs": 0.9000000000232831,
+          "decodeMs": 2.299999999930151,
+          "encodeMs": 40.59999999997672,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 51.300000000046566,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 51.59999999997672,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "trim",
+          "frames": 48000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 1.6000000000931323,
+          "initMs": 0.9000000000232831,
+          "decodeMs": 0.8999999999068677,
+          "encodeMs": 14.70000000053551,
+          "peak": 0,
+          "bytes": 192044,
+          "writes": 26,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 20.400000000023283,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 20.800000000046566,
+          "traffic": [],
+          "probe": {
+            "seconds": 1,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "merge",
+          "frames": 288000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 2.3999999999068677,
+          "initMs": 2.099999999976717,
+          "decodeMs": 4.099999999627471,
+          "encodeMs": 74.10000000102445,
+          "peak": 0,
+          "bytes": 1152044,
+          "writes": 143,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 94.09999999997672,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 94.80000000004657,
+          "traffic": [],
+          "probe": {
+            "seconds": 6,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "normalize",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 12,
+          "initMs": 11.400000000023283,
+          "decodeMs": 1.7999999999301508,
+          "encodeMs": 40.90000000037253,
+          "peak": 0.434906005859375,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 63.70000000006985,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 64.19999999995343,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "peakS16": 26214
+        },
+        {
+          "name": "gain",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 1.400000000023283,
+          "initMs": 1.1000000000931323,
+          "decodeMs": 1.7999999998137355,
+          "encodeMs": 41.000000000349246,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 52.60000000009313,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 53.09999999997672,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "peakS16": 7126
+        },
+        {
+          "name": "speed 2x",
+          "frames": 144000,
+          "sampleRate": 96000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 1.1999999999534339,
+          "initMs": 0.9000000000232831,
+          "decodeMs": 1.7000000001862645,
+          "encodeMs": 46.00000000046566,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 57.5,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 57.90000000002328,
+          "traffic": [],
+          "probe": {
+            "seconds": 1.5,
+            "channels": 2,
+            "sampleRate": 96000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "compress Opus 32 kbps",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 4,
+          "initMs": 1.900000000023283,
+          "decodeMs": 1.999999999650754,
+          "encodeMs": 17.099999999976717,
+          "peak": 0,
+          "bytes": 12982,
+          "writes": 3,
+          "maxWrite": 8258,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 29.400000000023283,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 29.900000000023283,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.02,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "opus"
+          },
+          "quality": {
+            "peak": 15738,
+            "clipped": 0,
+            "tail": 13932,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 0.9843936208894147,
+            "lag": 0
+          }
+        },
+        {
+          "name": "cancel after one second of PCM",
+          "error": "page.evaluate: Error: cancelled",
+          "failureWallMs": 30.430199999998877,
+          "traffic": [],
+          "expectedError": true
+        },
+        {
+          "name": "recovery after cancel",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 12.900000000023283,
+          "initMs": 6.200000000069849,
+          "decodeMs": 5.600000000093132,
+          "encodeMs": 69.19999999983702,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 18.5,
+          "workerMs": 113.20000000006985,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 120.80000000004657,
+          "traffic": [
+            {
+              "path": "/assets/worker-o4yg4mA1.js",
+              "method": "GET",
+              "bytes": 1101,
+              "contentLength": null
+            },
+            {
+              "path": "/assets/media-9Qn6GSNL.js",
+              "method": "GET",
+              "bytes": 114527,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "600s WAV",
+          "frames": 28800000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 3,
+          "initMs": 1.400000000023283,
+          "decodeMs": 377.19999999320135,
+          "encodeMs": 9346.100000007078,
+          "peak": 0,
+          "bytes": 115200044,
+          "writes": 14065,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0.09999999997671694,
+          "workerMs": 10931.20000000007,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 10931.599999999977,
+          "longTailExact": true,
+          "traffic": []
+        },
+        {
+          "name": "600s audiojs WAV",
+          "frames": 28800000,
+          "sampleRate": 48000,
+          "maxBlockBytes": 131072,
+          "decodeMs": 192.2999999949243,
+          "encodeMs": 1249.100000005914,
+          "firstWriteMs": 4.199999999953434,
+          "bytes": 115200080,
+          "writes": 1759,
+          "maxWrite": 65572,
+          "storage": "opfs",
+          "importMs": 6.800000000046566,
+          "workerMs": 3033.0999999998603,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 3033.6999999999534,
+          "longTailExact": true,
+          "traffic": [
+            {
+              "path": "/assets/wav-CmJ1ncQk.js",
+              "method": "GET",
+              "bytes": 5550,
+              "contentLength": null
+            }
+          ]
+        },
+        {
+          "name": "offline cold worker WAV",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 10,
+          "initMs": 5.300000000046566,
+          "decodeMs": 3.5000000002328306,
+          "encodeMs": 57.59999999962747,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 17.100000000093132,
+          "workerMs": 95.9000000001397,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 102.29999999981374,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "offline FLAC extension",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 35.89999999990687,
+          "initMs": 7.199999999953434,
+          "decodeMs": 3.3000000005122274,
+          "encodeMs": 75.79999999934807,
+          "peak": 0,
+          "bytes": 120631,
+          "writes": 37,
+          "maxWrite": 4457,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 96.5999999998603,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 97,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        }
+      ],
+      "longWorkingSet": {
+        "samples": [
+          {
+            "bytes": 343564288,
+            "processes": 4
+          },
+          {
+            "bytes": 407748608,
+            "processes": 4
+          },
+          {
+            "bytes": 390897664,
+            "processes": 4
+          },
+          {
+            "bytes": 392499200,
+            "processes": 4
+          },
+          {
+            "bytes": 401092608,
+            "processes": 4
+          },
+          {
+            "bytes": 398188544,
+            "processes": 4
+          },
+          {
+            "bytes": 412848128,
+            "processes": 4
+          },
+          {
+            "bytes": 435961856,
+            "processes": 4
+          },
+          {
+            "bytes": 455720960,
+            "processes": 4
+          },
+          {
+            "bytes": 451616768,
+            "processes": 4
+          },
+          {
+            "bytes": 466468864,
+            "processes": 4
+          }
+        ],
+        "baselineBytes": 343564288,
+        "peakSampleBytes": 466468864
+      },
+      "offlinePack": [
+        "/",
+        "/assets/worker-o4yg4mA1.js",
+        "/assets/media-9Qn6GSNL.js",
+        "/assets/mediabunny-mp3-encoder-Ch8QnAMD.js",
+        "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+        "/assets/wav-CmJ1ncQk.js",
+        "/assets/index-jzua__bG.js"
+      ],
+      "offlineServerRequests": [],
+      "throttled": {
+        "frames": 144000,
+        "sampleRate": 48000,
+        "numberOfChannels": 2,
+        "maxBlockBytes": 16384,
+        "firstWriteMs": 1304.3999999999069,
+        "initMs": 1263.5999999998603,
+        "decodeMs": 6.399999999674037,
+        "encodeMs": 99.6000000005588,
+        "peak": 0,
+        "bytes": 120631,
+        "writes": 37,
+        "maxWrite": 4457,
+        "storage": "opfs",
+        "importMs": 1712.5,
+        "workerMs": 3100.6999999999534,
+        "isolated": false,
+        "sab": false,
+        "dedicated": true,
+        "wallMs": 3283.3000000000466,
+        "traffic": [
+          {
+            "path": "/assets/worker-o4yg4mA1.js",
+            "method": "GET",
+            "bytes": 1101,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/media-9Qn6GSNL.js",
+            "method": "GET",
+            "bytes": 114527,
+            "contentLength": null
+          },
+          {
+            "path": "/sw.js",
+            "method": "GET",
+            "bytes": 266,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+            "method": "GET",
+            "bytes": 83460,
+            "contentLength": null
+          }
+        ],
+        "pageAndWorkerTraffic": [
+          {
+            "path": "/",
+            "method": "GET",
+            "bytes": 158,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/index-jzua__bG.js",
+            "method": "GET",
+            "bytes": 1047,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/worker-o4yg4mA1.js",
+            "method": "GET",
+            "bytes": 1101,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/media-9Qn6GSNL.js",
+            "method": "GET",
+            "bytes": 114527,
+            "contentLength": null
+          },
+          {
+            "path": "/sw.js",
+            "method": "GET",
+            "bytes": 266,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+            "method": "GET",
+            "bytes": 83460,
+            "contentLength": null
+          }
+        ]
+      }
+    },
+    "firefox": {
+      "version": "159.0",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+      "rows": [
+        {
+          "name": "stereo wav -> wav",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 19,
+          "initMs": 10,
+          "decodeMs": 13,
+          "encodeMs": 65,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 32,
+          "workerMs": 239,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 279,
+          "traffic": [
+            {
+              "path": "/assets/worker-o4yg4mA1.js",
+              "method": "GET",
+              "bytes": 1101,
+              "contentLength": null
+            },
+            {
+              "path": "/assets/media-9Qn6GSNL.js",
+              "method": "GET",
+              "bytes": 114527,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "stereo mp3 -> wav",
+          "frames": 144047,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 9216,
+          "firstWriteMs": 71,
+          "initMs": 3,
+          "decodeMs": 81,
+          "encodeMs": 66,
+          "peak": 0,
+          "bytes": 576232,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 250,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 250,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.000979,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12943,
+            "clipped": 0,
+            "tail": 12591,
+            "frames": 144047,
+            "exact": false,
+            "correlation": 0.9999999979423672,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo wav -> mp3",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 39,
+          "initMs": 10,
+          "decodeMs": 4,
+          "encodeMs": 100,
+          "peak": 0,
+          "bytes": 121920,
+          "writes": 127,
+          "maxWrite": 1920,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 234,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 234,
+          "traffic": [
+            {
+              "path": "/assets/mediabunny-mp3-encoder-Ch8QnAMD.js",
+              "method": "GET",
+              "bytes": 119768,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3.000979,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "mp3"
+          },
+          "quality": {
+            "peak": 12521,
+            "clipped": 0,
+            "tail": 12454,
+            "frames": 144047,
+            "exact": false,
+            "correlation": 0.9999999009072,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo flac -> wav",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 32768,
+          "firstWriteMs": 9,
+          "initMs": 3,
+          "decodeMs": 6,
+          "encodeMs": 34,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 117,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 117,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "stereo wav -> flac",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 27,
+          "initMs": 8,
+          "decodeMs": 12,
+          "encodeMs": 50,
+          "peak": 0,
+          "bytes": 120631,
+          "writes": 37,
+          "maxWrite": 4457,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 178,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 179,
+          "traffic": [
+            {
+              "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+              "method": "GET",
+              "bytes": 83460,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "stereo vorbis -> wav",
+          "frames": 144832,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 12,
+          "initMs": 3,
+          "decodeMs": 22,
+          "encodeMs": 62,
+          "peak": 0,
+          "bytes": 579372,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 156,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 155,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.017333,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13120,
+            "clipped": 0,
+            "tail": 12654,
+            "frames": 144832,
+            "exact": false,
+            "correlation": 0.99999999998336,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo wav -> vorbis",
+          "error": "page.evaluate: RangeError: AudioData.copyTo: Frame offset of 0 greater or equal than frame count 0",
+          "failureWallMs": 62.51499999999942,
+          "traffic": []
+        },
+        {
+          "name": "stereo opus -> wav",
+          "frames": 144648,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 7680,
+          "firstWriteMs": 34,
+          "initMs": 10,
+          "decodeMs": 32,
+          "encodeMs": 47,
+          "peak": 0,
+          "bytes": 578636,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 24,
+          "workerMs": 190,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 203,
+          "traffic": [
+            {
+              "path": "/assets/worker-o4yg4mA1.js",
+              "method": "GET",
+              "bytes": 1101,
+              "contentLength": null
+            },
+            {
+              "path": "/assets/media-9Qn6GSNL.js",
+              "method": "GET",
+              "bytes": 114527,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3.0135,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12877,
+            "clipped": 0,
+            "tail": 12532,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 0.9999999999746813,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo wav -> opus",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 19,
+          "initMs": 2,
+          "decodeMs": 4,
+          "encodeMs": 41,
+          "peak": 0,
+          "bytes": 70335,
+          "writes": 10,
+          "maxWrite": 8641,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 113,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 114,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.02,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "opus"
+          },
+          "quality": {
+            "peak": 12725,
+            "clipped": 0,
+            "tail": 12519,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 0.9999764855688936,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo m4a -> wav",
+          "frames": 144384,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 13,
+          "initMs": 6,
+          "decodeMs": 19,
+          "encodeMs": 41,
+          "peak": 0,
+          "bytes": 577580,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 159,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 159,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.008,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12634,
+            "clipped": 0,
+            "tail": 12511,
+            "frames": 144384,
+            "exact": false,
+            "correlation": 1,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo wav -> m4a",
+          "error": "page.evaluate: process: Error: unsupported encoder: aac",
+          "failureWallMs": 75.3744000000006,
+          "traffic": []
+        },
+        {
+          "name": "mono wav -> wav",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 3,
+          "initMs": 1,
+          "decodeMs": 5,
+          "encodeMs": 30,
+          "peak": 0,
+          "bytes": 264644,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 1,
+          "workerMs": 85,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 85,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13762,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132300,
+            "exact": true
+          }
+        },
+        {
+          "name": "mono mp3 -> wav",
+          "frames": 132527,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 4608,
+          "firstWriteMs": 8,
+          "initMs": 2,
+          "decodeMs": 16,
+          "encodeMs": 33,
+          "peak": 0,
+          "bytes": 265098,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 155,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 154,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.005147,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12564,
+            "clipped": 0,
+            "tail": 12524,
+            "frames": 132527,
+            "exact": false,
+            "correlation": 0.9999999976946422,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> mp3",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 35,
+          "initMs": 9,
+          "decodeMs": 3,
+          "encodeMs": 69,
+          "peak": 0,
+          "bytes": 122252,
+          "writes": 117,
+          "maxWrite": 2088,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 141,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 143,
+          "traffic": [
+            {
+              "path": "/assets/mediabunny-mp3-encoder-Ch8QnAMD.js",
+              "method": "GET",
+              "bytes": 119768,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3.005147,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "mp3"
+          },
+          "quality": {
+            "peak": 12533,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132527,
+            "exact": false,
+            "correlation": 0.9999780460314625,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono flac -> wav",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 17,
+          "initMs": 3,
+          "decodeMs": 18,
+          "encodeMs": 22,
+          "peak": 0,
+          "bytes": 264644,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 345,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 345,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13762,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132300,
+            "exact": true
+          }
+        },
+        {
+          "name": "mono wav -> flac",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 30,
+          "initMs": 10,
+          "decodeMs": 2,
+          "encodeMs": 55,
+          "peak": 0,
+          "bytes": 59208,
+          "writes": 34,
+          "maxWrite": 2867,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 137,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 137,
+          "traffic": [
+            {
+              "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+              "method": "GET",
+              "bytes": 83460,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 13762,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132300,
+            "exact": true
+          }
+        },
+        {
+          "name": "mono vorbis -> wav",
+          "frames": 132928,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 4096,
+          "firstWriteMs": 11,
+          "initMs": 3,
+          "decodeMs": 27,
+          "encodeMs": 46,
+          "peak": 0,
+          "bytes": 265900,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 140,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 140,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.01424,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12769,
+            "clipped": 0,
+            "tail": 12665,
+            "frames": 132928,
+            "exact": false,
+            "correlation": 0.9999999999808498,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> vorbis",
+          "error": "page.evaluate: RangeError: AudioData.copyTo: Frame offset of 0 greater or equal than frame count 0",
+          "failureWallMs": 94.29590000000462,
+          "traffic": []
+        },
+        {
+          "name": "mono opus -> wav",
+          "frames": 144648,
+          "sampleRate": 48000,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 3840,
+          "firstWriteMs": 28,
+          "initMs": 8,
+          "decodeMs": 37,
+          "encodeMs": 46,
+          "peak": 0,
+          "bytes": 289340,
+          "writes": 73,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 29,
+          "workerMs": 216,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 234,
+          "traffic": [
+            {
+              "path": "/assets/worker-o4yg4mA1.js",
+              "method": "GET",
+              "bytes": 1101,
+              "contentLength": null
+            },
+            {
+              "path": "/assets/media-9Qn6GSNL.js",
+              "method": "GET",
+              "bytes": 114527,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3.0135,
+            "channels": 1,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12645,
+            "clipped": 0,
+            "tail": 12490,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 1,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> opus",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 18,
+          "initMs": 3,
+          "decodeMs": 1,
+          "encodeMs": 37,
+          "peak": 0,
+          "bytes": 31834,
+          "writes": 5,
+          "maxWrite": 8419,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 104,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 105,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.02,
+            "channels": 1,
+            "sampleRate": 48000,
+            "codec": "opus"
+          },
+          "quality": {
+            "peak": 12521,
+            "clipped": 0,
+            "tail": 12473,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 0.9998646671182603,
+            "lag": 35
+          }
+        },
+        {
+          "name": "mono m4a -> wav",
+          "frames": 133120,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 4096,
+          "firstWriteMs": 12,
+          "initMs": 6,
+          "decodeMs": 19,
+          "encodeMs": 32,
+          "peak": 0,
+          "bytes": 266284,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 163,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 163,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.018594,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13687,
+            "clipped": 0,
+            "tail": 12457,
+            "frames": 133120,
+            "exact": false,
+            "correlation": 0.9999999999612033,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono wav -> m4a",
+          "error": "page.evaluate: process: Error: unsupported encoder: aac",
+          "failureWallMs": 80.66180000000168,
+          "traffic": []
+        },
+        {
+          "name": "warm wav",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 3,
+          "initMs": 2,
+          "decodeMs": 4,
+          "encodeMs": 55,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 141,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 140,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "audiojs wav cold",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "maxBlockBytes": 131072,
+          "decodeMs": 4,
+          "encodeMs": 3,
+          "firstWriteMs": 3,
+          "bytes": 576080,
+          "writes": 10,
+          "maxWrite": 65572,
+          "storage": "opfs",
+          "importMs": 5,
+          "workerMs": 83,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 84,
+          "traffic": [
+            {
+              "path": "/assets/wav-CmJ1ncQk.js",
+              "method": "GET",
+              "bytes": 5550,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "audiojs wav warm",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "maxBlockBytes": 131072,
+          "decodeMs": 2,
+          "encodeMs": 1,
+          "firstWriteMs": 1,
+          "bytes": 576080,
+          "writes": 10,
+          "maxWrite": 65572,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 93,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 93,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "VBR MP3 as .wav",
+          "frames": 144047,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 9216,
+          "firstWriteMs": 10,
+          "initMs": 2,
+          "decodeMs": 22,
+          "encodeMs": 40,
+          "peak": 0,
+          "bytes": 576232,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 1,
+          "workerMs": 162,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 162,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.000979,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 12943,
+            "clipped": 0,
+            "tail": 12591,
+            "frames": 144047,
+            "exact": false,
+            "correlation": 0.9999999979423672,
+            "lag": 0
+          }
+        },
+        {
+          "name": "corrupt WAV",
+          "error": "page.evaluate: process: Error: Invalid WAVE file - missing \"fmt \" chunk",
+          "failureWallMs": 73.90099999999802,
+          "traffic": [],
+          "expectedError": true
+        },
+        {
+          "name": "recovery after corrupt",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 2,
+          "initMs": 1,
+          "decodeMs": 6,
+          "encodeMs": 53,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 1,
+          "workerMs": 143,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 143,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "trim",
+          "frames": 48000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 4,
+          "initMs": 2,
+          "decodeMs": 1,
+          "encodeMs": 13,
+          "peak": 0,
+          "bytes": 192044,
+          "writes": 26,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 79,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 80,
+          "traffic": [],
+          "probe": {
+            "seconds": 1,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "merge",
+          "frames": 288000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 4,
+          "initMs": 3,
+          "decodeMs": 5,
+          "encodeMs": 87,
+          "peak": 0,
+          "bytes": 1152044,
+          "writes": 143,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 210,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 210,
+          "traffic": [],
+          "probe": {
+            "seconds": 6,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "normalize",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 31,
+          "initMs": 30,
+          "decodeMs": 7,
+          "encodeMs": 40,
+          "peak": 0.434906005859375,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 202,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 203,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "peakS16": 26214
+        },
+        {
+          "name": "gain",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 9,
+          "initMs": 3,
+          "decodeMs": 3,
+          "encodeMs": 42,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 164,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 164,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "peakS16": 7126
+        },
+        {
+          "name": "speed 2x",
+          "frames": 144000,
+          "sampleRate": 96000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 4,
+          "initMs": 2,
+          "decodeMs": 4,
+          "encodeMs": 37,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 153,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 153,
+          "traffic": [],
+          "probe": {
+            "seconds": 1.5,
+            "channels": 2,
+            "sampleRate": 96000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "compress Opus 32 kbps",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 6,
+          "initMs": 1,
+          "decodeMs": 10,
+          "encodeMs": 21,
+          "peak": 0,
+          "bytes": 23936,
+          "writes": 4,
+          "maxWrite": 8360,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 108,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 108,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.02,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "opus"
+          },
+          "quality": {
+            "peak": 14485,
+            "clipped": 0,
+            "tail": 12580,
+            "frames": 144648,
+            "exact": false,
+            "correlation": 0.9931401880109312,
+            "lag": 0
+          }
+        },
+        {
+          "name": "cancel after one second of PCM",
+          "error": "page.evaluate: cancelled",
+          "failureWallMs": 79.20969999999943,
+          "traffic": [],
+          "expectedError": true
+        },
+        {
+          "name": "recovery after cancel",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 13,
+          "initMs": 7,
+          "decodeMs": 6,
+          "encodeMs": 48,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 22,
+          "workerMs": 177,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 188,
+          "traffic": [
+            {
+              "path": "/assets/worker-o4yg4mA1.js",
+              "method": "GET",
+              "bytes": 1101,
+              "contentLength": null
+            },
+            {
+              "path": "/assets/media-9Qn6GSNL.js",
+              "method": "GET",
+              "bytes": 114527,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "600s WAV",
+          "frames": 28800000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 5,
+          "initMs": 3,
+          "decodeMs": 741,
+          "encodeMs": 7604,
+          "peak": 0,
+          "bytes": 115200044,
+          "writes": 14065,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 10919,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 10919,
+          "longTailExact": true,
+          "traffic": []
+        },
+        {
+          "name": "600s audiojs WAV",
+          "frames": 28800000,
+          "sampleRate": 48000,
+          "maxBlockBytes": 131072,
+          "decodeMs": 92,
+          "encodeMs": 530,
+          "firstWriteMs": 2,
+          "bytes": 115200080,
+          "writes": 1759,
+          "maxWrite": 65572,
+          "storage": "opfs",
+          "importMs": 12,
+          "workerMs": 1980,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 1981,
+          "longTailExact": true,
+          "traffic": [
+            {
+              "path": "/assets/wav-CmJ1ncQk.js",
+              "method": "GET",
+              "bytes": 5550,
+              "contentLength": null
+            }
+          ]
+        },
+        {
+          "name": "offline cold worker WAV",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 13,
+          "initMs": 5,
+          "decodeMs": 9,
+          "encodeMs": 42,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "opfs",
+          "importMs": 23,
+          "workerMs": 181,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 193,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "offline FLAC extension",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 30,
+          "initMs": 10,
+          "decodeMs": 10,
+          "encodeMs": 52,
+          "peak": 0,
+          "bytes": 120631,
+          "writes": 37,
+          "maxWrite": 4457,
+          "storage": "opfs",
+          "importMs": 0,
+          "workerMs": 156,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 157,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        }
+      ],
+      "offlinePack": [
+        "/",
+        "/assets/worker-o4yg4mA1.js",
+        "/assets/media-9Qn6GSNL.js",
+        "/assets/mediabunny-mp3-encoder-Ch8QnAMD.js",
+        "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+        "/assets/wav-CmJ1ncQk.js",
+        "/assets/index-jzua__bG.js"
+      ],
+      "offlineServerRequests": [],
+      "throttled": {
+        "frames": 144000,
+        "sampleRate": 48000,
+        "numberOfChannels": 2,
+        "maxBlockBytes": 16384,
+        "firstWriteMs": 1310,
+        "initMs": 1273,
+        "decodeMs": 11,
+        "encodeMs": 74,
+        "peak": 0,
+        "bytes": 120631,
+        "writes": 37,
+        "maxWrite": 4457,
+        "storage": "opfs",
+        "importMs": 1698,
+        "workerMs": 3192,
+        "isolated": false,
+        "sab": false,
+        "dedicated": true,
+        "wallMs": 3364,
+        "traffic": [
+          {
+            "path": "/assets/worker-o4yg4mA1.js",
+            "method": "GET",
+            "bytes": 1101,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/media-9Qn6GSNL.js",
+            "method": "GET",
+            "bytes": 114527,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+            "method": "GET",
+            "bytes": 83460,
+            "contentLength": null
+          }
+        ],
+        "pageAndWorkerTraffic": [
+          {
+            "path": "/",
+            "method": "GET",
+            "bytes": 158,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/index-jzua__bG.js",
+            "method": "GET",
+            "bytes": 1047,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/worker-o4yg4mA1.js",
+            "method": "GET",
+            "bytes": 1101,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/media-9Qn6GSNL.js",
+            "method": "GET",
+            "bytes": 114527,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+            "method": "GET",
+            "bytes": 83460,
+            "contentLength": null
+          }
+        ]
+      }
+    },
+    "webkit": {
+      "version": "27.2",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "rows": [
+        {
+          "name": "stereo wav -> wav",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 31,
+          "initMs": 17,
+          "decodeMs": 19,
+          "encodeMs": 49,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 33,
+          "workerMs": 144,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 163,
+          "traffic": [
+            {
+              "path": "/assets/worker-o4yg4mA1.js",
+              "method": "GET",
+              "bytes": 1101,
+              "contentLength": null
+            },
+            {
+              "path": "/assets/media-9Qn6GSNL.js",
+              "method": "GET",
+              "bytes": 114527,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "stereo mp3 -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 23.87180000000808,
+          "traffic": []
+        },
+        {
+          "name": "stereo wav -> mp3",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 82,
+          "initMs": 24,
+          "decodeMs": 5,
+          "encodeMs": 147,
+          "peak": 0,
+          "bytes": 121920,
+          "writes": 127,
+          "maxWrite": 1920,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 198,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 200,
+          "traffic": [
+            {
+              "path": "/assets/mediabunny-mp3-encoder-Ch8QnAMD.js",
+              "method": "GET",
+              "bytes": 119768,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3.000979,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "mp3"
+          },
+          "quality": {
+            "peak": 12521,
+            "clipped": 0,
+            "tail": 12454,
+            "frames": 144047,
+            "exact": false,
+            "correlation": 0.9999999009072,
+            "lag": 0
+          }
+        },
+        {
+          "name": "stereo flac -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 12.285900000002584,
+          "traffic": []
+        },
+        {
+          "name": "stereo wav -> flac",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 49,
+          "initMs": 12,
+          "decodeMs": 11,
+          "encodeMs": 86,
+          "peak": 0,
+          "bytes": 120631,
+          "writes": 37,
+          "maxWrite": 4457,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 129,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 130,
+          "traffic": [
+            {
+              "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+              "method": "GET",
+              "bytes": 83460,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "stereo vorbis -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 39.71790000000328,
+          "traffic": []
+        },
+        {
+          "name": "stereo wav -> vorbis",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: vorbis",
+          "failureWallMs": 30.28299999999581,
+          "traffic": []
+        },
+        {
+          "name": "stereo opus -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 27.899700000009034,
+          "traffic": []
+        },
+        {
+          "name": "stereo wav -> opus",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: opus",
+          "failureWallMs": 22.75239999999758,
+          "traffic": []
+        },
+        {
+          "name": "stereo m4a -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 16.3860999999888,
+          "traffic": []
+        },
+        {
+          "name": "stereo wav -> m4a",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: aac",
+          "failureWallMs": 9.344499999991967,
+          "traffic": []
+        },
+        {
+          "name": "mono wav -> wav",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 6,
+          "initMs": 5,
+          "decodeMs": 13,
+          "encodeMs": 15,
+          "peak": 0,
+          "bytes": 264644,
+          "writes": 67,
+          "maxWrite": 4140,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 46,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 48,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 13762,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132300,
+            "exact": true
+          }
+        },
+        {
+          "name": "mono mp3 -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 8.276599999997416,
+          "traffic": []
+        },
+        {
+          "name": "mono wav -> mp3",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 39,
+          "initMs": 4,
+          "decodeMs": 7,
+          "encodeMs": 94,
+          "peak": 0,
+          "bytes": 122252,
+          "writes": 117,
+          "maxWrite": 2088,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 116,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 119,
+          "traffic": [],
+          "probe": {
+            "seconds": 3.005147,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "mp3"
+          },
+          "quality": {
+            "peak": 12533,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132527,
+            "exact": false,
+            "correlation": 0.9999780460314625,
+            "lag": 0
+          }
+        },
+        {
+          "name": "mono flac -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 9.574500000002445,
+          "traffic": []
+        },
+        {
+          "name": "mono wav -> flac",
+          "frames": 132300,
+          "sampleRate": 44100,
+          "numberOfChannels": 1,
+          "maxBlockBytes": 8192,
+          "firstWriteMs": 28,
+          "initMs": 4,
+          "decodeMs": 6,
+          "encodeMs": 53,
+          "peak": 0,
+          "bytes": 59208,
+          "writes": 34,
+          "maxWrite": 2867,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 68,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 69,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 1,
+            "sampleRate": 44100,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 13762,
+            "clipped": 0,
+            "tail": 12450,
+            "frames": 132300,
+            "exact": true
+          }
+        },
+        {
+          "name": "mono vorbis -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 23.602799999993294,
+          "traffic": []
+        },
+        {
+          "name": "mono wav -> vorbis",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: vorbis",
+          "failureWallMs": 21.66040000000794,
+          "traffic": []
+        },
+        {
+          "name": "mono opus -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 13.562900000004447,
+          "traffic": []
+        },
+        {
+          "name": "mono wav -> opus",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: opus",
+          "failureWallMs": 10.551299999991897,
+          "traffic": []
+        },
+        {
+          "name": "mono m4a -> wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 10.601199999990058,
+          "traffic": []
+        },
+        {
+          "name": "mono wav -> m4a",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: aac",
+          "failureWallMs": 10.188899999993737,
+          "traffic": []
+        },
+        {
+          "name": "warm wav",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 6,
+          "initMs": 5,
+          "decodeMs": 8,
+          "encodeMs": 32,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 55,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 58,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "audiojs wav cold",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "maxBlockBytes": 131072,
+          "decodeMs": 3,
+          "encodeMs": 3,
+          "firstWriteMs": 16,
+          "bytes": 576080,
+          "writes": 10,
+          "maxWrite": 65572,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 9,
+          "workerMs": 104,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 108,
+          "traffic": [
+            {
+              "path": "/assets/wav-CmJ1ncQk.js",
+              "method": "GET",
+              "bytes": 5550,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "audiojs wav warm",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "maxBlockBytes": 131072,
+          "decodeMs": 1,
+          "encodeMs": 0,
+          "firstWriteMs": 3,
+          "bytes": 576080,
+          "writes": 10,
+          "maxWrite": 65572,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 32,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 36,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "VBR MP3 as .wav",
+          "error": "page.evaluate: Error: process: Error: no decodable audio track",
+          "failureWallMs": 8.823499999998603,
+          "traffic": []
+        },
+        {
+          "name": "corrupt WAV",
+          "error": "page.evaluate: Error: process: Error: Invalid WAVE file - missing \"fmt \" chunk",
+          "failureWallMs": 9.81130000000121,
+          "traffic": [],
+          "expectedError": true
+        },
+        {
+          "name": "recovery after corrupt",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 5,
+          "initMs": 4,
+          "decodeMs": 6,
+          "encodeMs": 25,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 51,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 53,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "trim",
+          "frames": 48000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 6,
+          "initMs": 4,
+          "decodeMs": 4,
+          "encodeMs": 13,
+          "peak": 0,
+          "bytes": 192044,
+          "writes": 26,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 27,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 29,
+          "traffic": [],
+          "probe": {
+            "seconds": 1,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "merge",
+          "frames": 288000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 12,
+          "initMs": 11,
+          "decodeMs": 23,
+          "encodeMs": 64,
+          "peak": 0,
+          "bytes": 1152044,
+          "writes": 143,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 136,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 138,
+          "traffic": [],
+          "probe": {
+            "seconds": 6,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "normalize",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 47,
+          "initMs": 46,
+          "decodeMs": 6,
+          "encodeMs": 22,
+          "peak": 0.434906005859375,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 1,
+          "workerMs": 86,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 88,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "peakS16": 26214
+        },
+        {
+          "name": "gain",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 5,
+          "initMs": 4,
+          "decodeMs": 7,
+          "encodeMs": 25,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 51,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 53,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "peakS16": 7126
+        },
+        {
+          "name": "speed 2x",
+          "frames": 144000,
+          "sampleRate": 96000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 4,
+          "initMs": 3,
+          "decodeMs": 3,
+          "encodeMs": 15,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 35,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 36,
+          "traffic": [],
+          "probe": {
+            "seconds": 1.5,
+            "channels": 2,
+            "sampleRate": 96000,
+            "codec": "pcm_s16le"
+          },
+          "transformedPcmExact": true
+        },
+        {
+          "name": "compress Opus 32 kbps",
+          "error": "page.evaluate: Error: process: Error: unsupported encoder: opus",
+          "failureWallMs": 17.549499999993714,
+          "traffic": []
+        },
+        {
+          "name": "cancel after one second of PCM",
+          "error": "page.evaluate: Error: cancelled",
+          "failureWallMs": 38.096099999995204,
+          "traffic": [],
+          "expectedError": true
+        },
+        {
+          "name": "recovery after cancel",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 27,
+          "initMs": 18,
+          "decodeMs": 16,
+          "encodeMs": 34,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 28,
+          "workerMs": 116,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 134,
+          "traffic": [
+            {
+              "path": "/assets/worker-o4yg4mA1.js",
+              "method": "GET",
+              "bytes": 1101,
+              "contentLength": null
+            },
+            {
+              "path": "/assets/media-9Qn6GSNL.js",
+              "method": "GET",
+              "bytes": 114527,
+              "contentLength": null
+            }
+          ],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "600s WAV",
+          "error": "page.evaluate: Error: process: Error: OPFS unavailable: 16 MiB output limit reached",
+          "failureWallMs": 1136.5852999999915,
+          "traffic": [],
+          "expectedError": true
+        },
+        {
+          "name": "offline cold worker WAV",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 26,
+          "initMs": 13,
+          "decodeMs": 33,
+          "encodeMs": 39,
+          "peak": 0,
+          "bytes": 576044,
+          "writes": 73,
+          "maxWrite": 8236,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 28,
+          "workerMs": 138,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 164,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "pcm_s16le"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        },
+        {
+          "name": "offline FLAC extension",
+          "frames": 144000,
+          "sampleRate": 48000,
+          "numberOfChannels": 2,
+          "maxBlockBytes": 16384,
+          "firstWriteMs": 52,
+          "initMs": 14,
+          "decodeMs": 4,
+          "encodeMs": 74,
+          "peak": 0,
+          "bytes": 120631,
+          "writes": 37,
+          "maxWrite": 4457,
+          "storage": "buffer",
+          "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+          "importMs": 0,
+          "workerMs": 112,
+          "isolated": false,
+          "sab": false,
+          "dedicated": true,
+          "wallMs": 114,
+          "traffic": [],
+          "probe": {
+            "seconds": 3,
+            "channels": 2,
+            "sampleRate": 48000,
+            "codec": "flac"
+          },
+          "quality": {
+            "peak": 14251,
+            "clipped": 0,
+            "tail": 12451,
+            "frames": 144000,
+            "exact": true
+          }
+        }
+      ],
+      "offlinePack": [
+        "/",
+        "/assets/worker-o4yg4mA1.js",
+        "/assets/media-9Qn6GSNL.js",
+        "/assets/mediabunny-mp3-encoder-Ch8QnAMD.js",
+        "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+        "/assets/wav-CmJ1ncQk.js",
+        "/assets/index-jzua__bG.js"
+      ],
+      "offlineServerRequests": [],
+      "throttled": {
+        "frames": 144000,
+        "sampleRate": 48000,
+        "numberOfChannels": 2,
+        "maxBlockBytes": 16384,
+        "firstWriteMs": 1362,
+        "initMs": 1303,
+        "decodeMs": 10,
+        "encodeMs": 102,
+        "peak": 0,
+        "bytes": 120631,
+        "writes": 37,
+        "maxWrite": 4457,
+        "storage": "buffer",
+        "storageFallback": "opfs.getDirectory: UnknownError: The operation failed for an unknown transient reason (e.g. out of memory).",
+        "importMs": 1728,
+        "workerMs": 3165,
+        "isolated": false,
+        "sab": false,
+        "dedicated": true,
+        "wallMs": 3344,
+        "traffic": [
+          {
+            "path": "/assets/worker-o4yg4mA1.js",
+            "method": "GET",
+            "bytes": 1101,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/media-9Qn6GSNL.js",
+            "method": "GET",
+            "bytes": 114527,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+            "method": "GET",
+            "bytes": 83460,
+            "contentLength": null
+          }
+        ],
+        "pageAndWorkerTraffic": [
+          {
+            "path": "/",
+            "method": "GET",
+            "bytes": 158,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/index-jzua__bG.js",
+            "method": "GET",
+            "bytes": 1047,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/worker-o4yg4mA1.js",
+            "method": "GET",
+            "bytes": 1101,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/media-9Qn6GSNL.js",
+            "method": "GET",
+            "bytes": 114527,
+            "contentLength": null
+          },
+          {
+            "path": "/assets/mediabunny-flac-encoder-BntKQS5p.js",
+            "method": "GET",
+            "bytes": 83460,
+            "contentLength": null
+          }
+        ]
+      }
+    }
+  },
+  "unexpectedRequests": []
+}

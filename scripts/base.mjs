@@ -21,5 +21,6 @@ if (owner && siteOrigin !== defaultOrigin) throw new Error(`SITE_ORIGIN for ${di
 
 export const includePhotos = direction === 'combined' || direction === 'photo';
 export const includeDocuments = direction === 'combined' || direction === 'documents';
+export const includeAudio = direction === 'audio';
 export const includePortal = direction === 'combined' || direction === 'portal';
 export const outDir = direction === 'combined' ? 'dist' : 'dist-' + direction;

@@ -40,7 +40,7 @@ const copy = {
     mime: 'MIME-тип',
     durationLabel: 'Длительность',
     resolution: 'Разрешение',
-    frameRate: 'Частота кадров',
+    frameRate: 'Частота кадров (оценка)',
     rotation: 'Поворот',
     videoCodec: 'Видеокодек',
     videoDecode: 'Декодирование видео',
@@ -57,10 +57,10 @@ const copy = {
     truncated: 'Показаны первые дорожки; полный список слишком велик.',
     preview: 'Предпросмотр',
     previewHint: 'Воспроизведение зависит от кодека и возможностей браузера.',
-    encodeVideo: 'Доступные видеокодеки для экспорта',
-    encodeAudio: 'Доступные аудиокодеки для экспорта',
+    encodeVideo: 'Кодеки, которые браузер может кодировать',
+    encodeAudio: 'Аудиокодеки, которые браузер может кодировать',
     noCodecs: 'Подходящие кодеки не обнаружены.',
-    capabilityHint: 'Проверка выполнена для текущего разрешения и частоты кадров. Это не гарантия совместимости с каждым контейнером.',
+    capabilityHint: 'Видеокодеки проверяются при текущем разрешении и FPS; аудиокодеки — при 48 кГц и двух каналах. Это не гарантия совместимости с каждым контейнером.',
     cancel: 'Отменить проверку',
     faq: [
       ['Какие форматы поддерживаются?', 'Проверяются MP4, MOV, MKV, WebM и MPEG-TS. Возможность чтения зависит также от структуры контейнера и кодеков внутри файла.'],
@@ -104,7 +104,7 @@ const copy = {
     mime: 'MIME type',
     durationLabel: 'Duration',
     resolution: 'Resolution',
-    frameRate: 'Frame rate',
+    frameRate: 'Frame rate (estimated)',
     rotation: 'Rotation',
     videoCodec: 'Video codec',
     videoDecode: 'Video decoding',
@@ -121,10 +121,10 @@ const copy = {
     truncated: 'Only the first tracks are shown; the complete list is too large.',
     preview: 'Preview',
     previewHint: 'Playback depends on the codec and browser capabilities.',
-    encodeVideo: 'Video codecs available for export',
-    encodeAudio: 'Audio codecs available for export',
+    encodeVideo: 'Video codecs this browser can encode',
+    encodeAudio: 'Audio codecs this browser can encode',
     noCodecs: 'No compatible codecs detected.',
-    capabilityHint: 'The check uses the current resolution and frame rate. This does not guarantee compatibility with every container.',
+    capabilityHint: 'Video codecs are checked at the current resolution and frame rate; audio codecs at 48 kHz stereo. This does not guarantee compatibility with every container.',
     cancel: 'Cancel inspection',
     faq: [
       ['Which formats are supported?', 'The inspector checks MP4, MOV, MKV, WebM and MPEG-TS. Readability also depends on the container structure and codecs inside the file.'],
@@ -221,7 +221,7 @@ export function renderVideoHtml(
     }] : []),
   ] : [];
   const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; child-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
-  const head = '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' +
+  const head = (production ? '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' : '') +
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="' + robots + '"><title>' + esc(title) + '</title>' +
     '<meta name="description" content="' + esc(description) + '">' +
     (production && !missing

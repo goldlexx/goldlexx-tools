@@ -55,6 +55,8 @@ assert.ok(app.includes('serviceWorker.register'));
 const notices=await readFile(new URL('THIRD-PARTY-NOTICES.txt',dir),'utf8');
 assert.ok(notices.includes('Mediabunny 1.66.7'));
 assert.ok(notices.includes('@mediabunny/mp3-encoder 1.66.7')&&notices.includes('LAME 3.100'));
+assert.ok(notices.includes('@mediabunny/flac-encoder 1.66.7')&&notices.includes('libFLAC'));
+assert.match(worker,/mediabunny-flac-encoder\.worker-[^\s"/]+\.js/);
 assert.match(worker,/mediabunny-mp3-encoder\.worker-[^\s"/]+\.js/);
 assert.ok(notices.includes('RNNoise 0.1')&&notices.includes('Redistribution and use in source and binary forms'));
 assert.match(worker,/rnnoise-[^\s"/]+\.wasm/);

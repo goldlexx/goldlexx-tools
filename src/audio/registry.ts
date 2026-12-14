@@ -2,14 +2,14 @@ import type { Lang } from '../i18n.ts';
 
 export const audioTools = [
   { id: 'audio-convert', route: 'convert', icon: 'convert', category: 'format',
-    ru: ['Конвертер аудио', 'Преобразование аудио в MP3, WAV или Ogg Opus.', 'MP3 · WAV · Ogg Opus'],
-    en: ['Audio converter', 'Convert audio to MP3, WAV or Ogg Opus.', 'MP3 · WAV · Ogg Opus'] },
+    ru: ['Конвертер аудио', 'Преобразование аудио в MP3, WAV, FLAC или Ogg Opus.', 'MP3 · WAV · FLAC · Ogg Opus'],
+    en: ['Audio converter', 'Convert audio to MP3, WAV, FLAC or Ogg Opus.', 'MP3 · WAV · FLAC · Ogg Opus'] },
   { id: 'audio-compress', route: 'compress', icon: 'compress', category: 'format',
     ru: ['Сжатие аудио', 'Уменьшение размера записи в MP3 или Ogg Opus.', 'Битрейт · Целевой размер'],
     en: ['Compress audio', 'Reduce recording size in MP3 or Ogg Opus.', 'Bitrate · Target size'] },
   { id: 'audio-extract', route: 'extract', icon: 'convert', category: 'format',
-    ru: ['Извлечение аудио из видео', 'Сохраните звуковую дорожку из видеофайла.', 'MP3 · WAV · Ogg Opus'],
-    en: ['Extract audio from video', 'Save the audio track from a video file.', 'MP3 · WAV · Ogg Opus'] },
+    ru: ['Извлечение аудио из видео', 'Сохраните звуковую дорожку из видеофайла.', 'MP3 · WAV · FLAC · Ogg Opus'],
+    en: ['Extract audio from video', 'Save the audio track from a video file.', 'MP3 · WAV · FLAC · Ogg Opus'] },
   { id: 'audio-trim', route: 'trim', icon: 'audio-trim', category: 'edit',
     ru: ['Обрезка аудио', 'Выбор нужного фрагмента записи.', 'Начало · Конец'],
     en: ['Trim audio', 'Select a section of a recording.', 'Start · End'] },

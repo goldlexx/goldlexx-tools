@@ -5,8 +5,8 @@ import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-mat
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
 import { audioTools } from '../../src/audio/registry.ts';
-assert.equal(audioTools.length,15);
-assert.equal(new Set(audioTools.map(t=>t.id)).size,15);
+assert.equal(audioTools.length,16);
+assert.equal(new Set(audioTools.map(t=>t.id)).size,16);
 assert.equal(checkInputSize(1),null);
 assert.equal(checkInputSize(128*MiB),null);
 assert.equal(checkInputSize(128*MiB+1),'limits');

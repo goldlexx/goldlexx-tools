@@ -323,7 +323,7 @@ try{
    const handle=await directory.getFileHandle(key,{create:true});
    const writer=await handle.createWritable();await writer.write(new Uint8Array([1,2,3,4]));await writer.close();
    let unlock=()=>{};
-   let acquired!:(locked:boolean)=>void;
+   let acquired;
    const ready=new Promise<boolean>(resolve=>{acquired=resolve;});
    const gate=new Promise<void>(resolve=>{unlock=resolve;});
    const request=navigator.locks.request('goldlexx-audio-result:'+key,{mode:'exclusive'},async lock=>{

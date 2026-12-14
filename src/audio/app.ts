@@ -7,7 +7,7 @@ import { applyHeaderTheme, bindHeaderMenu, bindPrivatePrivacy } from '../ui/shel
 import { readInitialTheme, saveThemePreference } from '../ui/theme.ts';
 import { bindToolSearch } from '../ui/tool-search.ts';
 import { bindAudioCatalog } from './catalog.ts';
-import { cleanupStaleAudioTempFiles } from './dispatcher.ts';
+import { cleanupStaleAudioTempFiles } from './opfs-results.ts';
 import { bindAudioMobileFeedback } from './mobile-feedback.ts';
 import { bindAudioConverter } from './converter.ts';
 import { bindAudioTrimmer } from './trimmer.ts';

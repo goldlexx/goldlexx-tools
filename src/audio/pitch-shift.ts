@@ -15,13 +15,18 @@ export class StreamingPitchShift {
   private emittedFrames = 0;
   private finished = false;
   private readonly radius = 16;
+  private readonly channels: number;
+  private readonly phaseCount = 1024;
+  private readonly kernels: Float32Array;
 
-  constructor(sampleRate: number, private readonly channels: number, semitones: number, estimatedInputFrames: number) {
+  constructor(sampleRate: number, channels: number, semitones: number, estimatedInputFrames: number) {
     if (!validPitchSemitones(semitones) || ![44100, 48000].includes(sampleRate) ||
       ![1, 2].includes(channels) || !Number.isSafeInteger(estimatedInputFrames) || estimatedInputFrames < 1) {
       throw new RangeError('Invalid pitch parameters');
     }
+    this.channels = channels;
     this.factor = 2 ** (semitones / 12);
+    this.kernels = this.buildKernels();
     if (semitones !== 0) this.stretch = new StreamingWsola(sampleRate, channels, 1 / this.factor, estimatedInputFrames);
   }
 
@@ -70,6 +75,27 @@ export class StreamingPitchShift {
     this.buffer = merged;
   }
 
+  private buildKernels(): Float32Array {
+    const taps = 2 * this.radius;
+    const table = new Float32Array((this.phaseCount + 1) * taps);
+    const cutoff = Math.min(1, 1 / this.factor);
+    for (let phase = 0; phase <= this.phaseCount; phase++) {
+      const fraction = phase / this.phaseCount;
+      const offset = phase * taps;
+      let sum = 0;
+      for (let i = 0; i < taps; i++) {
+        const distance = -this.radius + 1 + i - fraction;
+        const x = Math.PI * distance * cutoff;
+        const window = Math.abs(distance) < this.radius ? 0.5 + 0.5 * Math.cos(Math.PI * distance / this.radius) : 0;
+        const weight = cutoff * (Math.abs(x) < 1e-10 ? 1 : Math.sin(x) / x) * window;
+        table[offset + i] = weight;
+        sum += weight;
+      }
+      for (let i = 0; i < taps; i++) table[offset + i] /= sum;
+    }
+    return table;
+  }
+
   private drain(final: boolean): Float32Array {
     const end = this.base + this.buffer.length / this.channels;
     if (end === this.base) return new Float32Array(0);
@@ -79,27 +105,18 @@ export class StreamingPitchShift {
       Math.ceil((end - this.radius) / this.factor) - startOutput));
     if (!count) return new Float32Array(0);
     const output = new Float32Array(count * this.channels);
-    const cutoff = Math.min(1, 1 / this.factor);
-    const weights = new Float64Array(2 * this.radius);
+    const taps = 2 * this.radius;
     for (let frame = 0; frame < count; frame++) {
       const position = (startOutput + frame) * this.factor;
       const center = Math.floor(position);
-      let weightSum = 0;
-      for (let i = 0; i < weights.length; i++) {
-        const distance = center - this.radius + 1 + i - position;
-        const x = Math.PI * distance * cutoff;
-        const window = Math.abs(distance) < this.radius ? 0.5 + 0.5 * Math.cos(Math.PI * distance / this.radius) : 0;
-        const weight = cutoff * (Math.abs(x) < 1e-10 ? 1 : Math.sin(x) / x) * window;
-        weights[i] = weight;
-        weightSum += weight;
-      }
+      const phaseOffset = Math.round((position - center) * this.phaseCount) * taps;
       for (let channel = 0; channel < this.channels; channel++) {
         let value = 0;
-        for (let i = 0; i < weights.length; i++) {
+        for (let i = 0; i < taps; i++) {
           const index = Math.max(this.base, Math.min(end - 1, center - this.radius + 1 + i));
-          value += this.buffer[(index - this.base) * this.channels + channel] * weights[i];
+          value += this.buffer[(index - this.base) * this.channels + channel] * this.kernels[phaseOffset + i];
         }
-        output[frame * this.channels + channel] = Math.max(-1, Math.min(1, value / weightSum));
+        output[frame * this.channels + channel] = Math.max(-1, Math.min(1, value));
       }
     }
     this.emittedFrames += count;

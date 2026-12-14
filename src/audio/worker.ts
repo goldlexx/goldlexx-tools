@@ -69,7 +69,7 @@ workerScope.addEventListener('message', event => {
         const result = request.type === 'merge-wav'
           ? await mergeToWav(request.files, request.jobId, signal, progress)
           : request.type === 'trim-wav'
-            ? await convertToWav(request.file, request.jobId, signal, progress, { startSeconds: request.startSeconds, endSeconds: request.endSeconds })
+            ? await convertToWav(request.file, request.jobId, signal, progress, { startSeconds: request.startSeconds, endSeconds: request.endSeconds, fadeInSeconds: request.fadeInSeconds, fadeOutSeconds: request.fadeOutSeconds })
             : await convertToWav(request.file, request.jobId, signal, progress, undefined, request.type === 'convert-opus' ? 'opus' : 'wav', request.type === 'convert-opus' ? request.bitrate : undefined);
         emitComplete(result);
       }

@@ -261,7 +261,7 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
 export async function convertToWav(
   file: File, jobId: string, signal: AbortSignal,
   progress: (value: AudioProgress) => void,
-  trimRange?: { startSeconds: number; endSeconds: number },
+  trimRange?: { startSeconds: number; endSeconds: number; fadeInSeconds?: number; fadeOutSeconds?: number },
   format: 'wav' | 'opus' = 'wav',
   bitrate = 96000,
   silence?: { thresholdDb: number; minPauseSeconds: number },
@@ -304,6 +304,11 @@ export async function convertToWav(
     const endFrame = trimRange ? Math.min(sourceFrames, Math.round(trimRange.endSeconds * sampleRate)) : sourceFrames;
     if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
     const outputDuration = (endFrame - startFrame) / sampleRate;
+    const fadeIn = trimRange?.fadeInSeconds ?? 0, fadeOut = trimRange?.fadeOutSeconds ?? 0;
+    if (!Number.isFinite(fadeIn) || !Number.isFinite(fadeOut) || fadeIn < 0 || fadeOut < 0 || fadeIn + fadeOut > (trimRange ? trimRange.endSeconds - trimRange.startSeconds : outputDuration) + 1e-9) throw new AudioEngineError('invalid-range');
+    const fadeInFrames = Math.min(endFrame - startFrame, Math.round(fadeIn * sampleRate));
+    const fadeOutFrames = Math.min(endFrame - startFrame - fadeInFrames, Math.round(fadeOut * sampleRate));
+    const fadeProcessor = fadeInFrames || fadeOutFrames ? (await import('./fade.ts')).applyFades : undefined;
     if (format === 'opus') {
       if (![32000,48000,64000,96000,128000,160000,192000].includes(bitrate)) throw new AudioEngineError('invalid-range');
       if (!await media.canEncodeAudio('opus', { sampleRate, numberOfChannels: channels, bitrate })) throw new AudioEngineError('codec-unavailable');
@@ -350,6 +355,7 @@ export async function convertToWav(
       const data = new Float32Array(frames * channels);
       try {
         sample.copyTo(data, { format: 'f32', planeIndex: 0, frameOffset, frameCount: frames });
+        if (fadeProcessor) fadeProcessor(data, channels, sampleStartFrame + frameOffset - startFrame, endFrame - startFrame, fadeInFrames, fadeOutFrames);
         await write(eq?eq.push(data):denoiser?denoiser.push(data):remover?remover.push(data):data);
       } finally { sample.close(); }
       scannedFrames += frames;

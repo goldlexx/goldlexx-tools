@@ -108,7 +108,7 @@ Do not mark a tool PASS merely because its page opens. The operation and downloa
 
 ### P2 — 1 MiB / 11 MiB files and fallback limits
 - In standard OPFS mode, verify 1 MiB and 11 MiB valid audio inputs can be selected and probed.
-- If possible, force the in-memory fallback and verify the reported case: 11 MiB / 30.04 s can be processed when the actual WAV output fits; 11 MiB / 60.07 s is rejected by the 60 s fallback duration limit with a clear explanation.
+- If possible, force the in-memory fallback and verify both valid 11 MiB stereo PCM16 fixtures: 96 kHz / approximately 30.04 s can be processed; 48 kHz / approximately 60.07 s is rejected by the 60 s fallback duration limit with a clear explanation. Keep the output below 16 MiB in both cases so the duration limit is the reason for the second rejection.
 - Confirm the UI does not report a generic decode failure for a storage/duration limit.
 
 ### P2 — split temporary WAV cleanup

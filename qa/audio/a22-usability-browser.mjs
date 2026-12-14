@@ -232,8 +232,11 @@ try{
    await page.evaluate(()=>window.scrollBy(0,40));
    await page.waitForFunction(selector=>{
      const action=document.querySelector(selector);const header=document.querySelector('.site-header');
-     return !!action&&!!header&&action.getBoundingClientRect().top<header.getBoundingClientRect().bottom;
+     if(!action||!header)return false;
+     const actionTop=action.getBoundingClientRect().top,headerRect=header.getBoundingClientRect();
+     return headerRect.bottom>0&&headerRect.top<innerHeight&&actionTop<headerRect.bottom;
    },result+' button[id$="-download"],'+result+' button[id$="-zip"]');
+   await page.waitForFunction(()=>{const jump=document.querySelector('#audio-result-jump');return !!jump&&!jump.hidden;},null,{timeout:5000});
    assert.equal(await page.locator('#audio-result-jump').isVisible(),true,'keep the result jump while the sticky header covers the download control');
    await downloadAction.evaluate(el=>el.scrollIntoView({block:'center',behavior:'auto'}));
    await page.waitForFunction(()=>document.querySelector('#audio-result-jump')?.hidden===true,null,{timeout:5000});

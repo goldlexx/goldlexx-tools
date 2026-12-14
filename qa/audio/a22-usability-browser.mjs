@@ -168,8 +168,7 @@ try{
    await page.locator('#audio-file').setInputFiles(selectedFixture);
    const immediate=await page.locator('.audio-selection-feedback').evaluate(el=>({hidden:el.hidden,text:el.textContent??''}));
    assert.equal(immediate.hidden,false,'file selection feedback must appear in the change event');
-   const escapedName=selectedFixture.name.replaceAll('.','\\\\.');
-   assert.match(immediate.text,new RegExp(escapedName),'selected file name must appear immediately');
+   assert.ok(immediate.text.includes(selectedFixture.name),'selected file name must appear immediately');
    assert.match(immediate.text,/Checking|Проверяем/,'the probing state must appear immediately');
    const feedbackTiming=await page.evaluate(()=>({delay:window.__audioQaFeedbackDelay,visible:window.__audioQaFeedbackVisible}));
    assert.equal(feedbackTiming.visible,true,'file feedback must be present synchronously in the change event');
@@ -180,10 +179,10 @@ try{
    assert.ok(feedbackRect.top>=feedbackRect.headerBottom-2&&feedbackRect.bottom<=feedbackViewport+1,`file confirmation must be visible after selection: ${JSON.stringify(feedbackRect)}`);
    await page.setViewportSize({width:375,height:812});
    await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
-   assert.match(await page.locator('.audio-converter-panel').textContent(),/voice\.wav/);
+   assert.ok((await page.locator('.audio-converter-panel').textContent()).includes(selectedFixture.name));
    await page.locator('.audio-selection-feedback').waitFor({state:'visible'});
    const feedbackText=await page.locator('.audio-selection-feedback').textContent();
-   assert.match(feedbackText,new RegExp(escapedName));
+   assert.ok(feedbackText.includes(selectedFixture.name));
    assert.match(feedbackText,selectedFixture.buffer.byteLength>=1024**2?/MiB/:/KiB/);
  }
  async function processAudio(run,result){

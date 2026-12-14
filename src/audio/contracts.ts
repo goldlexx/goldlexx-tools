@@ -12,7 +12,7 @@ export type AudioInputProfile = {
   outputStorage: AudioStorage;
 };
 export type AudioWorkerRequest =
-  | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' }
+  | { type: 'probe'; jobId: string; file: File; purpose?: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' | 'extract' }
   | { type: 'convert-wav'; jobId: string; file: File }
   | { type: 'convert-mp3'; jobId: string; file: File; bitrate?: number }
   | { type: 'convert-opus'; jobId: string; file: File; bitrate?: number }

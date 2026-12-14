@@ -54,11 +54,24 @@ for(const name of await readdir(dist)){
     await rm(new URL(name,dist),{recursive:true,force:true});
   }
 }
+const mp3Package = new URL('../node_modules/@mediabunny/mp3-encoder/',import.meta.url);
+async function readLicenseTree(root, prefix='') {
+  const entries = [];
+  for (const entry of await readdir(root,{withFileTypes:true})) {
+    if(entry.isDirectory())entries.push(...await readLicenseTree(new URL(entry.name+'/',root),prefix+entry.name+'/'));
+    else if(entry.isFile())entries.push(prefix+entry.name+'\n'+await readFile(new URL(entry.name,root),'utf8'));
+  }
+  return entries;
+}
+const mp3LicenseFiles = (await readdir(mp3Package)).filter(name=>/^licen[cs]e(?:\..*)?$/i.test(name));
+const mp3LicenseTexts=await Promise.all(mp3LicenseFiles.map(name=>readFile(new URL(name,mp3Package),'utf8')));
+const lameLicenseTexts=await readLicenseTree(new URL('licenses/lame/',mp3Package),'lame/');
+if(!mp3LicenseTexts.length||!lameLicenseTexts.length)throw new Error('MP3 encoder license materials missing');
 const fontLicense=await readFile(new URL('fonts/manrope-LICENSE.txt',dist),'utf8');
 await writeFile(new URL('THIRD-PARTY-NOTICES.txt',dist),
   'GOLDLEXX AUDIO TOOLS\n'+
   'Mediabunny 1.66.7 — MPL-2.0. Source: https://github.com/Vanilagy/mediabunny/tree/v1.66.7\n'+
-  'No optional FLAC or MP3 encoder extensions are distributed.\n\n'+
+  '@mediabunny/mp3-encoder 1.66.7 — MPL-2.0; LAME 3.100 — LGPL v2 or later.\nSource and build instructions: https://github.com/Vanilagy/mediabunny/tree/v1.66.7/packages/mp3-encoder\nLAME source: https://lame.sourceforge.io/download.php\nThe separately hosted MP3 worker is replaceable; rebuild it using the upstream instructions.\n'+mp3LicenseTexts.join('\n\n')+'\n'+lameLicenseTexts.join('\n\n')+'\n\n'+
   'RNNoise 0.1 (Xiph), WASM build from Jitsi.\nSource: https://github.com/jitsi/rnnoise-wasm/tree/76193e87d99f1ae45b81ba2ba351ea6aa3c56b22\nRNNoise source: https://github.com/xiph/rnnoise/tree/9acc1e5a633e0961a5895a73204df24744f199b6\n'+await readFile(new URL('../src/audio/vendor/JITSI-LICENSE.txt',import.meta.url),'utf8')+'\n'+await readFile(new URL('../src/audio/vendor/RNNOISE-LICENSE.txt',import.meta.url),'utf8')+'\n\n'+
   'Manrope font license\n'+fontLicense);
 

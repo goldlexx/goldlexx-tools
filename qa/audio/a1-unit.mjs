@@ -1,6 +1,6 @@
 import './a14-unit.mjs';
 import assert from 'node:assert/strict';
-import { checkInputSize, checkBaselineWav, checkConversionProfile, checkOutputSize, outputByteLimit, wavPcm16Bytes, safeAudioBaseName, pcmFrameCountForDuration, isSupportedPcmRate, MiB } from '../../src/audio/limits.ts';
+import { checkInputSize, checkBaselineWav, checkConversionProfile, checkConversionOutputProfile, checkOutputSize, outputByteLimit, wavPcm16Bytes, safeAudioBaseName, pcmFrameCountForDuration, isSupportedPcmRate, MiB } from '../../src/audio/limits.ts';
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
@@ -32,7 +32,8 @@ for(const sampleRate of [88_200,96_000]){
   }
 }
 assert.equal(checkConversionProfile({durationSeconds:20*60,sampleRate:48_000,channels:2}),null,'a long compressed source may be valid when the selected encoded output fits');
-assert.equal(checkBaselineWav({durationSeconds:20*60,sampleRate:48_000,channels:2},'opfs'),'limits','the same profile must not be accepted as a 20-minute PCM WAV');
+assert.equal(checkConversionOutputProfile({durationSeconds:20*60,sampleRate:48_000,channels:2},'opfs','compressed'),null,'compressed conversion must not be rejected by the PCM-WAV duration ceiling');
+assert.equal(checkConversionOutputProfile({durationSeconds:20*60,sampleRate:48_000,channels:2},'opfs','wav'),'limits','the same profile must not be accepted as a 20-minute PCM WAV');
 assert.equal(outputByteLimit('opfs'),128*MiB);
 assert.equal(outputByteLimit('buffer'),16*MiB);
 assert.equal(checkOutputSize(128*MiB,'opfs'),null);

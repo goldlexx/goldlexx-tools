@@ -222,7 +222,8 @@ export function renderVideoHtml(
       ],
     }] : []),
   ] : [];
-  const head = '<meta http-equiv="Content-Security-Policy" content="default-src \\'none\\'; script-src \\'self\\'; style-src \\'self\\' \\'unsafe-inline\\'; img-src \\'self\\' blob: data:; font-src \\'self\\'; connect-src \\'self\\'; media-src \\'self\\' blob:; worker-src \\'self\\'; child-src \\'self\\'; object-src \\'none\\'; base-uri \\'none\\'; form-action \\'none\\">' +
+  const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; child-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+  const head = '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' +
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="' + robots + '"><title>' + esc(title) + '</title>' +
     '<meta name="description" content="' + esc(description) + '">' +
     (production && !missing

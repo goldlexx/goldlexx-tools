@@ -30,11 +30,6 @@ import { base, route } from './ui/routes.ts';
 
 declare const __GOLDLEXX_SITE_ORIGIN__: string;
 
-interface WorkspaceHandle {
-  add(files: File[]): Promise<void>;
-  dispose(): void;
-}
-
 // Production HTML already contains the shared shell; Vite development uses the same renderer.
 const initialLang=detectLangFromPath(location.pathname,base);
 const initialTool=toolRegistry.get(stripLangPrefix(location.pathname,base));
@@ -60,7 +55,7 @@ const privacyDialog = document.getElementById('privacy-dialog') as HTMLDialogEle
 let currentView = '';
 let currentLang: Lang = detectLangFromPath(location.pathname, base);
 let currentTool: Tool | undefined;
-let current: WorkspaceHandle | undefined;
+let current: ReturnType<WorkspaceModule['mountWorkspace']> | undefined;
 let renderToken = 0;
 
 function setMenu(open: boolean) {
@@ -215,6 +210,12 @@ function resolveRoute(pathname: string) {
   return { nextLang, tool, next, viewKey: `${nextLang}:${next}` };
 }
 
+async function waitForWorkspace(tool: Tool | undefined, token: number) {
+  while (token === renderToken && tool && tool.id === currentTool?.id && current?.pendingWork) {
+    await current.pendingWork;
+  }
+}
+
 function applyRenderedView(
   nextLang: Lang,
   tool: Tool | undefined,
@@ -224,6 +225,7 @@ function applyRenderedView(
   wsMod?: WorkspaceModule,
 ) {
   setMenu(false);
+  const previous = tool && tool.id === currentTool?.id ? current?.capture() : undefined;
   current?.dispose();
   current = undefined;
   workspace.replaceChildren();
@@ -245,7 +247,7 @@ function applyRenderedView(
   if (!isDocumentPath(location.pathname, base)) trackPageView(location.pathname);
 
   if (tool && wsMod) {
-    current = wsMod.mountWorkspace(workspace, tool, nextLang);
+    current = wsMod.mountWorkspace(workspace, tool, nextLang, previous);
     if (!isDocumentPath(location.pathname, base)) trackGoal('tool_open', { tool: tool.id, lang: nextLang });
   }
 
@@ -272,23 +274,28 @@ async function render(focus = false, preloadedWs?: WorkspaceModule) {
     wsMod = await ensureWorkspace();
     if (token !== renderToken) return;
   }
+  await waitForWorkspace(tool, token);
+  if (token !== renderToken) return;
   applyRenderedView(nextLang, tool, next, viewKey, focus, wsMod);
 }
 
 async function navigate(path: string, focus = true): Promise<void> {
+  const token = ++renderToken;
+  const { tool } = resolveRoute(path);
   // Cross the document boundary with a new browsing document, never pushState.
   // The destination is served with its own CSP; the old analytics realm is not reused.
-  if (needsDocumentNavigation(location.pathname, path, base)) {
+  const samePrivateTool = initialPrivate && currentTool?.id === 'photo-to-pdf' && tool?.id === currentTool.id;
+  if (!samePrivateTool && needsDocumentNavigation(location.pathname, path, base)) {
     location.assign(path);
     return;
   }
-  const token = ++renderToken;
-  const { tool } = resolveRoute(path);
   let wsMod = cachedWorkspaceMod;
   if (tool && !wsMod) {
     wsMod = await ensureWorkspace();
     if (token !== renderToken) return;
   }
+  await waitForWorkspace(tool, token);
+  if (token !== renderToken) return;
   if (location.pathname !== path) history.pushState(null, '', path);
   const resolved = resolveRoute(location.pathname);
   if (resolved.viewKey === currentView) {

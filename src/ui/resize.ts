@@ -316,7 +316,12 @@ export function mountResizeControls(
     onChanged();
   });
 
+  const capture = () => ({ mode, driver, presetW, presetH, customQuality });
   return {
+    capture,
+    restore(state: ReturnType<typeof capture>) {
+      ({ mode, driver, presetW, presetH, customQuality } = state);
+    },
     readOptions,
     syncUi,
     syncPhoto(photo: LocalPhoto | undefined) {

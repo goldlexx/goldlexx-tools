@@ -192,7 +192,12 @@ export function mountPdfControls(
 
   syncUi();
 
+  const capture = () => ({ pageFormat, orientation });
   return {
+    capture,
+    restore(state: ReturnType<typeof capture>) {
+      ({ pageFormat, orientation } = state);
+    },
     readOptions,
     syncUi,
     syncPreview() { layoutSheet(); },

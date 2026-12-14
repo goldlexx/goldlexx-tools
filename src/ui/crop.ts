@@ -542,7 +542,12 @@ export function mountCropControls(
     : undefined;
   observer?.observe(preview);
 
+  const capture = () => ({ preset, targetFormat, customAspect, rect });
   return {
+    capture,
+    restore(state: ReturnType<typeof capture>) {
+      ({ preset, targetFormat, customAspect, rect } = state);
+    },
     readOptions(): CropOptions | { error: string } {
       const bounds = sourceBounds();
       const w = Number(widthInput.value);

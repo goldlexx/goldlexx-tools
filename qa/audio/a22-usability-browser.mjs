@@ -52,8 +52,14 @@ try{
      assert.equal(new Set(icons).size,16,route+' icons must be unique');
      const activePressed=await page.locator('#audio-categories [data-cat="all"]').getAttribute('aria-pressed');
      assert.equal(activePressed,'true',route+' all tab must be pressed');
+     const activeTab=page.locator('#audio-categories [data-cat="all"]');
+     const expectedAccent=await page.evaluate(()=>{const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();document.body.append(probe);const value=getComputedStyle(probe).backgroundColor;probe.remove();return value;});
+     await activeTab.hover();
+     assert.equal(await activeTab.evaluate(el=>getComputedStyle(el).backgroundColor),expectedAccent,route+' active filter hover color');
+     await activeTab.focus();
+     assert.equal(await activeTab.evaluate(el=>getComputedStyle(el).backgroundColor),expectedAccent,route+' active filter focus color');
      await page.mouse.move(0,0);
-     await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>el.blur());
+     await activeTab.evaluate(el=>el.blur());
      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
      const activeColors=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
        const actual=getComputedStyle(el).backgroundColor;

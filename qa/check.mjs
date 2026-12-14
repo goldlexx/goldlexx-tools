@@ -75,6 +75,7 @@ function observe(page) {
     const error = request.failure()?.errorText;
     // Cancelling a preview terminates its worker and can abort a codec fetch.
     if (error === 'net::ERR_ABORTED' || error === 'NS_BINDING_ABORTED') return;
+    if (error === 'Load request cancelled' && /\/libheif-[^/]+\.wasm$/.test(request.url())) return;
     report.issues.push(request.url() + ' ' + error);
   });
 }
@@ -165,12 +166,13 @@ try {
   await missing.getByRole('link',{name:'Все инструменты',exact:true}).click();
   await missing.waitForURL(url + '/photo/');
   await missing.close();
-  const paths = ['/', '/photo/', '/en/photo/', ...tools.map(tool => toolPath(tool.id)), '/en/', '/en/compress/', '/en/crop/', '/en/heic-to-jpg/'];
+  const toolRoutes = tools.flatMap(tool => [toolPath(tool.id), localizedToolPath(tool.id, 'en')]);
+  const paths = ['/', '/photo/', '/en/', '/en/photo/', ...toolRoutes];
   for (const dark of [false, true]) {
     const context = await chrome.newContext({ colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
     const page = await context.newPage();
     observe(page);
-    for (const width of [320, 360, 390, 430, 768, 1024, 1440, 1920]) {
+    for (const width of [320, 360, 390, 411, 430, 768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
         const response = await page.goto(url + path);
@@ -393,7 +395,7 @@ try {
     await photoPage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     assert.equal(await photoPage.evaluate(() => navigator.serviceWorker.ready.then(worker => worker.scope)), photoUrl + '/');
     await photoOffline.setOffline(true);
-    for (const path of ['/', '/compress-target/', '/photo-to-pdf/', '/en/', '/en/compress/', '/heic-to-jpg/']) {
+    for (const path of ['/', '/en/', ...toolRoutes, '/heic-to-jpg/']) {
       await photoPage.goto(photoUrl + path);
       await assertLayout(photoPage, path, 1280, false, false);
     }

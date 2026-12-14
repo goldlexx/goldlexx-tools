@@ -92,6 +92,16 @@ export async function verifyToolsExtra(page, url, resultDir) {
   assert.equal(await page.locator('[data-wm-color="#0f172a"]').getAttribute('aria-pressed'), 'true');
   await page.locator('#compress-start').click();
   await page.locator('#compress-download').waitFor();
+  await page.locator('[data-wm-kind="logo"]').click();
+  await page.locator('#wm-logo-input').setInputFiles(resolve('qa/fixtures/alpha.webp'));
+  await page.waitForFunction(() => document.getElementById('wm-logo-name').textContent.startsWith('alpha.webp ('));
+  await page.locator('#lang-switch [data-lang-switch="en"]').click();
+  assert.equal(await page.locator('[data-wm-kind="logo"]').getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('#wm-logo-name').innerText(), /^alpha\.webp \(/);
+  await page.locator('#compress-start').click();
+  await page.locator('#compress-download').waitFor();
+  await page.locator('#wm-logo-input').setInputFiles(resolve('qa/fixtures/24mp.jpg'));
+  await page.getByText(/The logo must be 12 megapixels or smaller/).waitFor();
 
   // 7. Mobile navigation and tool actions
   await page.setViewportSize({ width: 390, height: 844 });
@@ -133,6 +143,10 @@ export async function verifyMobileCompression(page, url, resultDir) {
 
   await start.click();
   await download.waitFor();
+  await page.waitForFunction(() => {
+    const button = document.querySelector('#compress-download').getBoundingClientRect();
+    return button.top >= 0 && button.bottom <= window.innerHeight;
+  });
   assert(await start.isHidden(), 'Download should replace the compression button');
   assert(await dock.isHidden());
   await page.screenshot({ path: resolve(resultDir, 'mobile-390-compress-download.png') });
@@ -158,6 +172,18 @@ export async function verifyMobileCompression(page, url, resultDir) {
   await downloadAll.waitFor();
   assert(await start.isHidden());
   assert(await download.isHidden());
+
+  await page.goto(url + '/compress/');
+  await input.setInputFiles(['alpha.png', 'exif-1.jpg', '24mp.jpg'].map(file => resolve('qa/fixtures', file)));
+  await page.waitForFunction(() => document.querySelectorAll('.q-tab').length === 3);
+  await page.locator('.q-tab').last().click();
+  await start.click();
+  await page.locator('#compression-error').waitFor();
+  assert(await download.isHidden());
+  await downloadAll.waitFor();
+  const zip = page.waitForEvent('download');
+  await downloadAll.click();
+  assert.match((await zip).suggestedFilename(), /\.zip$/);
 
   await page.goto(url + '/rotate/');
   await input.setInputFiles(resolve('qa/fixtures/alpha.png'));

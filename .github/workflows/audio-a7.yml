@@ -1,7 +1,7 @@
 name: AUDIO A7 production readiness
 on:
   push:
-    branches: ['audio/a7', 'audio/a8-daily-tools']
+    branches: ['audio/a7', 'audio/a8-daily-tools', 'audio/a8-extract']
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,6 +42,9 @@ jobs:
       - run: node qa/audio/a4-browser.mjs
       - run: node qa/audio/a5-browser.mjs
       - run: node qa/audio/a6-browser.mjs
+      - name: Ensure video fixture generator is available
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: node qa/audio/a8-extract-browser.mjs
       - name: Build production-indexable AUDIO output
         run: npm run build
         env:

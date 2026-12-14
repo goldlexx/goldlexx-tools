@@ -139,6 +139,8 @@ export function audioTrimmerContent(lang: Lang, base: string) {
     '<div class="audio-trim-range">'+
     '<label for="audio-trim-start">'+esc(t.trimStart)+'<input id="audio-trim-start" type="number" min="0" step="0.001" value="0" disabled></label>'+
     '<label for="audio-trim-end">'+esc(t.trimEnd)+'<input id="audio-trim-end" type="number" min="0" step="0.001" disabled></label></div>'+
+    '<div class="audio-trim-range"><label for="audio-fade-in">'+esc(lang==='ru'?'Плавное начало, сек.':'Fade in, sec.')+'<input id="audio-fade-in" type="number" min="0" step="0.01" value="0" disabled></label>'+
+    '<label for="audio-fade-out">'+esc(lang==='ru'?'Плавное затухание, сек.':'Fade out, sec.')+'<input id="audio-fade-out" type="number" min="0" step="0.01" value="0" disabled></label></div>'+
     '<p id="audio-trim-range-error" class="audio-range-hint" role="status" aria-live="polite"></p></div>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-trim-run" disabled>'+esc(t.trimRun)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-trim-cancel" hidden>'+esc(t.cancel)+'</button></div>'+

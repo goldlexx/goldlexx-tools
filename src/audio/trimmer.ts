@@ -109,8 +109,10 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     rangeValid=Boolean(profile)&&startText!==''&&endText!==''&&Number.isFinite(start)&&Number.isFinite(end)&&
       start>=0&&end>start&&end<=profile!.durationSeconds;
     const fadesValid=fadeInInput.value!==''&&fadeOutInput.value!==''&&validFades(Number(fadeInInput.value),Number(fadeOutInput.value),end-start);
-    rangeError.textContent=profile&&!rangeValid?t.invalidRange:profile&&!fadesValid?(lang==='ru'?'Сумма плавного начала и затухания не должна превышать длительность фрагмента.':'Combined fades must not exceed the selected duration.'):'';
-    if(ringtone&&rangeValid&&end-start>30.000001){rangeError.textContent=lang==='ru'?'Выберите фрагмент не длиннее 30 секунд.':'Choose a clip no longer than 30 seconds.';rangeValid=false;}
+    let rangeMessage=profile&&!rangeValid?t.invalidRange:profile&&!fadesValid?(lang==='ru'?'Сумма плавного начала и затухания не должна превышать длительность фрагмента.':'Combined fades must not exceed the selected duration.'):'';
+    if(ringtone&&rangeValid&&end-start>30.000001){rangeMessage=lang==='ru'?'Выберите фрагмент не длиннее 30 секунд.':'Choose a clip no longer than 30 seconds.';rangeValid=false;}
+    rangeError.textContent=rangeMessage;
+    rangeError.dataset.state=rangeMessage?'error':'info';
     rangeValid=rangeValid&&fadesValid;
     updateControls();
   };

@@ -87,7 +87,10 @@ export function bindAudioMerger(lang:'ru'|'en') {
     fileInput.disabled=busy;
     run.disabled=busy||items.length<2||items.some(item=>!item.profile||Boolean(item.error));
     cancel.hidden=!busy;
-    list.querySelectorAll<HTMLButtonElement>('button').forEach(button=>button.disabled=busy);
+    list.querySelectorAll<HTMLLIElement>('.audio-merge-item').forEach((row,index)=>{
+      const [up,down,remove]=row.querySelectorAll<HTMLButtonElement>('button');
+      up.disabled=busy||index===0;down.disabled=busy||index===items.length-1;remove.disabled=busy;
+    });
   };
   const setBusy=(value:boolean)=>{
     busy=value;updateControls();
@@ -131,7 +134,7 @@ export function bindAudioMerger(lang:'ru'|'en') {
     if(busy||target<0||target>=items.length)return;
     clearResult();
     [items[index],items[target]]=[items[target],items[index]];
-    renderList();
+    renderList();setStatus(t.ready);
   };
   const removeItem=(index:number)=>{
     if(busy)return;
@@ -159,7 +162,8 @@ export function bindAudioMerger(lang:'ru'|'en') {
     if(totalBytes>audioLimits.mergeInputBytes){items.forEach(item=>item.error=t.tooLarge);renderList();setBusy(false);setStatus(t.tooLarge,true);return;}
     controller=new AbortController();setBusy(true);setStatus(t.checking+' 1 '+(lang==='ru'?'из':'of')+' '+files.length+'…');
     for(let index=0;index<items.length;index++){
-      if(controller.signal.aborted||current!==generation)return;
+      if(current!==generation)return;
+      if(controller.signal.aborted)break;
       const item=items[index];
       setStatus(t.checking+' '+(index+1)+' '+(lang==='ru'?'из':'of')+' '+items.length+'…');
       try{

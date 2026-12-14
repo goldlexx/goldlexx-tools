@@ -140,9 +140,11 @@ export function bindAudioVolume(lang:'ru'|'en'){
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
     }finally{if(current===generation){setBusy(false);controller=undefined;}}
   });
-  gainInput.addEventListener('input',()=>{gainValue.value=formatDb(Number(gainInput.value),t.dB);});
-  gainMode.addEventListener('change',updateMode);
-  normalizeMode.addEventListener('change',updateMode);
+  const invalidateResult=()=>{if(result){clearResult();setStatus(t.ready);}};
+  gainInput.addEventListener('input',()=>{gainValue.value=formatDb(Number(gainInput.value),t.dB);invalidateResult();});
+  targetInput.addEventListener('input',invalidateResult);protectInput.addEventListener('change',invalidateResult);
+  gainMode.addEventListener('change',()=>{updateMode();invalidateResult();});
+  normalizeMode.addEventListener('change',()=>{updateMode();invalidateResult();});
   run.addEventListener('click',async()=>{
     if(!selected||!profile){setStatus(t.noFile,true);return;}
     const normalizePeak=normalizeMode.checked;

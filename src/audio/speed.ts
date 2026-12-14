@@ -125,9 +125,10 @@ export function bindAudioSpeed(lang:'ru'|'en'){
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
     }finally{if(current===generation){setBusy(false);controller=undefined;}}
   });
-  speedInput.addEventListener('input',updateEstimate);
+  const changed=()=>{if(result){clearResult();setStatus(t.ready);}updateEstimate();};
+  speedInput.addEventListener('input',changed);
   root.querySelectorAll<HTMLButtonElement>('[data-speed-preset]').forEach(button=>button.addEventListener('click',()=>{
-    speedInput.value=button.dataset.speedPreset??'1';updateEstimate();
+    speedInput.value=button.dataset.speedPreset??'1';changed();
   }));
   run.addEventListener('click',async()=>{
     if(!selected||!profile){setStatus(t.noFile,true);return;}

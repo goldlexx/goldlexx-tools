@@ -148,10 +148,9 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
     }finally{if(current===generation){setBusy(false);controller=undefined;}}
   });
-  startInput.addEventListener('input',validateRange);
-  endInput.addEventListener('input',validateRange);
-  fadeInInput.addEventListener('input',validateRange);
-  fadeOutInput.addEventListener('input',validateRange);
+  const changed=()=>{if(result){clearResult();setStatus(t.ready);}validateRange();};
+  for(const input of [startInput,endInput,fadeInInput,fadeOutInput])input.addEventListener('input',changed);
+  ringtoneFormat?.addEventListener('change',changed);
   run.addEventListener('click',async()=>{
     if(!selected||!profile||!rangeValid){setStatus(t.invalidRange,true);return;}
     const start=Number(startInput.value),end=Number(endInput.value);

@@ -129,7 +129,7 @@ const opfsFiles=new Map([
   [staleKey,{blob:new Blob([Uint8Array.of(1)],{type:'audio/wav'}),lastModified:0}],
   [smallKey,{blob:smallBlob,lastModified:0}],
   [largeKey,{blob:largeBlob,lastModified:0}],
-  ['job-00000000-0000-4000-8000-000000000004.wav',{blob:new Blob([Uint8Array.of(9)],{type:'audio/wav'}),lastModified:0}],
+  ['job-00000000-0000-4000-8000-000000000004.wav',{blob:new Blob([Uint8Array.of(9)],{type:'audio/wav'}),lastModified:Date.now()}],
 ]);
 const opfsDirectory={
   async getFileHandle(key){
@@ -180,7 +180,7 @@ try{
   assert.equal(large.storage,'opfs','large outputs must remain on disk instead of being copied into RAM');
   assert.equal(large.file.size,largeBlob.size);
   assert.equal(heldResultLocks.has(largeLock),true,'large result locks must remain held while a result is in use');
-  await cleanupStaleAudioTempFiles(-1);
+  await cleanupStaleAudioTempFiles(30*60*1000);
   assert.equal(opfsFiles.has(largeKey),true,'stale cleanup must not remove an actively locked result');
   assert.equal(opfsFiles.has(staleKey),false,'stale cleanup must still remove an unrelated orphan file');
   await large.cleanup();

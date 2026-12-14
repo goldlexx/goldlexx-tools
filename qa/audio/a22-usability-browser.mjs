@@ -12,7 +12,7 @@ const origin='http://127.0.0.1:'+port,server=spawn(process.execPath,['node_modul
 let log='';server.stdout.on('data',d=>log+=d);server.stderr.on('data',d=>log+=d);
 const tools=['convert','compress','extract','trim','ringtone','split','silence','denoise','equalizer','pitch','reverse','record','metadata','merge','volume','speed'];
 function wav(){const rate=48000,frames=rate*2,buf=Buffer.alloc(44+frames*2);buf.write('RIFF',0);buf.writeUInt32LE(buf.length-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*2,28);buf.writeUInt16LE(2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(frames*2,40);for(let i=0;i<frames;i++)buf.writeInt16LE(Math.round(8000*Math.sin(i*2*Math.PI*440/rate)),44+2*i);return buf;}
-function wavOfBytes(size){const rate=48000,channels=2,dataBytes=size-44;assert.ok(dataBytes>0&&dataBytes%(channels*2)===0);const frames=dataBytes/(channels*2),buf=Buffer.alloc(size);buf.write('RIFF',0);buf.writeUInt32LE(size-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(channels,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*channels*2,28);buf.writeUInt16LE(channels*2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(dataBytes,40);return buf;}
+function wavOfBytes(size,rate=48000){const channels=2,dataBytes=size-44;assert.ok(dataBytes>0&&dataBytes%(channels*2)===0);const frames=dataBytes/(channels*2),buf=Buffer.alloc(size);buf.write('RIFF',0);buf.writeUInt32LE(size-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(channels,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*channels*2,28);buf.writeUInt16LE(channels*2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(dataBytes,40);return buf;}
 let browser;
 try{
  let ready=false;for(let i=0;i<120;i++){try{if((await fetch(origin+'/')).ok){ready=true;break;}}catch{}if(server.exitCode!==null)break;await sleep(250);}assert.ok(ready,log);
@@ -252,7 +252,7 @@ try{
    await checkAxe();
  }
  const oneMiBFixture={name:'one-mib.wav',mimeType:'audio/wav',buffer:wavOfBytes(1024*1024)};
- const elevenMiBFixture={name:'eleven-mib.wav',mimeType:'audio/wav',buffer:wavOfBytes(11*1024*1024)};
+ const elevenMiBFixture={name:'eleven-mib.wav',mimeType:'audio/wav',buffer:wavOfBytes(11*1024*1024,96000)};
  for(const inputFixture of [oneMiBFixture,elevenMiBFixture]){
    await prepare('convert','#audio-convert-run',inputFixture);
    await processAudio('#audio-convert-run','#audio-result');

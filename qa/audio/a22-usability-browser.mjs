@@ -175,7 +175,7 @@ try{
    await page.locator('#audio-file').setInputFiles(fixture);
    const immediate=await page.locator('.audio-selection-feedback').evaluate(el=>({hidden:el.hidden,text:el.textContent??''}));
    assert.equal(immediate.hidden,false,'file selection feedback must appear in the change event');
-   assert.match(immediate.text,/voice\\.wav/,'selected file name must appear immediately');
+   assert.match(immediate.text,/voice\.wav/,'selected file name must appear immediately');
    assert.match(immediate.text,/Checking|Проверяем/,'the probing state must appear immediately');
    const feedbackDelay=await page.evaluate(()=>window.__audioQaFeedbackDelay);
    assert.ok(Number.isFinite(feedbackDelay)&&feedbackDelay<=100,`first file feedback must be immediate (measured ${feedbackDelay} ms)`);

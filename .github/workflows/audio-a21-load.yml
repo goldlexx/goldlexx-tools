@@ -1,7 +1,7 @@
 name: AUDIO A21 load and cleanup
 on:
   push:
-    branches: ['audio/a21-stability']
+    branches: ['audio/a21-stability', 'audio/a21-memory']
   workflow_dispatch:
 permissions:
   contents: read

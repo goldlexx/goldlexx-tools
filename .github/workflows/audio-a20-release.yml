@@ -1,0 +1,67 @@
+name: AUDIO A20 release gate
+on:
+  push:
+    branches: ['audio/a20-release']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_TOOLS_DIRECTION: audio
+      IMAGE_TOOLS_BASE: /
+      AUDIO_PRODUCTION: 'true'
+      SITE_ORIGIN: https://audio.goldlexx.ru
+      IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node qa/audio/a7-build.mjs
+      - run: bash scripts/audio-aac-sources.sh
+      - run: |
+          grep -F 'AAC-ENCODER-SOURCES.tar.gz' dist-audio/THIRD-PARTY-NOTICES.txt
+          ! grep -F 'AAC-ENCODER-SOURCES.tar.gz' dist-audio/sw.js
+          test "$(stat -c %s dist-audio/AAC-ENCODER-SOURCES.tar.gz)" -lt 400000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aac-corresponding-source
+          path: |
+            dist-audio/AAC-ENCODER-SOURCES.tar.gz
+            dist-audio/AAC-ENCODER-SOURCES.sha256
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_TOOLS_DIRECTION: audio
+      IMAGE_TOOLS_BASE: /
+      AUDIO_PRODUCTION: 'true'
+      SITE_ORIGIN: https://audio.goldlexx.ru
+      IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+      AUDIO_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node qa/d7-directions.mjs
+      - run: npm run build
+      - run: node qa/audio/a7-build.mjs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: node qa/audio/a20-aac-browser.mjs
+      - run: node qa/audio/a18-final-browser.mjs

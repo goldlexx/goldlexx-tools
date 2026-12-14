@@ -140,3 +140,9 @@
 }
 
 .audio-record-clock { margin: .25rem 0 .65rem; font-size: clamp(2rem,7vw,3rem); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.audio-metadata-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap: .75rem; margin-bottom:1rem; }
+.audio-metadata-grid label { display:grid; gap:.3rem; min-width:0; }
+.audio-metadata-grid input { width:100%; min-width:0; min-height:44px; padding:.55rem .65rem; border:1px solid var(--border-strong); border-radius:.55rem; background:var(--bg-surface); color:var(--ink-primary); font:inherit; }
+.audio-cover-preview { width: min(160px,100%); height:auto; border-radius:.5rem; margin-top:.75rem; }
+@media(max-width:480px){.audio-metadata-grid{grid-template-columns:1fr;}}

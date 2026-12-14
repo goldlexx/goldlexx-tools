@@ -26,7 +26,7 @@ async function cleanupJobFiles(jobId:string){
   try{
     const root=await navigator.storage.getDirectory();
     const directory=await root.getDirectoryHandle(TEMP_DIRECTORY);
-    for(const extension of ['wav','mp3','ogg','flac','m4a','m4r']){
+    for(const extension of ['wav','mp3','ogg','opus','flac','m4a','m4r']){
       const key='job-'+jobId+'.'+extension;
       for(let attempt=0;attempt<5;attempt++){
         try{await directory.removeEntry(key);break;}

@@ -167,6 +167,14 @@ try{
      }catch{return [];}
    });
    if(tempFiles!==null)assert.deepEqual(tempFiles,[],'completed results must not leave OPFS job files');
+   const preview=page.locator(result+' audio');
+   if(await preview.count()){
+     await preview.evaluate(audio=>{audio.preload='metadata';audio.load();});
+     await page.waitForFunction(selector=>{
+       const audio=document.querySelector(selector)?.querySelector('audio');
+       return !!audio&&Number.isFinite(audio.duration)&&audio.duration>0;
+     },result,{timeout:15000});
+   }
    await page.setViewportSize({width:375,height:812});
    await checkAxe();
  }

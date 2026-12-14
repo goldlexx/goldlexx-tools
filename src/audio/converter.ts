@@ -46,7 +46,7 @@ function errorText(code:AudioErrorCode,t:AudioMessages) {
   return t.failed;
 }
 export function bindAudioConverter(lang:'ru'|'en') {
-  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"], [data-audio-tool="denoise"], [data-audio-tool="equalizer"], [data-audio-tool="pitch"]');
+  const root=document.querySelector<HTMLElement>('[data-audio-tool="convert"], [data-audio-tool="compress"], [data-audio-tool="silence"], [data-audio-tool="denoise"], [data-audio-tool="equalizer"], [data-audio-tool="pitch"], [data-audio-tool="extract"]');
   if(!root)return;
   const t=messages[lang];
   const fileInput=root.querySelector<HTMLInputElement>('#audio-file')!;
@@ -57,6 +57,7 @@ export function bindAudioConverter(lang:'ru'|'en') {
   const denoise=root.dataset.audioTool==='denoise';
   const equalizer=root.dataset.audioTool==='equalizer';
   const pitch=root.dataset.audioTool==='pitch';
+  const extract=root.dataset.audioTool==='extract';
   const pitchValue=root.querySelector<HTMLInputElement>('#audio-pitch-value');
   const bands=[...root.querySelectorAll<HTMLInputElement>('[data-eq-band]')];
   const preset=root.querySelector<HTMLSelectElement>('#audio-eq-preset');
@@ -110,13 +111,13 @@ export function bindAudioConverter(lang:'ru'|'en') {
     if(selected.size<=0||selected.size>audioLimits.inputBytes){setStatus(t.limits,true);return;}
     controller=new AbortController();setBusy(true);setStatus(t.probing);
     try{
-      const value=await dispatcher.probe(selected,controller.signal,onProgress);
+      const value=await dispatcher.probe(selected,controller.signal,onProgress,extract?'extract':'convert');
       if(current!==generation)return;
       if(denoise&&value.sampleRate!==48000){setStatus(lang==='ru'?'Шумоподавление пока поддерживает записи 48 кГц.':'Speech denoising currently requires 48 kHz recordings.',true);return;}
       profile=value;showProfile(value);setStatus(t.ready);run.disabled=false;
     }catch(error){
       if(current!==generation)return;
-      const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
+      const code=error instanceof AudioError?error.code:'processing';setStatus(extract&&code==='input-invalid'?(lang==='ru'?'Не удалось открыть видео со звуковой дорожкой. Проверьте файл.':'Could not open a video with an audio track. Check the file.'):errorText(code,t),true);
     }finally{if(current===generation){setBusy(false);controller=undefined;}}
   });
   run.addEventListener('click',async()=>{

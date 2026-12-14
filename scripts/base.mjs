@@ -9,11 +9,11 @@ export const base = value;
 export const direction = process.env.IMAGE_TOOLS_DIRECTION || 'combined';
 const owner = directionForBuild(direction);
 if (direction !== 'combined' && !owner) {
-  throw new Error('IMAGE_TOOLS_DIRECTION must be combined, portal, photo, documents or audio');
+  throw new Error('IMAGE_TOOLS_DIRECTION must be combined, portal, photo, documents, audio or video');
 }
-export const readyDirections = process.env.IMAGE_TOOLS_READY_DIRECTIONS ?? '';
+export const readyDirections = process.env.IMAGE_TOOLS_READY_DIRECTIONS ?? (direction === 'video' ? 'photo,documents,audio' : '');
 if (readyDirections.split(',').map(value => value.trim()).filter(Boolean).some(value => !directionForBuild(value))) {
-  throw new Error('IMAGE_TOOLS_READY_DIRECTIONS must list portal, photo, documents or audio');
+  throw new Error('IMAGE_TOOLS_READY_DIRECTIONS must list portal, photo, documents, audio or video');
 }
 const defaultOrigin = directionOrigin(owner ?? 'portal');
 export const siteOrigin = (process.env.SITE_ORIGIN || defaultOrigin).replace(/\/$/, '');
@@ -22,5 +22,6 @@ if (owner && siteOrigin !== defaultOrigin) throw new Error(`SITE_ORIGIN for ${di
 export const includePhotos = direction === 'combined' || direction === 'photo';
 export const includeDocuments = direction === 'combined' || direction === 'documents';
 export const includeAudio = direction === 'audio';
+export const includeVideo = direction === 'video';
 export const includePortal = direction === 'combined' || direction === 'portal';
 export const outDir = direction === 'combined' ? 'dist' : 'dist-' + direction;

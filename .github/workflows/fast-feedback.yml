@@ -41,6 +41,7 @@ jobs:
             echo 'audio=true' >> "$GITHUB_OUTPUT"
             echo 'documents=true' >> "$GITHUB_OUTPUT"
             echo 'portal=true' >> "$GITHUB_OUTPUT"
+            echo 'video=true' >> "$GITHUB_OUTPUT"
             echo 'non_audio=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -55,12 +56,20 @@ jobs:
           audio=false
           documents=false
           portal=false
+          video=false
           non_audio=false
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
             case "$file" in
               src/audio/*|audio.html|scripts/audio-static.mjs|qa/audio/*)
                 audio=true
+                ;;
+              src/video/*|video.html|scripts/video-static.mjs|qa/video/*)
+                video=true
+                ;;
+              src/directions.ts|scripts/base.mjs|scripts/static.mjs|vite.config.ts)
+                video=true
+                non_audio=true
                 ;;
               src/documents/basic.css|src/documents/basic-copy.ts|src/documents/catalog-ui.ts|src/documents/catalog.ts|documents.html|qa/d6-shared-ui.mjs)
                 documents=true
@@ -72,6 +81,7 @@ jobs:
                 audio=true
                 documents=true
                 portal=true
+                video=true
                 non_audio=true
                 ;;
               *)
@@ -85,10 +95,12 @@ jobs:
           echo "audio=$audio" >> "$GITHUB_OUTPUT"
           echo "documents=$documents" >> "$GITHUB_OUTPUT"
           echo "portal=$portal" >> "$GITHUB_OUTPUT"
+          echo "video=$video" >> "$GITHUB_OUTPUT"
           echo "non_audio=$non_audio" >> "$GITHUB_OUTPUT"
           echo "AUDIO validation required: $audio"
           echo "DOCUMENTS validation required: $documents"
           echo "PORTAL validation required: $portal"
+          echo "VIDEO validation required: $video"
           echo "Combined-site smoke required: $non_audio"
           printf '%s\n' "$files"
       - run: npm ci --ignore-scripts
@@ -173,3 +185,22 @@ jobs:
           IMAGE_TOOLS_BASE: /
           IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
         run: node qa/audio/a8-extract-browser.mjs
+
+      - name: Build production VIDEO and validate static release
+        if: steps.changed.outputs.video == 'true'
+        env:
+          IMAGE_TOOLS_DIRECTION: video
+          VIDEO_PRODUCTION: 'true'
+          SITE_ORIGIN: https://video.goldlexx.ru
+          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+        run: |
+          npm run build
+          node qa/video/v0-build.mjs
+      - name: VIDEO Chromium browser smoke (RU/EN, real WebM, mobile and offline)
+        if: steps.changed.outputs.video == 'true'
+        env:
+          IMAGE_TOOLS_DIRECTION: video
+          VIDEO_PRODUCTION: 'true'
+          SITE_ORIGIN: https://video.goldlexx.ru
+          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+        run: node qa/video/v0-browser.mjs

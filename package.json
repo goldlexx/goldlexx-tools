@@ -8,13 +8,16 @@
   },
   "scripts": {
     "dev": "node scripts/stage-release-pdf-engines.mjs && vite --host 127.0.0.1",
+    "dev:video": "IMAGE_TOOLS_DIRECTION=video IMAGE_TOOLS_READY_DIRECTIONS=photo,documents,audio vite --host 127.0.0.1",
     "check": "tsc --noEmit",
     "build": "node scripts/stage-release-pdf-engines.mjs && npm run check && vite build && node scripts/static.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "qa": "npm run build && node qa/check.mjs",
     "qa:d2": "node qa/d2-unit.mjs && node qa/d2-engine.mjs && node qa/d2-browser.mjs",
     "qa:d3": "node qa/d3-unit.mjs && node qa/d3-engine.mjs && node qa/d3-browser.mjs",
-    "qa:d4": "node qa/d4-unit.mjs && node qa/d4-engine.mjs && node qa/d4-browser.mjs"
+    "qa:d4": "node qa/d4-unit.mjs && node qa/d4-engine.mjs && node qa/d4-browser.mjs",
+    "build:video": "IMAGE_TOOLS_DIRECTION=video IMAGE_TOOLS_READY_DIRECTIONS=photo,documents,audio VIDEO_PRODUCTION=true SITE_ORIGIN=https://video.goldlexx.ru npm run build",
+    "qa:video": "npm run build:video && node qa/video/v0-build.mjs && node qa/video/v0-browser.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

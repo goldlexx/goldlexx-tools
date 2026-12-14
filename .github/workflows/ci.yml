@@ -165,6 +165,18 @@ jobs:
           node qa/d3-browser.mjs
           node qa/d4-browser.mjs
       - run: npm run qa
+      - name: Verify VIDEO V0 production build, metadata and offline browser workflow
+        if: matrix.base == '/'
+        env:
+          IMAGE_TOOLS_BASE: /
+          IMAGE_TOOLS_DIRECTION: video
+          VIDEO_PRODUCTION: 'true'
+          SITE_ORIGIN: https://video.goldlexx.ru
+          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
+        run: |
+          npm run build
+          node qa/video/v0-build.mjs
+          node qa/video/v0-browser.mjs
       - name: Verify source-based LGPL recombination
         if: matrix.base == '/'
         run: node qa/legal-relink.mjs

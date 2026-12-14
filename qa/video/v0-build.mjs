@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+
+const root = new URL('../../dist-video/', import.meta.url);
+const pages = [
+  ['index.html', 'ru', 'https://video.goldlexx.ru/'],
+  ['en/index.html', 'en', 'https://video.goldlexx.ru/en/'],
+  ['inspector/index.html', 'ru', 'https://video.goldlexx.ru/inspector/'],
+  ['en/inspector/index.html', 'en', 'https://video.goldlexx.ru/en/inspector/'],
+];
+
+for (const [path, lang, canonical] of pages) {
+  const html = await readFile(new URL(path, root), 'utf8');
+  assert.match(html, new RegExp('<html lang="' + lang + '"'));
+  assert.match(html, /data-direction="video"/);
+  assert.ok(html.includes('<link rel="canonical" href="' + canonical + '"'), 'Canonical missing for ' + path);
+  assert.match(html, /name="robots" content="index,follow"/);
+  assert.match(html, /hreflang="ru"/);
+  assert.match(html, /hreflang="en"/);
+  assert.match(html, /Content-Security-Policy/);
+  assert.match(html, /media-src[^"]*blob:/);
+  assert.doesNotMatch(html, /<!--VIDEO_|<!--AUDIO_/);
+  assert.doesNotMatch(html, /ym\(|metrika|google-analytics/i);
+}
+
+const robots = await readFile(new URL('robots.txt', root), 'utf8');
+assert.match(robots, /Allow: \//);
+assert.match(robots, /sitemap\.xml/);
+const sitemap = await readFile(new URL('sitemap.xml', root), 'utf8');
+for (const [, , url] of pages) assert.ok(sitemap.includes('<loc>' + url + '</loc>'), 'Missing sitemap URL: ' + url);
+
+const notices = await readFile(new URL('THIRD-PARTY-NOTICES.txt', root), 'utf8');
+assert.match(notices, /Mediabunny 1\.66\.7/);
+assert.match(notices, /MPL-2\.0/);
+assert.match(notices, /Manrope font license/);
+
+const info = JSON.parse(await readFile(new URL('build-info.json', root), 'utf8'));
+assert.equal(info.direction, 'video');
+assert.equal(info.production, true);
+assert.match(info.sourceSha, /^[a-f0-9]{40}$/i);
+assert.equal(info.mediabunny, '1.66.7');
+
+const worker = await readFile(new URL('sw.js', root), 'utf8');
+assert.match(worker, /goldlexx-video-/);
+assert.match(worker, /ASSET_HASHES/);
+assert.match(worker, /crypto\.subtle\.digest/);
+assert.doesNotMatch(worker, /blob:|FileReader|indexedDB/i);
+
+await stat(new URL('assets/', root));
+assert.ok((await readFile(new URL('404.html', root), 'utf8')).includes('noindex,nofollow'));
+assert.equal(await (async () => { try { await stat(new URL('video.html', root)); return true; } catch { return false; } })(), false);
+
+console.log('VIDEO V0 build checks passed: RU/EN routes, SEO, CSP, notices, provenance and offline shell.');

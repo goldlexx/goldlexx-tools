@@ -10,7 +10,7 @@ export const directions = [
 ] as const;
 
 export type Direction = typeof directions[number]['id'];
-export const buildDirections = { portal: 'portal', photo: 'images', documents: 'documents', audio: 'audio' } as const;
+export const buildDirections = { portal: 'portal', photo: 'images', documents: 'documents', audio: 'audio', video: 'video' } as const;
 type BuildName = keyof typeof buildDirections;
 type BuiltDirection = typeof buildDirections[BuildName];
 
@@ -31,10 +31,11 @@ const readyBuilds = typeof __GOLDLEXX_READY_DIRECTIONS__ !== 'undefined' ? __GOL
   : typeof process !== 'undefined' ? process.env.IMAGE_TOOLS_READY_DIRECTIONS : undefined;
 const currentDirection = directionForBuild(siteBuild);
 const readyDirections = (readyBuilds ?? '').split(',').map(build => directionForBuild(build.trim()));
-type CatalogDirection = Extract<(typeof directions)[number], {id:'images'|'documents'|'audio'}>;
+type CatalogDirection = Extract<(typeof directions)[number], {id:'images'|'documents'|'audio'|'video'}>;
 export const catalogDirections = directions.filter((d): d is CatalogDirection =>
   d.id === 'images' || d.id === 'documents' ||
-  (d.id === 'audio' && (currentDirection === 'audio' || readyDirections.includes('audio')))
+  (d.id === 'audio' && (currentDirection === 'audio' || readyDirections.includes('audio'))) ||
+  (d.id === 'video' && (currentDirection === 'video' || readyDirections.includes('video')))
 );
 
 export function isDirectionReady(direction: BuiltDirection) {
@@ -44,7 +45,10 @@ export function isDirectionReady(direction: BuiltDirection) {
 export function directionPath(direction: BuiltDirection, lang: Lang) {
   const prefix = lang === 'en' ? '/en/' : '/';
   if (direction === 'portal' || direction === currentDirection) return prefix;
-  return direction === 'documents' ? documentsPath(lang) : direction === 'audio' ? prefix + 'audio/' : prefix + 'photo/';
+  if (direction === 'documents') return documentsPath(lang);
+  if (direction === 'audio') return prefix + 'audio/';
+  if (direction === 'video') return prefix + 'video/';
+  return prefix + 'photo/';
 }
 
 export function directionHomeHref(direction: BuiltDirection, base: string, lang: Lang) {

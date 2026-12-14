@@ -1,6 +1,7 @@
 import { documentCatalogItems } from '../documents/catalog.ts';
 import { getLocale, type Lang } from '../i18n.ts';
 import { audioTools, audioToolPath } from '../audio/registry.ts';
+import { videoTools, videoToolPath } from '../video/registry.ts';
 import { directionHref, isDirectionReady } from '../directions.ts';
 import { photoCatalogItems } from './catalog.ts';
 import { catalogSearchText, escapeCatalogText as esc, searchField } from './catalog-components.ts';
@@ -40,6 +41,7 @@ const keywords: Record<string,string> = {
   'audio-volume':'аудио громкость усилить тише громче нормализация normalize gain',
   'audio-pitch':'аудио высота тональность тон голос полутона pitch shift key semitone',
   'audio-speed':'аудио скорость ускорить замедлить темп высота тона pitch speed',
+  'video-inspector':'видео свойства параметры кодек контейнер разрешение частота кадров дорожки метаданные video metadata codec container resolution fps tracks',
 };
 
 export function searchTools(lang:Lang,base:string,query:string,preferred:Direction='portal') {
@@ -49,18 +51,25 @@ export function searchTools(lang:Lang,base:string,query:string,preferred:Directi
     id:tool.id,direction:'audio' as const,href:directionHref('audio',base,audioToolPath(tool.route,lang)),
     iconName:tool.icon,title:tool[lang][0],searchText:[...tool.ru,...tool.en].join(' '),
   }]:[]):[];
-  const ordered=preferred==='documents'?[...docs,...photos,...audio]:preferred==='audio'?[...audio,...photos,...docs]:[...photos,...docs,...audio];
+  const video=(preferred==='video'||isDirectionReady('video'))?videoTools.map(tool=>({
+    id:tool.id,direction:'video' as const,href:directionHref('video',base,videoToolPath(tool.route,lang)),
+    iconName:tool.icon,title:tool[lang][0],searchText:[...tool.ru,...tool.en].join(' '),
+  })):[];
+  const ordered=preferred==='documents'?[...docs,...photos,...audio,...video]
+    :preferred==='audio'?[...audio,...photos,...docs,...video]
+    :preferred==='video'?[...video,...photos,...docs,...audio]
+    :[...photos,...docs,...audio,...video];
   const words=catalogSearchText(query,lang).split(/\s+/).filter(Boolean);
   return ordered.filter((item,index)=>ordered.findIndex(candidate=>candidate.id===item.id)===index&&
     words.every(word=>catalogSearchText(item.searchText+' '+item.id+' '+(keywords[item.id]??'')+
-      (item.direction==='documents'?' pdf пдф':' изображения photo image'),lang).includes(word)));
+      (item.direction==='documents'?' pdf пдф':item.direction==='video'?' видео video':' изображения photo image'),lang).includes(word)));
 }
 
 type Result = ReturnType<typeof searchTools>[number];
 export function searchResultLink(item:Result,lang:Lang,spa=false) {
-  const label=item.direction==='documents'?(lang==='ru'?'Документы':'Documents'):item.direction==='audio'?(lang==='ru'?'Аудио':'Audio'):(lang==='ru'?'Фото':'Images');
+  const label=item.direction==='documents'?(lang==='ru'?'Документы':'Documents'):item.direction==='audio'?(lang==='ru'?'Аудио':'Audio'):item.direction==='video'?(lang==='ru'?'Видео':'Video'):(lang==='ru'?'Фото':'Images');
   const nav=spa&&item.direction==='images'&&!item.href.startsWith('http')?' data-nav="'+esc(item.id)+'"':'';
-  const kind=item.direction==='audio'?'audio':item.direction==='documents'||item.id==='photo-to-pdf'?'pdf':'image';
+  const kind=item.direction==='audio'?'audio':item.direction==='video'?'video':item.direction==='documents'||item.id==='photo-to-pdf'?'pdf':'image';
   return '<a class="search-result" data-tool-kind="'+kind+'" href="'+esc(item.href)+'"'+nav+'><span class="search-result__icon">'+icon(item.iconName,20)+'</span><span>'+esc(item.title)+'</span><small>'+label+'</small>'+icon('arrowRight',16)+'</a>';
 }
 function bindResults(input:HTMLInputElement,results:HTMLElement,lang:Lang,base:string,direction:Direction,initial:boolean,spa=false) {

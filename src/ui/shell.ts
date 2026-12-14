@@ -6,8 +6,9 @@ import type { ToolId } from '../tools.ts';
 import { applyThemePreference } from './theme.ts';
 import { catalogDirections, directionHomeHref, directionPath } from '../directions.ts';
 import { audioToolPath, type AudioRoute } from '../audio/registry.ts';
+import { videoToolPath, type VideoRoute } from '../video/registry.ts';
 
-export type Direction = 'portal' | 'images' | 'documents' | 'audio';
+export type Direction = 'portal' | 'images' | 'documents' | 'audio' | 'video';
 const navigationDirections = (_direction: Direction) => catalogDirections;
 const navAttr = (nav?:string) => nav ? ' data-nav="'+esc(nav)+'"' : '';
 const current = (active:boolean) => active ? ' aria-current="page"' : '';
@@ -16,7 +17,8 @@ const activeDirection=(dir:Direction,tool?:string)=>tool==='photo-to-pdf'?'docum
 function localized(dir:Direction,lang:Lang,base:string,tool?:string){
   const path = !tool ? directionPath(dir,lang)
     : dir==='audio' ? audioToolPath(tool as AudioRoute,lang)
-    : dir==='documents' ? documentToolPath(tool as ActiveDocumentId,lang) : localizedToolPath(tool as ToolId,lang);
+    : dir==='documents' ? documentToolPath(tool as ActiveDocumentId,lang)
+    : dir==='video' ? videoToolPath(tool as VideoRoute,lang) : localizedToolPath(tool as ToolId,lang);
   return base.slice(0,-1)+path;
 }
 const langSwitch=(lang:Lang,base:string,dir:Direction,tool?:string,mobile=false)=>
@@ -85,8 +87,12 @@ export function bindPrivatePrivacy(lang:()=>Lang,dir:Direction='documents') {
     const ru=lang()==='ru';
     const dialog=document.createElement('dialog');
     dialog.className='u-dialog';dialog.setAttribute('aria-labelledby','site-privacy-title');
-    dialog.innerHTML='<h2 id="site-privacy-title">'+(ru?'Конфиденциальность':'Privacy')+'</h2><p>'+
-      (dir==='audio' ? (ru?'Аудиофайлы обрабатываются на вашем устройстве. В аудио нет аналитики. Временные результаты могут храниться локально до их удаления.':'Audio files are processed on your device. Audio tools do not use analytics. Temporary outputs may be stored locally until removed.') : ru?'Файлы и пароли обрабатываются на вашем устройстве. Документные инструменты не используют аналитику. В фото она включается только с вашего согласия.':'Files and passwords stay on your device. Document tools do not use analytics. Photo tools only enable it with your consent.')+'</p><form method="dialog"><button class="btn btn--secondary">'+(ru?'Закрыть':'Close')+'</button></form>';
+    const privacyText = dir==='audio'
+      ? (ru?'Аудиофайлы обрабатываются на вашем устройстве. В аудио нет аналитики. Временные результаты могут храниться локально до их удаления.':'Audio files are processed on your device. Audio tools do not use analytics. Temporary outputs may be stored locally until removed.')
+      : dir==='video'
+        ? (ru?'Видеофайлы читаются и обрабатываются на вашем устройстве в отдельном Worker. Содержимое видео не отправляется на сервер.':'Video files are read and processed on your device in a dedicated Worker. Video content is never sent to a server.')
+        : ru?'Файлы и пароли обрабатываются на вашем устройстве. Документные инструменты не используют аналитику. В фото она включается только с вашего согласия.':'Files and passwords stay on your device. Document tools do not use analytics. Photo tools only enable it with your consent.';
+    dialog.innerHTML='<h2 id="site-privacy-title">'+(ru?'Конфиденциальность':'Privacy')+'</h2><p>'+privacyText+'</p><form method="dialog"><button class="btn btn--secondary">'+(ru?'Закрыть':'Close')+'</button></form>';
     document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
   });
 }

@@ -2,20 +2,20 @@
 
 # Goldlexx Tools · исходный код платформы
 
-**Единая бесплатная платформа браузерных инструментов для фотографий, документов, аудио и будущего видео — с обработкой файлов на устройстве пользователя.**
+**Единая бесплатная платформа браузерных инструментов для фотографий, документов, аудио и видео — с обработкой файлов на устройстве пользователя.**
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
 ![Web Workers](https://img.shields.io/badge/Web%20Workers-Local%20processing-45566B)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-WASM-654FF0?logo=webassembly&logoColor=white)
 
-[Главный портал](https://tools.goldlexx.ru/) · [PHOTO](https://photo.goldlexx.ru/) · [DOCUMENTS](https://docs.goldlexx.ru/) · [AUDIO](https://audio.goldlexx.ru/)
+[Главный портал](https://tools.goldlexx.ru/) · [PHOTO](https://photo.goldlexx.ru/) · [DOCUMENTS](https://docs.goldlexx.ru/) · [AUDIO](https://audio.goldlexx.ru/) · [VIDEO — в разработке](https://video.goldlexx.ru/)
 
 </div>
 
 ## О проекте
 
-Goldlexx Tools — единая платформа бесплатных браузерных инструментов для работы с файлами. Пользователь выбирает направление — PHOTO, DOCUMENTS, AUDIO или в будущем VIDEO — и выполняет задачу прямо в браузере. Архитектура рассчитана на локальную обработку файлов, повторное использование общих компонентов и отдельную публикацию каждого направления.
+Goldlexx Tools — единая платформа бесплатных браузерных инструментов для работы с файлами. Пользователь выбирает направление — PHOTO, DOCUMENTS, AUDIO или VIDEO — и выполняет задачу прямо в браузере. VIDEO находится в разработке: реализованы фундамент направления и первый инструмент Video Inspector; production-публикации пока нет. Архитектура рассчитана на локальную обработку файлов, повторное использование общих компонентов и отдельную публикацию каждого направления.
 
 Этот репозиторий — **единая кодовая база (monorepo) и источник истины** для всех направлений. Отдельные репозитории публикации не содержат копии приложений: они запускают сборку нужного направления из конкретного commit SHA и размещают готовый артефакт на соответствующем домене.
 
@@ -26,9 +26,9 @@ Goldlexx Tools — единая платформа бесплатных брау
 | **PHOTO** | [photo.goldlexx.ru](https://photo.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **DOCUMENTS** | [docs.goldlexx.ru](https://docs.goldlexx.ru/) | Production | Этот monorepo, основная ветка |
 | **AUDIO** | [audio.goldlexx.ru](https://audio.goldlexx.ru/) | Production: 16 инструментов, SHA `1dc8dc6` | `src/audio/`; A19 объединён с main |
-| **VIDEO** | [video.goldlexx.ru](https://video.goldlexx.ru/) | Карта проекта подготовлена; разработка не начата | [docs/video/](docs/video/) |
+| **VIDEO** | [video.goldlexx.ru](https://video.goldlexx.ru/) | V0: каталог, Inspector, RU/EN, Worker, отдельная сборка; CI pending, не опубликовано | `src/video/`, `video.html`, `qa/video/` |
 
-PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `1dc8dc68755d1ed5759ddeaae30b4bd0d2da9154`. Для этого релиза прошли CI и Fast feedback: A22 проверил загрузчик в Chromium на 34 RU/EN маршрутах, четырёх ширинах, светлой/тёмной темах и WCAG; A8 проверил реальное извлечение аудио из видео. Исходники объединены с main в A19. Для VIDEO подготовлена проектная карта и исследование библиотек; реализация и публикация ещё не начаты.
+PHOTO и DOCUMENTS собираются отдельно. AUDIO опубликован из проверенного SHA `1dc8dc68755d1ed5759ddeaae30b4bd0d2da9154`. Для этого релиза прошли CI и Fast feedback: A22 проверил загрузчик в Chromium на 34 RU/EN маршрутах, четырёх ширинах, светлой/тёмной темах и WCAG; A8 проверил реальное извлечение аудио из видео. Исходники объединены с main в A19. Для VIDEO выполнен V0: отдельная оболочка и сборка, RU/EN, каталог и первый Video Inspector на Mediabunny в Worker. Production deployment будет после проверки V0 и реализации основных инструментов.
 
 ## PHOTO · инструменты для изображений
 
@@ -72,6 +72,23 @@ PHOTO и DOCUMENTS собираются отдельно. AUDIO опублико
 
 Сборка: `IMAGE_TOOLS_DIRECTION=audio AUDIO_PRODUCTION=true npm run build`; результат `dist-audio/`. Тесты `qa/audio/`, карта проекта — [#32](https://github.com/goldlexx/goldlexx-tools/issues/32).
 
+## VIDEO · V0 foundation
+
+Первый инструмент — **Video Inspector**: читает контейнер, кодеки, разрешение, длительность, оценку FPS, аудио- и видеодорожки; проверяет декодирование исходной дорожки и доступные кодеки экспорта. Поддерживаемые для проверки контейнеры V0: MP4, MOV, MKV, WebM и MPEG-TS; реальные кодеки зависят от браузера.
+
+Файл передаётся только в отдельный Web Worker на том же устройстве. Для предпросмотра используется локальный Blob URL. Сетевой upload отсутствует. V0 не создаёт выходные файлы, поэтому OPFS/Blob output writer будет добавлен вместе с первым инструментом экспорта.
+
+Локальная разработка и проверки:
+
+```sh
+npm run dev:video
+npm run build:video
+node qa/video/v0-build.mjs
+node qa/video/v0-browser.mjs
+```
+
+Сборка: `dist-video/`. Статический pipeline создаёт RU/EN страницы, canonical/hreflang, sitemap, robots, THIRD-PARTY-NOTICES, build-info и integrity-checked Service Worker.
+
 ## Приватность и обработка файлов
 
 - Файлы обрабатываются локально в браузере.
@@ -92,6 +109,7 @@ PHOTO и DOCUMENTS собираются отдельно. AUDIO опублико
 | `src/ui/` | Каталоги, рабочие области, формы и темы |
 | `src/core/` | Обработка файлов, Canvas, Workers, метаданные и загрузка |
 | `src/audio/` | Аудиоинструменты, Worker, MediaRecorder, ID3 |
+| `src/video/` | Видеокаталог, Inspector, Mediabunny Worker, capability checks |
 | `src/documents/` | PDF-сценарии, рабочие области и диспетчер движков |
 | `vendor/` | Проверенные сторонние движки и лицензионные материалы |
 | `scripts/` | Подготовка сборки, статических страниц и ресурсов |
@@ -149,4 +167,4 @@ npm run qa:d4
 
 ## Статус
 
-16 инструментов AUDIO опубликованы, основная автоматизированная приёмка пройдена. A19–A24 — стабилизация, расширение форматов и реальная мобильная приёмка. VIDEO отложен. Публикации привязаны к проверенным SHA.
+16 инструментов AUDIO опубликованы, основная автоматизированная приёмка пройдена. A19–A24 — стабилизация, расширение форматов и реальная мобильная приёмка. VIDEO V0 реализован в отдельной ветке и проходит CI; публичная публикация и Codex-аудит отложены до завершения основной реализации. Публикации привязаны к проверенным SHA.

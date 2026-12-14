@@ -1,10 +1,10 @@
 # VIDEO — карта проекта GOLDLEXX TOOLS
 
 **Дата аудита:** 14 декабря 2026  
-**Статус:** проектирование завершено; реализация VIDEO ещё не начата  
+**Статус:** V0 foundation реализован в ветке `video/v0-foundation`; ожидает CI и приёмку, production не опубликован  
 **Целевой домен:** https://video.goldlexx.ru/  
 **Единый источник исходников:** https://github.com/goldlexx/goldlexx-tools  
-**Базовый commit аудита:** 378970f398f352ae8b52c30802e5bb271041d805
+**Базовый commit V0:** 35783592592f73657f4427053a00c8bd3c91fe6d
 
 ## 1. Цель продукта
 
@@ -239,7 +239,7 @@ Mediabunny по умолчанию старается копировать уж�
 - Подготовить src/video/, video.html и изолированный каталог.
 - Подключить общую шапку, футер, темы, RU/EN, поиск и приватность.
 - Реализовать probe файла, проверку дорожек и codec capability matrix.
-- Реализовать Worker/dispatcher, отмену, прогресс, OPFS/Blob, очистку.
+- Реализовать Worker/dispatcher, отмену, прогресс, timeout и гарантированную очистку ресурсов. OPFS/Blob output writer добавить вместе с первым инструментом экспорта: Inspector не создаёт выходной файл.
 - Настроить отдельную сборку и preview.
 - Добавить базовые тесты маршрутов и SEO.
 
@@ -285,7 +285,7 @@ Mediabunny по умолчанию старается копировать уж�
 
 ## 11. Состояние репозитория на момент аудита
 
-Основной репозиторий: goldlexx/goldlexx-tools. Основная ветка main на момент аудита указывала на commit 378970f398f352ae8b52c30802e5bb271041d805.
+Основной репозиторий: goldlexx/goldlexx-tools. V0 начат от main commit 35783592592f73657f4427053a00c8bd3c91fe6d в отдельной ветке `video/v0-foundation`. Изменения VIDEO пока не объединены с main.
 
 Открытый draft PR #41 (A25: Fix mobile AUDIO QA blockers) находится в ветке audio/a25-mobile-qa-final и не объединён с main. Карта VIDEO строится от main, а не от незавершённой ветки AUDIO.
 
@@ -295,7 +295,7 @@ Mediabunny по умолчанию старается копировать уж�
 - @mediabunny/flac-encoder 1.66.7;
 - @mediabunny/aac-encoder 1.66.7.
 
-Папки src/video/, страницы video.html и production pipeline VIDEO пока нет. Это плановая документация, не заявление о реализованных видеовозможностях.
+В ветке `video/v0-foundation` созданы `src/video/`, `video.html`, `scripts/video-static.mjs` и `qa/video/`. Реализованы отдельная сборка VIDEO, каталог, Video Inspector, локальный Worker, RU/EN, SEO, статические страницы и Service Worker. Это V0 в процессе проверки, не production-релиз.
 
 ## 12. Решения, которые не менять без причины
 

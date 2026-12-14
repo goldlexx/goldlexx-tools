@@ -2,7 +2,8 @@ import type { VideoErrorCode, VideoInputProfile, VideoProgress, VideoWorkerReque
 import { videoLimits } from './limits.ts';
 
 export class VideoError extends Error {
-  constructor(readonly code: VideoErrorCode) { super(code); }
+  readonly code: VideoErrorCode;
+  constructor(code: VideoErrorCode) { super(code); this.code = code; }
 }
 
 type WorkerFactory = () => Worker;
@@ -10,8 +11,11 @@ type WorkerFactory = () => Worker;
 export class VideoDispatcher {
   private stopActive: ((code: VideoErrorCode) => void) | undefined;
   private disposed = false;
+  private readonly createWorker: WorkerFactory;
 
-  constructor(private readonly createWorker: WorkerFactory = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })) {}
+  constructor(createWorker: WorkerFactory = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })) {
+    this.createWorker = createWorker;
+  }
 
   get busy() { return Boolean(this.stopActive); }
 

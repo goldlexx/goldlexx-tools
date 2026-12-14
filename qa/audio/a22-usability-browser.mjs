@@ -326,7 +326,7 @@ try{
    let unlock=()=>{};
    let acquired;
    const ready=new Promise<boolean>(resolve=>{acquired=resolve;});
-   const gate=new Promise<void>(resolve=>{unlock=resolve;});
+   const gate=new Promise(resolve=>{unlock=resolve;});
    const request=navigator.locks.request('goldlexx-audio-result:'+key,{mode:'exclusive'},async lock=>{
      acquired(Boolean(lock));
      if(lock)await gate;

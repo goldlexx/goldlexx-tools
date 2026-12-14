@@ -2,6 +2,13 @@ const paths: Record<string, string> = {
   'audio-record': '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>',
   video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
   'audio-wave': '<path d="M3 12h2m2-5v10m4-14v18m4-14v10m4-7v4h2"/>',
+  'audio-extract': '<rect x="3" y="5" width="12" height="14" rx="2"/><path d="m15 10 6-3v10l-6-3M6 12h2m2-2v4"/>',
+  'audio-ringtone': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  'audio-split': '<path d="M12 3v6m0 0-6 6m6-6 6 6M6 15v6m12-6v6"/>',
+  'audio-silence': '<path d="M3 12h3m2-4v8m4-10v12m4-8v4m2-2h3M3 4l18 16"/>',
+  'audio-denoise': '<path d="M3 10v4m4-7v10m4-14v18m4-12v6"/><path d="m19 3 .7 1.8 1.8.7-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7z"/>',
+  'audio-reverse': '<path d="M9 14 5 10l4-4M5 10h9a5 5 0 0 1 0 10h-2"/>',
+  'audio-pitch': '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M12 9h4m-2-2 2 2-2 2"/>',
   'audio-trim': '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4M14 12l6 0"/>',
   'audio-merge': '<path d="M3 5h4l5 7m-9 7h4l5-7h9m-4-4 4 4-4 4"/>',
   'audio-volume': '<path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
@@ -56,6 +63,7 @@ const paths: Record<string, string> = {
   eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',
   zap: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
   compareArrows: '<path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/>',
+  'tag': '<path d="M20 13 13 20 3 10V4h6z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
   heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'
 };

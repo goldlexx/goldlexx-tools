@@ -26,6 +26,7 @@ const keywords: Record<string,string> = {
   'pdf-unlock':'убрать пароль снять защиту decrypt password pdf',
   'audio-extract':'извлечь звук из видео видео в mp3 mp4 в mp3 mov webm extract audio video to mp3',
   'audio-ringtone':'рингтон мелодия звонок на телефон обрезать музыку ringtone maker phone ring',
+  'audio-reverse':'обратное воспроизведение аудио задом наперед реверс reverse audio backwards',
   'audio-compress':'аудио сжатие сжать размер битрейт compress bitrate reduce size',
   'audio-convert':'аудио конвертер конвертировать преобразовать wav mp3 flac ogg opus m4a',
   'audio-trim':'аудио обрезать вырезать фрагмент начало конец trim cut',

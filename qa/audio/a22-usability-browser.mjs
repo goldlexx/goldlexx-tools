@@ -285,6 +285,19 @@ try{
  if(splitTempFiles!==null)assert.deepEqual(splitTempFiles,[],'completed small split results must not leave OPFS job files behind');
  const [splitDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#audio-split-zip').click()]);
  assert.match(splitDownload.suggestedFilename(),/\.zip$/i);
+ await page.locator('#audio-file').setInputFiles(fixture);
+ await page.waitForFunction(selector=>!document.querySelector(selector).disabled,'#audio-split-run',{timeout:30000});
+ await processAudio('#audio-split-run','#audio-split-result');
+ const splitTempFilesRepeat=name==='webkit'?null:await page.evaluate(async()=>{
+   if(typeof navigator.storage?.getDirectory!=='function')return null;
+   const root=await navigator.storage.getDirectory();
+   const directory=await root.getDirectoryHandle('goldlexx-audio-temp',{create:false}).catch(()=>null);
+   if(!directory)return [];
+   const remaining=[];
+   for await(const [name,handle] of directory.entries())if(handle.kind==='file'&&name.startsWith('job-'))remaining.push(name);
+   return remaining;
+ });
+ if(splitTempFilesRepeat!==null)assert.deepEqual(splitTempFilesRepeat,[],'repeating split must not accumulate OPFS job WAV files');
  const splitZipPath=await splitDownload.path();
  assert.ok(splitZipPath&&(await stat(splitZipPath)).size>100,'ZIP must contain the split result data after OPFS cleanup');
  await page.locator('#audio-split-value').fill('3');assert.equal(await page.locator('#audio-split-result').isVisible(),false);

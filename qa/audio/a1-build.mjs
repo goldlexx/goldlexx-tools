@@ -38,5 +38,5 @@ assert.ok(jsSizes.some(size=>size>300*1024),'Mediabunny engine must remain outsi
 assert.ok(assets.some(name=>/^rnnoise-.*\.wasm$/.test(name)),'RNNoise WASM is a local asset');
 assert.ok(assets.some(name=>/mediabunny-flac-encoder\.worker-.*\.js$/.test(name)),'FLAC worker must be local');
 assert.ok(assets.some(name=>/mediabunny-mp3-encoder\.worker-.*\.js$/.test(name)),'MP3 worker must be a local, separate asset');
-assert.ok(!assets.some(name=>/flac-encoder|pdfjs|qpdf|libheif/i.test(name)||(/\.wasm$/.test(name)&&!/^rnnoise-.*\.wasm$/.test(name))));
+assert.ok(!assets.some(name=>/pdfjs|qpdf|libheif/i.test(name)||(/\.wasm$/.test(name)&&!/^rnnoise-.*\.wasm$/.test(name))));
 console.log('AUDIO A1 production-build structure checks passed');

@@ -9,6 +9,8 @@ for(const [file,lang] of [['trim/index.html','ru'],['en/trim/index.html','en']])
   assert.match(html,/data-audio-tool="trim"/);
   assert.match(html,/id="audio-trim-start"/);
   assert.match(html,/id="audio-trim-end"/);
+  assert.match(html,/id="audio-fade-in"/);
+  assert.match(html,/id="audio-fade-out"/);
   assert.match(html,/id="audio-trim-run"/);
   assert.match(html,/id="audio-trim-download"/);
   assert.doesNotMatch(html,/metrika|mc\\.yandex|data-document-tool=/);

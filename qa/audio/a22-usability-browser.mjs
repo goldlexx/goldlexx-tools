@@ -279,6 +279,21 @@ try{
  assert.equal(await rows.first().locator('strong').textContent(),'second.wav');
  await mkdir('qa-results/a22',{recursive:true});
  await page.screenshot({path:'qa-results/a22/'+name+'-merge-mobile.png',fullPage:true});
+ async function checkPickerCopy(lang){
+   await page.goto(origin+(lang==='en'?'/en/convert/':'/convert/'),{waitUntil:'domcontentloaded'});
+   await page.setViewportSize({width:360,height:320});
+   const mobileHint=page.locator('.audio-drop-hint__mobile').first();
+   assert.equal(await mobileHint.isVisible(),true,lang+' mobile picker hint must be visible');
+   assert.match(await mobileHint.textContent(),/Нажмите|Tap/,lang+' mobile picker hint must explain touch selection');
+   const sizeHint=await page.locator('.audio-file-picker small').first().textContent();
+   assert.match(sizeHint,/128\\s*(МиБ|MiB)/,lang+' picker hint must use explicit MiB input units');
+   await page.locator('#audio-file').setInputFiles({name:'one-mib.wav',mimeType:'audio/wav',buffer:new Uint8Array(1024*1024)});
+   await page.locator('.audio-selection-feedback').waitFor({state:'visible',timeout:5000});
+   const feedback=await page.locator('.audio-selection-feedback').textContent();
+   assert.match(feedback,/1[.,]0 MiB/,lang+' selected-file size must use MiB');
+ }
+ await checkPickerCopy('ru');
+ await checkPickerCopy('en');
  async function checkFooter(lang,width,theme,fontSize){
    await page.goto(origin+(lang==='en'?'/en/':'/'),{waitUntil:'domcontentloaded'});
    await page.setViewportSize({width,height:900});

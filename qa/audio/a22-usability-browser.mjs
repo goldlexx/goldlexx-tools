@@ -52,6 +52,8 @@ try{
      assert.equal(new Set(icons).size,16,route+' icons must be unique');
      const activePressed=await page.locator('#audio-categories [data-cat="all"]').getAttribute('aria-pressed');
      assert.equal(activePressed,'true',route+' all tab must be pressed');
+     const cssDebug=await page.evaluate(()=>({direction:document.documentElement.dataset.direction,sheets:[...document.styleSheets].map(sheet=>({href:sheet.href,rules:[...sheet.cssRules].filter(rule=>rule.cssText.includes('cat-tab')).map(rule=>rule.cssText)}))}));
+     console.log('AUDIO CSS RULES',JSON.stringify(cssDebug));
      const activeColors=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
        const actual=getComputedStyle(el).backgroundColor;
        const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();

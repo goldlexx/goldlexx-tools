@@ -58,12 +58,17 @@ try{
   }
   await select('voice-600s.wav');await page.locator('#audio-output-format').selectOption('mp3');
   await run.click();await page.locator('#audio-convert-cancel').waitFor({state:'visible'});
+  // Cancel after the writer creates its own file, not just during worker startup.
+  await page.waitForFunction(async()=>{try{const root=await navigator.storage.getDirectory(),d=await root.getDirectoryHandle('goldlexx-audio-temp');for await(const k of d.keys())if(k.startsWith('job-'))return true;}catch{}return false;},null,{timeout:30000,polling:50});
   await page.locator('#audio-convert-cancel').click();
   await page.waitForFunction(()=>!document.querySelector('#audio-convert-run').disabled,{timeout:15000});
   assert.match(await status.textContent(),/отменена/);assert.equal(await page.locator('#audio-result').isVisible(),false);await empty();
   await select('over-duration.wav');assert.equal(await run.isDisabled(),true);assert.match(await status.textContent(),/ограничения/);
   await select('oversize.wav');assert.equal(await run.isDisabled(),true);assert.match(await status.textContent(),/ограничения/);
   await select('voice-600s.wav');assert.equal(await run.isDisabled(),false);
+  await page.locator('#audio-output-format').selectOption('wav');await run.click();
+  await page.locator('#audio-result').waitFor({state:'visible',timeout:180000});
+  await page.locator('#audio-output-format').selectOption('mp3');await empty();
   assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);
   console.log('A21_LOAD '+name+' '+JSON.stringify(measurements));console.log('A21 cancellation, replacement, limits and temporary cleanup passed');
 }finally{await browser?.close();server.kill('SIGTERM');await rm(dir,{recursive:true,force:true});}

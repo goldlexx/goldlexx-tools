@@ -1,7 +1,7 @@
 name: AUDIO A7 production readiness
 on:
   push:
-    branches: ['audio/a7', 'audio/a8-daily-tools', 'audio/a8-extract', 'audio/a8-integrated', 'audio/a15-reverse', 'audio/a16-recorder']
+    branches: ['audio/a7', 'audio/a8-daily-tools', 'audio/a8-extract', 'audio/a8-integrated', 'audio/a15-reverse', 'audio/a16-recorder', 'audio/a17-metadata']
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,6 +46,7 @@ jobs:
         run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: node qa/audio/a8-extract-browser.mjs
       - run: node qa/audio/a16-recorder-browser.mjs
+      - run: node qa/audio/a17-metadata-browser.mjs
       - name: Build production-indexable AUDIO output
         run: npm run build
         env:

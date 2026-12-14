@@ -13,48 +13,55 @@ async function acquireResultLock(key:string):Promise<()=>void>{
   let resolveAcquired!:(locked:boolean)=>void;
   const acquired=new Promise<boolean>(resolve=>{resolveAcquired=resolve;});
   const gate=new Promise<void>(resolve=>{releaseGate=resolve;});
-  const request=navigator.locks.request(RESULT_LOCK_PREFIX+key,{mode:'exclusive',ifAvailable:true},async lock=>{
-    resolveAcquired(Boolean(lock));
-    if(lock)await gate;
-  });
-  request.catch(()=>resolveAcquired(false));
-  const locked=await acquired;
-  if(!locked){await request.catch(()=>{});return ()=>{};}
-  let released=false;
-  return ()=>{if(!released){released=true;releaseGate();}};
+  try{
+    // Queue behind any stale-cleanup attempt, then hold the lock for the entire
+    // snapshot/read lifetime. Acquiring it after getFile() leaves a deletion race.
+    const request=navigator.locks.request(RESULT_LOCK_PREFIX+key,{mode:'exclusive'},async lock=>{
+      resolveAcquired(Boolean(lock));
+      if(lock)await gate;
+    });
+    request.catch(()=>resolveAcquired(false));
+    const locked=await acquired;
+    if(!locked){await request.catch(()=>{});return ()=>{};}
+    let released=false;
+    return ()=>{if(!released){released=true;releaseGate();}};
+  }catch{return ()=>{};}
 }
 async function readOpfsFile(key: string): Promise<{ file: Blob; cleanup: () => Promise<void>; storage:'opfs'|'buffer' }> {
-  const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
-  const root = await storage.getDirectory();
-  const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
-  const handle = await directory.getFileHandle(key);
-  const file = await handle.getFile();
-  let removed = false;
-  let releaseLock:()=>void=()=>{};
-  const cleanup = async () => {
-    if (removed) { releaseLock(); return; }
-    try {
-      for(let attempt=0;attempt<5;attempt++){
-        try{await directory.removeEntry(key);removed=true;break;}
-        catch(error){
-          if(error instanceof DOMException&&error.name==='NotFoundError'){removed=true;break;}
-          if(attempt<4)await new Promise<void>(resolve=>setTimeout(resolve,100*(attempt+1)));
+  const releaseLock=await acquireResultLock(key);
+  let lockReleased=false;
+  const release=()=>{if(!lockReleased){lockReleased=true;releaseLock();}};
+  try{
+    const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
+    const root = await storage.getDirectory();
+    const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
+    const handle = await directory.getFileHandle(key);
+    const file = await handle.getFile();
+    let removed = false;
+    const cleanup = async () => {
+      if (removed) { release(); return; }
+      try {
+        for(let attempt=0;attempt<5;attempt++){
+          try{await directory.removeEntry(key);removed=true;break;}
+          catch(error){
+            if(error instanceof DOMException&&error.name==='NotFoundError'){removed=true;break;}
+            if(attempt<4)await new Promise<void>(resolve=>setTimeout(resolve,100*(attempt+1)));
+          }
         }
-      }
-    } finally { releaseLock(); }
-  };
-  if(file.size<=audioLimits.bufferBytes){
-    // Small results fit the existing in-memory output budget. Materialize them
-    // before unlinking: Firefox may keep a File snapshot backed by the OPFS entry.
-    const bytes=await file.arrayBuffer();
-    const blob=new Blob([bytes],{type:file.type});
-    await cleanup();
-    return {file:blob,cleanup,storage:'buffer'};
-  }
-  // Large results stay in OPFS to avoid duplicating up to 128 MiB in RAM.
-  // Hold a cross-tab Web Lock until the owning tool clears the result.
-  releaseLock=await acquireResultLock(key);
-  return {file,cleanup,storage:'opfs'};
+      } finally { release(); }
+    };
+    if(file.size<=audioLimits.bufferBytes){
+      // Small results fit the existing in-memory output budget. Materialize them
+      // before unlinking: Firefox may keep a File snapshot backed by the OPFS entry.
+      const bytes=await file.arrayBuffer();
+      const blob=new Blob([bytes],{type:file.type});
+      await cleanup();
+      return {file:blob,cleanup,storage:'buffer'};
+    }
+    // Large results stay in OPFS to avoid duplicating up to 128 MiB in RAM.
+    // Keep the lock until the owning tool clears the result or leaves the page.
+    return {file,cleanup,storage:'opfs'};
+  }catch(error){release();throw error;}
 }
 // Remove only the terminated job's own files. Retry briefly if a sync handle is
 // still closing after worker termination; do not touch other tabs or jobs.

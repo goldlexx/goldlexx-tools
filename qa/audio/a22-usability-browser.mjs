@@ -43,14 +43,14 @@ try{
        : ['All (16)','Conversion & compression (3)','Trim & merge (5)','Sound & effects (6)','Recording & tags (2)'];
      assert.deepEqual((await tabs.allTextContents()).map(value=>value.trim()),expectedTabs,route+' category labels');
      for(const [id,count] of [['format',3],['cut',5],['sound',6],['record',2]]){
-       await tabs.locator('[data-cat="'+id+'"]').click();
+       await page.locator('#audio-categories [data-cat="'+id+'"]').click();
        assert.equal(await page.locator('.audio-active-card:visible').count(),count,route+' '+id+' filter');
      }
-     await tabs.locator('[data-cat="all"]').click();
+     await page.locator('#audio-categories [data-cat="all"]').click();
      assert.equal(await page.locator('.audio-active-card:visible').count(),16,route+' all filter');
      const icons=await page.locator('.audio-active-card .tool-card__icon svg').evaluateAll(nodes=>nodes.map(node=>node.innerHTML));
      assert.equal(new Set(icons).size,16,route+' icons must be unique');
-     const activeColors=await tabs.locator('[data-cat="all"]').evaluate(el=>{
+     const activeColors=await page.locator('#audio-categories [data-cat="all"]').evaluate(el=>{
        const actual=getComputedStyle(el).backgroundColor;
        const probe=document.createElement('span');probe.style.backgroundColor=getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim();
        document.body.append(probe);const expected=getComputedStyle(probe).backgroundColor;probe.remove();return {actual,expected};

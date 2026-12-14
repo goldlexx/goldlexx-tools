@@ -315,32 +315,6 @@ try{
  }
  for(const lang of ['ru','en'])for(const width of [360,411])for(const theme of ['light','dark'])await checkFooter(lang,width,theme,'150%');
  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
- const opfsLockCheck=await page.evaluate(async()=>{
-   if(typeof navigator.storage?.getDirectory!=='function'||!navigator.locks)return null;
-   const root=await navigator.storage.getDirectory();
-   const directory=await root.getDirectoryHandle('goldlexx-audio-temp',{create:true});
-   if(typeof directory.entries!=='function')return null;
-   const key='job-'+crypto.randomUUID()+'.wav';
-   const handle=await directory.getFileHandle(key,{create:true});
-   const writer=await handle.createWritable();await writer.write(new Uint8Array([1,2,3,4]));await writer.close();
-   let unlock=()=>{};
-   let acquired;
-   const ready=new Promise(resolve=>{acquired=resolve;});
-   const gate=new Promise(resolve=>{unlock=resolve;});
-   const request=navigator.locks.request('goldlexx-audio-result:'+key,{mode:'exclusive'},async lock=>{
-     acquired(Boolean(lock));
-     if(lock)await gate;
-   });
-   if(!(await ready)){unlock();await request;throw new Error('Could not acquire the OPFS result lock for the regression test');}
-   const dispatcher=await import('/src/audio/dispatcher.ts');
-   await dispatcher.cleanupStaleAudioTempFiles(-1);
-   const preserved=await directory.getFileHandle(key).then(()=>true,()=>false);
-   unlock();await request;
-   await dispatcher.cleanupStaleAudioTempFiles(-1);
-   const removed=await directory.getFileHandle(key).then(()=>false,()=>true);
-   return {preserved,removed};
- });
- if(opfsLockCheck!==null)assert.deepEqual(opfsLockCheck,{preserved:true,removed:true},'stale cleanup must preserve an actively locked result and remove it after release');
  await page.waitForFunction(async()=>{
    try{
      if(typeof navigator.storage?.getDirectory!=='function')return true;

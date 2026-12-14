@@ -73,8 +73,8 @@ export function bindAudioConverter(lang:'ru'|'en') {
   const mp3Bitrate=root.querySelector<HTMLSelectElement>('#audio-mp3-bitrate');
   const quality=root.querySelector<HTMLElement>('#audio-mp3-quality');
   const syncQuality=()=>{if(quality)quality.hidden=format?.value!=='mp3';};
-  format?.addEventListener('change',()=>{syncQuality();clearResult();});
-  mp3Bitrate?.addEventListener('change',()=>clearResult());
+  format?.addEventListener('change',()=>{syncQuality();invalidateResult();});
+  mp3Bitrate?.addEventListener('change',()=>invalidateResult());
   syncQuality();
   const target=root.querySelector<HTMLInputElement>('#audio-target-size');
   const cancel=root.querySelector<HTMLButtonElement>('#audio-convert-cancel')!;
@@ -92,6 +92,9 @@ export function bindAudioConverter(lang:'ru'|'en') {
     if(objectUrl)URL.revokeObjectURL(objectUrl);
     objectUrl=undefined;result=undefined;preview.removeAttribute('src');preview.load();resultPanel.hidden=true;
   };
+  const invalidateResult=()=>{if(!result)return;clearResult();setStatus(t.ready);};
+  for(const input of [bitrate,target,pitchValue,threshold,pause,strength,preset,...bands])input?.addEventListener('input',invalidateResult);
+  preset?.addEventListener('change',invalidateResult);
   const setBusy=(busy:boolean)=>{
     fileInput.disabled=busy;if(pitchValue)pitchValue.disabled=busy;if(format)format.disabled=busy;if(bitrate)bitrate.disabled=busy;if(mp3Bitrate)mp3Bitrate.disabled=busy;if(target)target.disabled=busy;if(threshold)threshold.disabled=busy;if(pause)pause.disabled=busy;if(strength)strength.disabled=busy;if(preset)preset.disabled=busy;bands.forEach(band=>band.disabled=busy);run.disabled=busy||!profile;cancel.hidden=!busy;
     if(!busy)progress.hidden=true;

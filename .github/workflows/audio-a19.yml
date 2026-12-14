@@ -21,13 +21,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node qa/d7-directions.mjs
+      - run: npx playwright install --with-deps chromium
       - run: node qa/portal-static.mjs
       - run: npm run build
         env:
           IMAGE_TOOLS_DIRECTION: audio
           AUDIO_PRODUCTION: 'true'
       - run: node qa/audio/a7-build.mjs
-      - run: npx playwright install --with-deps chromium
       - run: node qa/audio/a7-browser.mjs
   privacy:
     runs-on: ubuntu-latest

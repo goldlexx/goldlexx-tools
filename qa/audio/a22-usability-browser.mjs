@@ -286,7 +286,7 @@ try{
    assert.equal(await mobileHint.isVisible(),true,lang+' mobile picker hint must be visible');
    assert.match(await mobileHint.textContent(),/Нажмите|Tap/,lang+' mobile picker hint must explain touch selection');
    const sizeHint=await page.locator('.audio-file-picker small').first().textContent();
-   assert.match(sizeHint,/128\\s*(МиБ|MiB)/,lang+' picker hint must use explicit MiB input units');
+   assert.match(sizeHint,/128\s*(МиБ|MiB)/,lang+' picker hint must use explicit MiB input units');
    await page.locator('#audio-file').setInputFiles({name:'one-mib.wav',mimeType:'audio/wav',buffer:new Uint8Array(1024*1024)});
    await page.locator('.audio-selection-feedback').waitFor({state:'visible',timeout:5000});
    const feedback=await page.locator('.audio-selection-feedback').textContent();

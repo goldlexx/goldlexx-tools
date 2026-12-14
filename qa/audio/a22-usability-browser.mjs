@@ -187,10 +187,10 @@ try{
    await page.setViewportSize({width:375,height:320});
    await page.locator(run).evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));
    await page.locator(run).click();await page.locator(result).waitFor({state:'visible',timeout:60000});
-   const readyAction=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();return {hidden:el.hidden,top:r.top,bottom:r.bottom};});
+   const readyAction=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();const headerBottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom??0;return {hidden:el.hidden,top:r.top,bottom:r.bottom,headerBottom};});
    assert.equal(readyAction.hidden,false,'the result action must be shown when the completed result is below the viewport');
    const viewportHeight=await page.evaluate(()=>window.innerHeight);
-   assert.ok(readyAction.top>=0&&readyAction.bottom<=viewportHeight+1,`result action must stay visible beside the launch controls: ${JSON.stringify(readyAction)}`);
+   assert.ok(readyAction.top>=readyAction.headerBottom-2&&readyAction.bottom<=viewportHeight+1,`result action must stay visible beside the launch controls: ${JSON.stringify(readyAction)}`);
    const readyStatus=page.locator('#audio-result-ready-status');
    assert.equal(await readyStatus.getAttribute('role'),'status');
    assert.equal(await readyStatus.getAttribute('aria-live'),'polite');
@@ -199,10 +199,10 @@ try{
    await page.setViewportSize({width:360,height:784});
    await page.locator(run).evaluate(el=>el.scrollIntoView({block:'end',behavior:'auto'}));
    await page.locator('#audio-result-jump').waitFor({state:'visible',timeout:5000});
-   const ready360=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();return {hidden:el.hidden,top:r.top,bottom:r.bottom};});
+   const ready360=await page.locator('#audio-result-jump').evaluate(el=>{const r=el.getBoundingClientRect();const headerBottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom??0;return {hidden:el.hidden,top:r.top,bottom:r.bottom,headerBottom};});
    const height360=await page.evaluate(()=>window.innerHeight);
    assert.equal(ready360.hidden,false,'result action must remain available at 360px width');
-   assert.ok(ready360.top>=0&&ready360.bottom<=height360+1,`result action must fit at 360px width: ${JSON.stringify(ready360)}`);
+   assert.ok(ready360.top>=ready360.headerBottom-2&&ready360.bottom<=height360+1,`result action must fit at 360px width: ${JSON.stringify(ready360)}`);
    await page.locator('#audio-result-jump').click();
    await page.setViewportSize({width:375,height:320});
    await page.evaluate(()=>window.scrollTo(0,0));

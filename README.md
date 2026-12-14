@@ -82,12 +82,10 @@ PHOTO и DOCUMENTS собираются отдельно. AUDIO опублико
 
 ```sh
 npm run dev:video
-npm run build:video
-node qa/video/v0-build.mjs
-node qa/video/v0-browser.mjs
+npm run qa:video
 ```
 
-Сборка: `dist-video/`. Статический pipeline создаёт RU/EN страницы, canonical/hreflang, sitemap, robots, THIRD-PARTY-NOTICES, build-info и integrity-checked Service Worker.
+Отдельная production-сборка: `npm run build:video`. Результат — `dist-video/`. `npm run qa:video` выполняет сборку, unit-проверки, SEO/static QA и Chromium smoke. Статический pipeline создаёт RU/EN страницы, canonical/hreflang, sitemap, robots, THIRD-PARTY-NOTICES, build-info и integrity-checked Service Worker.
 
 ## Приватность и обработка файлов
 

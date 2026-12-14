@@ -65,7 +65,7 @@ jobs:
               src/audio/*|audio.html|scripts/audio-static.mjs|qa/audio/*)
                 audio=true
                 ;;
-              src/video/*|video.html|scripts/video-static.mjs|qa/video/*)
+              src/video/*|video.html|scripts/video-static.mjs|scripts/build-video.mjs|scripts/dev-video.mjs|qa/video/*|package.json)
                 video=true
                 ;;
               src/directions.ts|scripts/base.mjs|scripts/static.mjs|vite.config.ts)
@@ -190,21 +190,6 @@ jobs:
           IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
         run: node qa/audio/a8-extract-browser.mjs
 
-      - name: Build production VIDEO and validate static release
+      - name: Build and verify VIDEO V0 (static, lifecycle, real WebM, responsive and offline)
         if: steps.changed.outputs.video == 'true'
-        env:
-          IMAGE_TOOLS_DIRECTION: video
-          VIDEO_PRODUCTION: 'true'
-          SITE_ORIGIN: https://video.goldlexx.ru
-          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
-        run: |
-          npm run build
-          node qa/video/v0-build.mjs
-      - name: VIDEO Chromium browser smoke (RU/EN, real WebM, mobile and offline)
-        if: steps.changed.outputs.video == 'true'
-        env:
-          IMAGE_TOOLS_DIRECTION: video
-          VIDEO_PRODUCTION: 'true'
-          SITE_ORIGIN: https://video.goldlexx.ru
-          IMAGE_TOOLS_READY_DIRECTIONS: photo,documents,audio
-        run: node qa/video/v0-browser.mjs
+        run: npm run qa:video

@@ -67,6 +67,10 @@ try {
 
   await page.goto(origin + '/inspector/', { waitUntil: 'networkidle' });
   assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+  await page.goto(origin + '/en/inspector/', { waitUntil: 'networkidle' });
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  assert.match(await page.locator('h1').first().textContent(), /Video inspector/);
+  await page.goto(origin + '/inspector/', { waitUntil: 'networkidle' });
 
   const encoded = await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
@@ -113,6 +117,10 @@ try {
   assert.match(await page.locator('#video-info-duration').textContent(), /\d+:\d+/);
   assert.equal(await page.locator('#video-preview-panel').isVisible(), true);
   assert.match(await page.locator('#video-preview').getAttribute('src'), /^blob:/);
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#video-preview');
+    return video && video.readyState >= 1 && video.videoWidth === 320 && video.videoHeight === 180;
+  }, null, { timeout: 10_000 });
   assert.ok((await page.locator('#video-track-list').textContent()).includes('VP8'));
 
   await page.locator('#video-file').setInputFiles({
@@ -122,12 +130,16 @@ try {
   });
   await page.locator('#video-status[data-state="error"]').waitFor({ timeout: 10_000 });
   assert.equal(await page.locator('#video-file-info').isVisible(), false, 'Invalid input left stale metadata visible');
+  assert.equal(await page.locator('#video-preview').getAttribute('src'), null, 'Invalid input left a stale preview URL');
 
-  const dimensions = await page.evaluate(() => ({
-    width: document.documentElement.clientWidth,
-    scroll: document.documentElement.scrollWidth,
-  }));
-  assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow on mobile: ' + JSON.stringify(dimensions));
+  for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+    }));
+    assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow at ' + width + 'px: ' + JSON.stringify(dimensions));
+  }
 
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.reload({ waitUntil: 'networkidle' });

@@ -55,7 +55,7 @@ if (production) {
 }
 
 for (const name of await readdir(dist)) {
-  if (name === 'video.html' || name === '.vite' || /^og-.*\.png$/.test(name)) {
+  if (name === 'video.html' || name === 'pdf-engines' || name === '.vite' || /^og-.*\.png$/.test(name)) {
     await rm(new URL(name, dist), { recursive: true, force: true });
   }
 }

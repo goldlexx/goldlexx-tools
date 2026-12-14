@@ -48,6 +48,7 @@ assert.match(worker, /crypto\.subtle\.digest/);
 assert.doesNotMatch(worker, /blob:|FileReader|indexedDB/i);
 
 await stat(new URL('assets/', root));
+await assert.rejects(stat(new URL('pdf-engines/', root)), { code: 'ENOENT' }, 'VIDEO build must not ship stale PDF engines');
 assert.ok((await readFile(new URL('404.html', root), 'utf8')).includes('noindex,nofollow'));
 assert.equal(await (async () => { try { await stat(new URL('video.html', root)); return true; } catch { return false; } })(), false);
 

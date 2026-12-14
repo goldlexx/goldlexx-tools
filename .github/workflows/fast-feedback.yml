@@ -54,6 +54,7 @@ jobs:
             files="$(git diff-tree --no-commit-id --name-only -r "$HEAD_SHA")"
           fi
           audio=false
+          audio_ui=false
           documents=false
           portal=false
           video=false
@@ -69,6 +70,7 @@ jobs:
                 ;;
               src/directions.ts|scripts/base.mjs|scripts/static.mjs|vite.config.ts)
                 video=true
+                audio_ui=true
                 non_audio=true
                 ;;
               src/documents/basic.css|src/documents/basic-copy.ts|src/documents/catalog-ui.ts|src/documents/catalog.ts|documents.html|qa/d6-shared-ui.mjs)
@@ -78,7 +80,7 @@ jobs:
                 portal=true
                 ;;
               src/ui/*|.github/workflows/*)
-                audio=true
+                audio_ui=true
                 documents=true
                 portal=true
                 video=true
@@ -89,15 +91,17 @@ jobs:
                 ;;
             esac
           done <<< "$files"
-          if [[ "$audio" == false && "$documents" == false && "$portal" == false && "$non_audio" == false ]]; then
+          if [[ "$audio" == false && "$audio_ui" == false && "$documents" == false && "$portal" == false && "$non_audio" == false ]]; then
             non_audio=true
           fi
           echo "audio=$audio" >> "$GITHUB_OUTPUT"
+          echo "audio_ui=$audio_ui" >> "$GITHUB_OUTPUT"
           echo "documents=$documents" >> "$GITHUB_OUTPUT"
           echo "portal=$portal" >> "$GITHUB_OUTPUT"
           echo "video=$video" >> "$GITHUB_OUTPUT"
           echo "non_audio=$non_audio" >> "$GITHUB_OUTPUT"
-          echo "AUDIO validation required: $audio"
+          echo "AUDIO engine validation required: $audio"
+          echo "AUDIO shared UI validation required: $audio_ui"
           echo "DOCUMENTS validation required: $documents"
           echo "PORTAL validation required: $portal"
           echo "VIDEO validation required: $video"
@@ -146,7 +150,7 @@ jobs:
         run: node qa/portal-static.mjs
 
       - name: Build production AUDIO and run unit + SEO checks
-        if: steps.changed.outputs.audio == 'true'
+        if: steps.changed.outputs.audio == 'true' || steps.changed.outputs.audio_ui == 'true'
         env:
           IMAGE_TOOLS_DIRECTION: audio
           AUDIO_PRODUCTION: 'true'
@@ -163,14 +167,14 @@ jobs:
           node qa/audio/a21-resample-unit.mjs
           node qa/audio/a7-build.mjs
       - name: Run AUDIO Chromium route, category and offline smoke
-        if: steps.changed.outputs.audio == 'true'
+        if: steps.changed.outputs.audio == 'true' || steps.changed.outputs.audio_ui == 'true'
         env:
           IMAGE_TOOLS_DIRECTION: audio
           AUDIO_PRODUCTION: 'true'
           SITE_ORIGIN: https://audio.goldlexx.ru
         run: node qa/audio/a7-browser.mjs
       - name: AUDIO upload UI, responsive and accessibility regression
-        if: steps.changed.outputs.audio == 'true'
+        if: steps.changed.outputs.audio == 'true' || steps.changed.outputs.audio_ui == 'true'
         env:
           IMAGE_TOOLS_DIRECTION: audio
           AUDIO_BROWSER: chromium

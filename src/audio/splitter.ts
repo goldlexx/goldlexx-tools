@@ -62,12 +62,13 @@ export function bindAudioSplitter(lang:'ru'|'en'){
       controls.hidden=false;setStatus(ru?'Запись готова.':'Recording is ready.');
     }catch(e){fail(e);}finally{controller=undefined;setBusy(false);}
   });
+  const changed=()=>{if(parts.length){void clear();setStatus(ru?'Запись готова.':'Recording is ready.');}update();};
   mode.addEventListener('change',()=>{
     if(mode.value==='count'){value.min='2';value.max='20';value.step='1';value.value='2';}
     else{value.min='0.001';value.max=String(profile?.durationSeconds??600);value.step='0.001';value.value=String(Math.max(.001,Math.floor((profile?.durationSeconds??60)*500)/1000));}
-    update();
+    changed();
   });
-  value.addEventListener('input',update);
+  value.addEventListener('input',changed);
   run.addEventListener('click',async()=>{
     if(busy||!selected||!ranges.length)return;
     const plan=ranges.slice(),input=selected;

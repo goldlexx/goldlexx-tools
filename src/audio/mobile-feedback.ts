@@ -17,7 +17,8 @@ export function bindAudioMobileFeedback(lang:'ru'|'en') {
     if(element.dataset.revealedMessage===message)return;
     element.dataset.revealedMessage=message;
     requestAnimationFrame(()=>{
-      if(!element.isConnected)return;
+      if(!element.isConnected||element.textContent?.trim()!==message||
+        !(element.dataset.state==='error'||element.classList.contains('audio-range-hint')))return;
       const rect=element.getBoundingClientRect();
       if(rect.top<0||rect.bottom>window.innerHeight){
         const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;

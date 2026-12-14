@@ -6,7 +6,7 @@ for(const [file,lang] of [['index.html','ru'],['en/index.html','en']]){
   assert.match(html,new RegExp('<html lang="'+lang+'"[^>]*data-direction="audio"'));
   assert.match(html,/noindex,nofollow/);
   assert.match(html,/Content-Security-Policy/);
-  assert.equal((html.match(/data-audio-category=/g)||[]).length,13);
+  assert.equal((html.match(/data-audio-category=/g)||[]).length,14);
   assert.match(html,/audio-active-card/);
   assert.doesNotMatch(html,/data-document-tool=|metrika|mc\.yandex/);
   assert.match(html,/id="theme-toggle"/);

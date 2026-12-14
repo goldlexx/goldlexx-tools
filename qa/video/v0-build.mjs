@@ -37,7 +37,8 @@ assert.match(notices, /Manrope font license/);
 const info = JSON.parse(await readFile(new URL('build-info.json', root), 'utf8'));
 assert.equal(info.direction, 'video');
 assert.equal(info.production, true);
-assert.match(info.sourceSha, /^[a-f0-9]{40}$/i);
+if (process.env.CI === 'true') assert.match(info.sourceSha, /^[a-f0-9]{40}$/i);
+else assert.ok(info.sourceSha === 'local' || /^[a-f0-9]{40}$/i.test(info.sourceSha));
 assert.equal(info.mediabunny, '1.66.7');
 
 const worker = await readFile(new URL('sw.js', root), 'utf8');

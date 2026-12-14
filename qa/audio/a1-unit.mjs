@@ -5,8 +5,8 @@ import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-mat
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
 import { audioTools } from '../../src/audio/registry.ts';
-assert.equal(audioTools.length,13);
-assert.equal(new Set(audioTools.map(t=>t.id)).size,13);
+assert.equal(audioTools.length,14);
+assert.equal(new Set(audioTools.map(t=>t.id)).size,14);
 assert.equal(checkInputSize(1),null);
 assert.equal(checkInputSize(128*MiB),null);
 assert.equal(checkInputSize(128*MiB+1),'limits');
@@ -65,3 +65,9 @@ const stereoEq=new AudioEqualizer(48000,2,[8,4,0,0,0]);
 const chunksEq=[stereoEq.push(eqStereo.slice(0,4802)),stereoEq.push(eqStereo.slice(4802))];
 assert.ok(chunksEq.every(chunk=>chunk.every((v,i)=>i%2===0||v===0)));
 assert.ok(new AudioEqualizer(44100,1,[12,12,12,12,12]).push(Float32Array.from({length:44100},(_,i)=>.99*Math.sin(2*Math.PI*250*i/44100))).every(v=>Number.isFinite(v)&&Math.abs(v)<1));
+
+import {reverseFrames} from '../../src/audio/reverse.ts';
+assert.deepEqual([...reverseFrames(new Float32Array([1,2,3]),1)],[3,2,1]);
+assert.deepEqual([...reverseFrames(new Float32Array([1,2,3,4,5,6]),2)],[5,6,3,4,1,2]);
+assert.deepEqual([...reverseFrames(new Float32Array([1,2]),2)],[1,2]);
+assert.throws(()=>reverseFrames(new Float32Array(3),2),RangeError);

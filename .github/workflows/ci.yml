@@ -49,8 +49,8 @@ jobs:
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
             case "$file" in
-              src/ui/styles.css|src/ui/tokens.css|src/ui/icons.ts|src/ui/shell.ts|src/ui/catalog-components.ts|src/ui/catalog.ts|src/audio/registry.ts|src/audio/catalog.ts|src/audio/audio.css|src/documents/catalog.ts|src/portal-content.ts|src/photo/catalog.ts|index.html|audio.html|documents.html|portal.html|qa/fast-browser.mjs|qa/audio/a7-browser.mjs|README*|docs/*) ;;
-              src/*|scripts/*|qa/*|.github/workflows/*|package.json|package-lock.json|vite.config.ts|tsconfig.json|public/*) full=true ;;
+              src/ui/styles.css|src/ui/tokens.css|src/ui/icons.ts|src/ui/shell.ts|src/ui/catalog-components.ts|src/ui/catalog.ts|src/audio/registry.ts|src/audio/catalog.ts|src/audio/audio.css|src/documents/catalog.ts|src/portal-content.ts|src/photo/catalog.ts|index.html|audio.html|documents.html|portal.html|qa/fast-browser.mjs|qa/audio/a7-browser.mjs|README*|docs/*|.github/workflows/*) ;;
+              src/*|scripts/*|qa/*|package.json|package-lock.json|vite.config.ts|tsconfig.json|public/*) full=true ;;
               *) ;;
             esac
           done <<< "$files"

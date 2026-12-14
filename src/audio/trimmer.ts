@@ -1,6 +1,7 @@
 import { AudioDispatcher, AudioError } from './dispatcher.ts';
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
 import { audioLimits } from './limits.ts';
+import { validFades } from './fade.ts';
 
 const messages = {
   ru: {
@@ -60,6 +61,8 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   const sourcePreview=root.querySelector<HTMLAudioElement>('#audio-source-preview')!;
   const startInput=root.querySelector<HTMLInputElement>('#audio-trim-start')!;
   const endInput=root.querySelector<HTMLInputElement>('#audio-trim-end')!;
+  const fadeInInput=root.querySelector<HTMLInputElement>('#audio-fade-in')!;
+  const fadeOutInput=root.querySelector<HTMLInputElement>('#audio-fade-out')!;
   const rangeError=root.querySelector<HTMLElement>('#audio-trim-range-error')!;
   const run=root.querySelector<HTMLButtonElement>('#audio-trim-run')!;
   const cancel=root.querySelector<HTMLButtonElement>('#audio-trim-cancel')!;
@@ -77,6 +80,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     fileInput.disabled=busy;
     startInput.disabled=busy||!profile;
     endInput.disabled=busy||!profile;
+    fadeInInput.disabled=fadeOutInput.disabled=busy||!profile;
     run.disabled=busy||!profile||!rangeValid;
     cancel.hidden=!busy;
   };
@@ -99,7 +103,9 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     const start=Number(startText), end=Number(endText);
     rangeValid=Boolean(profile)&&startText!==''&&endText!==''&&Number.isFinite(start)&&Number.isFinite(end)&&
       start>=0&&end>start&&end<=profile!.durationSeconds;
-    rangeError.textContent=profile&&!rangeValid?t.invalidRange:'';
+    const fadesValid=fadeInInput.value!==''&&fadeOutInput.value!==''&&validFades(Number(fadeInInput.value),Number(fadeOutInput.value),end-start);
+    rangeError.textContent=profile&&!rangeValid?t.invalidRange:profile&&!fadesValid?(lang==='ru'?'Сумма плавного начала и затухания не должна превышать длительность фрагмента.':'Combined fades must not exceed the selected duration.'):'';
+    rangeValid=rangeValid&&fadesValid;
     updateControls();
   };
   const showProfile=(value:AudioInputProfile)=>{
@@ -111,6 +117,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     root.querySelector<HTMLElement>('#audio-info-codec')!.textContent=value.codec;
     startInput.min='0';startInput.max=String(value.durationSeconds);startInput.value='0';
     endInput.min='0';endInput.max=String(value.durationSeconds);endInput.value=String(value.durationSeconds);
+    fadeInInput.value=fadeOutInput.value='0';
   };
   const onProgress=(value:AudioProgress)=>{
     progress.hidden=false;
@@ -137,12 +144,14 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   });
   startInput.addEventListener('input',validateRange);
   endInput.addEventListener('input',validateRange);
+  fadeInInput.addEventListener('input',validateRange);
+  fadeOutInput.addEventListener('input',validateRange);
   run.addEventListener('click',async()=>{
     if(!selected||!profile||!rangeValid){setStatus(t.invalidRange,true);return;}
     const start=Number(startInput.value),end=Number(endInput.value);
     clearResult();controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
-      const value=await dispatcher.trimToWav(selected,start,end,controller.signal,onProgress);
+      const value=await dispatcher.trimToWav(selected,start,end,controller.signal,onProgress,{fadeInSeconds:Number(fadeInInput.value),fadeOutSeconds:Number(fadeOutInput.value)});
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;

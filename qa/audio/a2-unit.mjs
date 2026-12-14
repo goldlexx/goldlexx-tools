@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { applyFades, validFades } from '../../src/audio/fade.ts';
 import { checkTrimRange } from '../../src/audio/limits.ts';
 import { audioTools } from '../../src/audio/registry.ts';
-assert.equal(audioTools.length,13);
+assert.equal(audioTools.length,14);
 assert.equal(audioTools.filter(tool=>tool.id==='audio-trim').length,1);
 assert.equal(checkTrimRange(0,1,1),null);
 assert.equal(checkTrimRange(0.25,0.75,2),null);

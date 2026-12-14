@@ -172,6 +172,10 @@ try{
    const feedbackTiming=await page.evaluate(()=>({delay:window.__audioQaFeedbackDelay,visible:window.__audioQaFeedbackVisible}));
    assert.equal(feedbackTiming.visible,true,'file feedback must be present synchronously in the change event');
    assert.ok(Number.isFinite(feedbackTiming.delay)&&feedbackTiming.delay<=250,`first file feedback must paint promptly in the browser regression (measured ${feedbackTiming.delay} ms); Android QA must separately confirm the 100 ms target`);
+   const feedbackRect=await page.locator('.audio-selection-feedback').evaluate(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom};});
+   const feedbackViewport=await page.evaluate(()=>window.innerHeight);
+   assert.ok(feedbackRect.top>=0&&feedbackRect.bottom<=feedbackViewport+1,`file confirmation must be visible after selection: ${JSON.stringify(feedbackRect)}`);
+   await page.setViewportSize({width:375,height:812});
    await page.waitForFunction(s=>!document.querySelector(s).disabled,run,{timeout:30000});
    assert.match(await page.locator('.audio-converter-panel').textContent(),/voice\.wav/);
    await page.locator('.audio-selection-feedback').waitFor({state:'visible'});

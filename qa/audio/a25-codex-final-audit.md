@@ -22,13 +22,27 @@ If a requested environment or capability is unavailable, state **NOT TESTED** an
 
 ## 2. Run the existing automated checks
 
-Use the repository's existing package scripts and QA workflows. At minimum run:
-- production AUDIO build and TypeScript checks;
-- `qa/audio/a1-unit.mjs`;
-- `qa/audio/a22-usability-browser.mjs` in Chromium, Firefox and WebKit;
-- AUDIO route/offline smoke checks;
-- responsive/accessibility regression;
-- the real video-to-audio extraction check with FFmpeg if available.
+Use the repository's existing tests; do not create substitutes. Run the same AUDIO validation set used by Fast Feedback:
+```sh
+npm ci --ignore-scripts
+npm run build
+node qa/audio/a1-unit.mjs
+node qa/audio/a2-unit.mjs
+node qa/audio/a3-unit.mjs
+node qa/audio/a4-unit.mjs
+node qa/audio/a5-unit.mjs
+node qa/audio/a6-unit.mjs
+node qa/audio/a7-unit.mjs
+node qa/audio/a21-resample-unit.mjs
+node qa/audio/a7-build.mjs
+node qa/audio/a7-browser.mjs
+```
+Set the workflow environment where required:
+- `IMAGE_TOOLS_DIRECTION=audio`
+- `AUDIO_PRODUCTION=true`
+- `SITE_ORIGIN=https://audio.goldlexx.ru`
+
+Then run `qa/audio/a22-usability-browser.mjs` separately with `AUDIO_BROWSER=chromium`, `firefox` and `webkit`, installing the matching Playwright browsers first. Finally run `qa/audio/a8-extract-browser.mjs` with FFmpeg installed and the AUDIO direction enabled.
 
 Do not change a test to make it pass. Capture complete failing command, exit code and relevant logs. Do not treat skipped jobs as passes.
 

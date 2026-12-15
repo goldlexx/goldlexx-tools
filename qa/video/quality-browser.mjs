@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve, extname, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, devices } from 'playwright';
 
 let origin;
 const dist = fileURLToPath(new URL('../../dist-video/', import.meta.url));
@@ -96,6 +96,7 @@ try {
     }
     await run('convert', { type: 'convert', file: video, format: 'webm' });
     await run('compress', { type: 'convert', file: video, format: 'webm', options: { compression: 'medium' } });
+    await run('compress-low', { type: 'convert', file: video, format: 'webm', options: { compression: 'low' } });
     await run('trim', { type: 'convert', file: video, format: 'webm', options: { trim: { start: 2, end: 5 } } });
     await run('resize', { type: 'convert', file: video, format: 'webm', options: { resize: { width: 1280, height: 720, fit: 'contain' } } });
     await run('rotate', { type: 'convert', file: video, format: 'webm', options: { transform: { rotation: 90, mirror: 'none' } } });
@@ -108,7 +109,7 @@ try {
     return outputs;
   }, { workerUrl: '/assets/' + workers[0], source: source.toString('base64'), tone: tone.toString('base64') });
   const expected = {
-    convert: [1920,1080,8,true], compress:[1920,1080,8,true], trim:[1920,1080,3,true], resize:[1280,720,8,true],
+    convert: [1920,1080,8,true], compress:[1920,1080,8,true], 'compress-low':[1920,1080,8,true], trim:[1920,1080,3,true], resize:[1280,720,8,true],
     rotate:[1080,1920,8,true], mute:[1920,1080,8,false], replace:[1920,1080,8,true], mix:[1920,1080,8,true],
     speed:[1920,1080,4,true], mp4:[1920,1080,8,true],
   };
@@ -149,6 +150,23 @@ try {
     }
     console.log('VIDEO QUALITY PASS '+JSON.stringify({ label: output.label, seconds: Number(output.seconds.toFixed(2)), inputBytes: source.length, outputBytes: output.size, width:w,height:h,duration:Number(info.format.duration),audio:hasAudio }));
   }
+  const medium = outputs.find(o => o.label === 'compress'), low = outputs.find(o => o.label === 'compress-low');
+  assert.ok(low.size < medium.size, 'Low quality must reduce this controlled fixture relative to medium');
+  console.log('VIDEO COMPRESSION ' + JSON.stringify({original:source.length,medium:medium.size,low:low.size,lowSavingsPercent:Math.round((1-low.size/source.length)*100)}));
+  // Verify a compatible AVC/AAC MP4 can be saved without an H.264 encoder.
+  await page.goto(origin + '/en/converter/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#video-converter-file').setInputFiles(largePath);
+  await page.locator('#video-converter-format').selectOption('mp4');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 240000 });
+  const [mp4Download] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.equal(await mp4Download.failure(), null);
+  const mp4ResultPath = await mp4Download.path(), mp4Info = probe(mp4ResultPath);
+  assert.equal(mp4Info.streams.find(s=>s.codec_type==='video').codec_name,'h264');
+  assert.equal(mp4Info.streams.find(s=>s.codec_type==='audio').codec_name,'aac');
+  near(Number(mp4Info.format.duration),8,0.2,'MP4 remux duration');
+  ffmpeg(['-i',mp4ResultPath,'-map','0:v:0','-map','0:a:0','-f','null','-']);
+  console.log('VIDEO QUALITY PASS 80 MB MP4 AVC/AAC remux without encoder');
   // Use native file selection rather than sending 80 MB through page.evaluate.
   await page.goto(origin + '/en/converter/', { waitUntil: 'domcontentloaded' });
   await page.locator('#video-converter-file').setInputFiles(largePath);
@@ -174,6 +192,38 @@ try {
   assert.deepEqual(errors,[]); assert.deepEqual(uploads,[]);
   console.log('VIDEO QUALITY: independent FFmpeg decode and audio spectrum checks complete.');
   await context.close();
+
+  // A separate mobile context exercises native file selection, downloads,
+  // repeated jobs and CPU throttling. This is not a physical Android device.
+  const mobile = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers:'allow', acceptDownloads:true });
+  const phone = await mobile.newPage(), mobileErrors = [];
+  phone.on('pageerror', e => mobileErrors.push(e.message));
+  await phone.goto(origin + '/en/converter/', { waitUntil:'networkidle' });
+  await phone.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await phone.reload({ waitUntil:'networkidle' });
+  await phone.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const cdp = await mobile.newCDPSession(phone);
+  await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+  await mobile.setOffline(true);
+  for (const [label, inputPath, route] of [['convert80',largePath,'converter'],['compress1080',sourcePath,'compressor'],['convertAgain',sourcePath,'converter']]) {
+    const began = performance.now();
+    await phone.goto(origin + '/en/' + route + '/', { waitUntil:'domcontentloaded' });
+    await phone.locator('#video-converter-file').setInputFiles(inputPath);
+    await phone.locator('#video-converter-format').selectOption('webm');
+    await phone.locator('#video-converter-start').tap();
+    await phone.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout:240000 });
+    const [download] = await Promise.all([phone.waitForEvent('download'),phone.locator('#video-converter-download').tap()]);
+    assert.equal(await download.failure(),null);
+    const path = await download.path(), info=probe(path);
+    near(Number(info.format.duration),8,0.2,label+' mobile duration');
+    ffmpeg(['-i',path,'-map','0:v:0','-map','0:a:0','-f','null','-']);
+    const dims=await phone.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));
+    assert.ok(dims.s<=dims.w+1,label+' mobile overflow');
+    console.log('VIDEO MOBILE EMULATION PASS '+JSON.stringify({label,seconds:Number(((performance.now()-began)/1000).toFixed(2)),outputBytes:(await stat(path)).size}));
+  }
+  await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
+  assert.deepEqual(mobileErrors,[]);
+  await mobile.close();
 } finally {
   if (browser) await browser.close();
   if (server) await new Promise(resolve => server.close(resolve));

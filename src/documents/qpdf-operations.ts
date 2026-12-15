@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult, type PdfPageInfo, type DocumentArtifact } from './contracts.ts';
+import { documentInputLimit, documentResultLimit, DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult, type PdfPageInfo, type DocumentArtifact } from './contracts.ts';
 import { splitGroups, selectedPages } from './page-selection.ts';
 
 import { validatePagePlan } from './page-plan.ts';
@@ -20,11 +20,11 @@ interface Probe { pages: Page[]; objects: Dict; file: string; version:string }
 // Never accept paths, commands or passwords from the UI; MEMFS uses synthetic names.
 export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory, wasmUrl: string, progress: (p: DocumentProgress) => void, overlay?: {pages:readonly number[];name:string;create:(file:File)=>Promise<Uint8Array>;mode?:'crop'}): Promise<DocumentResult> {
   const op = job.operation;
-  if(overlay&&(op!=='pdf-info'||job.files.length!==1||job.files[0].size>25*1024*1024))return fail('input-limit');
+  if(overlay&&(op!=='pdf-info'||job.files.length!==1||job.files[0].size>documentInputLimit('pdf-watermark')))return fail('input-limit');
   if (op !== 'pdf-info' && op !== 'pdf-merge' && op !== 'pdf-split' && op !== 'pdf-rotate' && op !== 'pdf-organize') return fail('unsupported');
-  await validatePdfInputs(job.files);
+  await validatePdfInputs(job.files,documentInputLimit(overlay?'pdf-watermark':op));
+  const resultLimit=documentResultLimit(overlay?'pdf-watermark':op);
   if ((op === 'pdf-merge' && job.files.length < 2) || ((op === 'pdf-split' || op === 'pdf-rotate' || op === 'pdf-organize') && job.files.length !== 1)) return fail('input-limit');
-  if ((op === 'pdf-rotate'||op === 'pdf-organize') && job.files[0].size > 25 * 1024 * 1024) return fail('input-limit');
   if (op !== 'pdf-info' && job.options.acknowledge !== true) return fail('acknowledgement-required');
   progress({ stage: 'engine', completed: 0, total: null });
   let logs: string[] = [], chars = 0;
@@ -150,7 +150,7 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       // QPDF JSON omits /Length for streams; in that case use one stream per command.
       const length = dict(dict(lookup(r).stream).dict)['/Length'];
       const size = typeof length === 'number' ? length : 8 * 1024 * 1024;
-      if (size > documentLimits.resultBytes) return fail('result-limit');
+      if (size > resultLimit) return fail('result-limit');
       if (batch.length && (bytes + size > 8 * 1024 * 1024 || batch.length >= 100)) { groups.push(batch); batch = []; bytes = 0; }
       batch.push(r); bytes += size;
     }
@@ -200,7 +200,7 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       progress({stage:'verify',completed:0,total:null});
       await fingerprints(first);
       const bytes=await overlay.create(job.files[0]);
-      if(bytes.length<5||bytes.length>25*1024*1024)return fail('result-limit');
+      if(bytes.length<5||bytes.length>resultLimit)return fail('result-limit');
       const path='/job/overlay-result.pdf';q.FS.writeFile(path,bytes);
       progress({stage:'verify',completed:0,total:null});
       const result=probe(path,false);
@@ -277,12 +277,12 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       const task=jobs[i]; progress({stage:'process',completed:i,total:jobs.length});
       if(organizationSelectionArgs){
         cli(organizationSelectionArgs);
-        if(q.FS.stat('/job/selected.pdf').size>documentLimits.resultBytes)return fail('result-limit');
+        if(q.FS.stat('/job/selected.pdf').size>resultLimit)return fail('result-limit');
       }
       cli(task.args);
       if(organizationSelectionArgs)q.FS.unlink('/job/selected.pdf');
       const size=q.FS.stat(out).size;
-      totalBytes+=size; if (size<5 || totalBytes>documentLimits.resultBytes) return fail('result-limit');
+      totalBytes+=size; if (size<5 || totalBytes>resultLimit) return fail('result-limit');
       progress({stage:'verify',completed:i,total:jobs.length});
       const result=probe(out,false); await fingerprints(result);
       if (result.pages.length!==task.expected.length || result.pages.some((p,j)=>{

@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type CompressionProfile, type CompressionResult, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
+import { documentInputLimit, documentResultLimit, DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type CompressionProfile, type CompressionResult, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
 import type { Qpdf, QpdfFactory } from './qpdf-operations.ts';
 import { validPassword, validateProtection } from './security-settings.ts';
 import { imageFilters, imageFeatures, jpegHeader, jpegMarkerGuard } from './compression-guards.ts';
@@ -16,7 +16,7 @@ interface Probe { file:string; password:string; objects:Dict; pages:Json[]; encr
 interface Snapshot { graph:string; images:readonly {raw:string; filters:Json; dict:string}[] }
 export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory,wasmUrl:string,progress:(p:DocumentProgress)=>void):Promise<DocumentResult>{
   if(job.operation!=='pdf-protect'&&job.operation!=='pdf-unlock'&&job.operation!=='pdf-compress'&&job.operation!=='pdf-compress-target')return fail('unsupported');
-  await validatePdfInputs(job.files);if(job.files.length!==1)return fail('input-limit');
+  await validatePdfInputs(job.files,documentInputLimit(job.operation));if(job.files.length!==1)return fail('input-limit');
   const op=job.operation, file=job.files[0], protect=op==='pdf-protect', unlock=op==='pdf-unlock', target=op==='pdf-compress-target';
   const passwords=protect?validateProtection(job.options.userPassword,job.options.ownerPassword):undefined;
   const password=unlock?validPassword(job.options.password,true):'';
@@ -188,7 +188,7 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
       progress({stage:'verify',completed:0,total:null});const before=await snapshot(doc,false,true);
       progress({stage:'process',completed:0,total:1});
       checked(protect?[input,'--stream-data=preserve','--password-mode=unicode','--encrypt','--user-password='+passwords!.user,'--owner-password='+passwords!.owner,'--bits=256','--',output]:['--password='+password,input,'--stream-data=preserve','--decrypt',output]);
-      const size=q.FS.stat(output).size;if(size<5||size>documentLimits.resultBytes)return fail('result-limit');
+      const size=q.FS.stat(output).size;if(size<5||size>documentResultLimit(job.operation))return fail('result-limit');
       progress({stage:'verify',completed:0,total:1});
       const after=probe(output,protect?passwords!.user:'',false);
       if(after.pages.length!==doc.pages.length)return fail('verification-failed');

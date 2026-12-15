@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits, errorCodes, type DocumentCommand, type DocumentEvent, type DocumentProgress, type DocumentRequest, type DocumentResult } from './contracts.ts';
+import { documentResultLimit, DocumentError, documentLimits, errorCodes, type DocumentCommand, type DocumentEvent, type DocumentProgress, type DocumentRequest, type DocumentResult } from './contracts.ts';
 export type WorkerFactory = () => Worker;
 export class DocumentDispatcher {
   private stop: (() => void) | undefined;
@@ -39,7 +39,7 @@ export class DocumentDispatcher {
         } else if (data.type === 'error') finish(new DocumentError(errorCodes.includes(data.code) ? data.code : 'failed'));
         else if (data.type === 'complete') {
           const result = data.result;
-          if (!result || !Array.isArray(result.artifacts) || result.artifacts.some(a => !a || !(a.blob instanceof Blob) || typeof a.name !== 'string') || result.artifacts.reduce((sum, a) => sum + a.blob.size, 0) > documentLimits.resultBytes) {
+          if (!result || !Array.isArray(result.artifacts) || result.artifacts.some(a => !a || !(a.blob instanceof Blob) || typeof a.name !== 'string') || result.artifacts.reduce((sum, a) => sum + a.blob.size, 0) > documentResultLimit(job.operation)) {
             finish(new DocumentError('result-limit')); return;
           }
           finish(undefined, result);

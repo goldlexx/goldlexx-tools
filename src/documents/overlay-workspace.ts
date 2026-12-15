@@ -26,7 +26,7 @@ export function mountOverlayWorkspace(root:HTMLElement,lang:Lang,operation:Overl
  const imageField=watermark||signature?'<div data-doc-image-panel hidden><label class="doc-overlay-field"><span>'+t('Изображение PNG или JPG (до 2 Мп, 8 МБ)','PNG or JPG image (up to 2 MP, 8 MB)')+'</span><input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" data-doc-image></label><p class="u-note" data-doc-image-name></p></div>':'';
  const format=number?'<label class="doc-overlay-field"><span>'+t('Формат номера','Number format')+'</span><select data-doc-format><option value="single">1</option><option value="total">1/10</option><option value="page">'+t('Страница 1','Page 1')+'</option></select></label>'+field('start',t('Начальный номер','Starting number'),'number','1','min="1" max="999999" step="1"')+'<label><input type="checkbox" data-doc-skip> '+t('Пропустить первую страницу PDF','Skip the first PDF page')+'</label><p class="u-note">'+t('Нумерация последовательная по выбранным страницам в порядке PDF. В формате 1/10 знаменатель — последний присвоенный номер.','Numbering runs sequentially through selected pages in PDF order. In 1/10 format, the denominator is the last assigned number.')+'</p>':'';
  root.innerHTML='<div class="doc-workflow">'+
- '<div class="u-drop-panel"><div class="u-dropzone doc-drop" data-doc-drop><div class="u-dropzone__head"><h2>'+t('Добавить PDF','Add PDF')+'</h2></div><p>'+t('Выберите или перетащите один PDF.','Choose or drop one PDF.')+'</p><label class="btn btn--primary doc-file-picker" for="doc-file-input">'+t('Выбрать файл','Choose file')+'</label><input id="doc-file-input" class="doc-native-input" type="file" accept="application/pdf,.pdf" aria-label="'+t('Добавить PDF','Add PDF')+'" data-doc-input><p class="u-note">'+t('До 25 МБ и 100 страниц. Результат — до 25 МБ.','Up to 25 MB and 100 pages. Result up to 25 MB.')+'</p></div></div>'+
+ '<div class="u-drop-panel"><div class="u-dropzone doc-drop" data-doc-drop><div class="u-dropzone__head"><h2>'+t('Добавить PDF','Add PDF')+'</h2></div><p>'+t('Выберите или перетащите один PDF.','Choose or drop one PDF.')+'</p><label class="btn btn--primary doc-file-picker" for="doc-file-input">'+t('Выбрать файл','Choose file')+'</label><input id="doc-file-input" class="doc-native-input" type="file" accept="application/pdf,.pdf" aria-label="'+t('Добавить PDF','Add PDF')+'" data-doc-input><p class="u-note">'+t('До 64 МБ и 100 страниц. Результат — до 80 МБ. Большие файлы могут обрабатываться дольше и требовать больше памяти.','Up to 64 MB and 100 pages. Result up to 80 MB. Large files may take longer and require more memory.')+'</p></div></div>'+
  '<section class="doc-panel" data-doc-queue hidden aria-labelledby="d5-file-title"><h2 id="d5-file-title">'+t('Выбранный файл','Selected file')+'</h2><p data-doc-file-name></p></section>'+
  '<section class="doc-panel" data-doc-settings hidden aria-labelledby="d5-settings-title"><h2 id="d5-settings-title">'+t('Настройки','Settings')+'</h2><fieldset class="doc-options" data-doc-options><legend>'+copy.title+'</legend>'+
  (signature?'<p class="u-note">'+t('Это визуальная подпись, а не криптографическая электронная подпись.','This is a visual signature, not a cryptographic digital signature.')+'</p>':'')+
@@ -83,7 +83,7 @@ export function mountOverlayWorkspace(root:HTMLElement,lang:Lang,operation:Overl
   if(!picked.length)return;
   await task(async signal=>{
    resetFile();sync();beginDocumentCheck(lang,status,progress);if(picked.length!==1||picked[0].size>overlayLimits.inputBytes)throw new DocumentError('input-limit');
-   await validatePdfInputs(picked);
+   await validatePdfInputs(picked,overlayLimits.inputBytes);
    const meta=await dispatcher.run({id:String(++sequence),operation:'pdf-info',files:picked,options:{}},signal,p=>updateDocumentProgress(p,lang,status,progress,true));
    if(!meta.pageCount||!meta.documents?.[0]?.pages.length)throw new DocumentError('verification-failed');
    signal.throwIfAborted();file=picked[0];count=meta.pageCount;get('file-name').textContent=file.name+' · '+formatSize(file.size,lang)+' · '+count+' '+t('стр.','pages');status.textContent=t('Готово к настройке','Ready to configure');
@@ -91,7 +91,7 @@ export function mountOverlayWorkspace(root:HTMLElement,lang:Lang,operation:Overl
  }
  async function renderPreview(artifact:Blob,index:number,signal:AbortSignal){
   preview.width=0;preview.height=0;
-  const session=await openLocalPdf(new File([artifact],'preview.pdf',{type:'application/pdf'}),undefined,signal);
+  const session=await openLocalPdf(new File([artifact],'preview.pdf',{type:'application/pdf'}),undefined,signal,overlayLimits.outputBytes);
   try{
    const page=await awaitPdf(session.pdf.getPage(index),signal);
    let render:{promise:Promise<unknown>;cancel():void}|undefined;

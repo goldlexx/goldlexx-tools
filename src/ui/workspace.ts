@@ -590,7 +590,12 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
         compression?.forget(replacePhoto);
         photos.splice(active, 1, ...accepted);
       } else {
-        if (replacing) photos.length = 0;
+        if (replacing) {
+          // Single-file tools replace through the normal picker/drop path.
+          // Dispose the previous result only after the new input was accepted.
+          compression?.clearAll();
+          photos.length = 0;
+        }
         active = photos.length;
         photos.push(...accepted);
       }
@@ -646,6 +651,7 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
   render();
   return {
     add,
+    get hasLocalWork() { return busy || photos.length > 0; },
     dispose() {
       alive = false;
       if(tool.id==='photo-to-pdf'){

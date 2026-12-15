@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       full_regression: ${{ steps.scope.outputs.full_regression }}
+      document_large: ${{ steps.scope.outputs.document_large }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -36,6 +37,7 @@ jobs:
           set -euo pipefail
           if [[ "$EVENT_NAME" == "workflow_dispatch" || "$EVENT_NAME" == "schedule" ]]; then
             echo 'full_regression=true' >> "$GITHUB_OUTPUT"
+            echo 'document_large=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
@@ -50,8 +52,10 @@ jobs:
           fi
           files="$(git diff --name-only $range)"
           full=false
+          document_large=false
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
+            case "$file" in src/documents/*|qa/document-large-browser.mjs) document_large=true ;; esac
             case "$file" in
               src/ui/styles.css|src/ui/tokens.css|src/ui/icons.ts|src/ui/shell.ts|src/ui/catalog-components.ts|src/ui/catalog.ts|src/audio/*|qa/audio/*|src/documents/catalog.ts|src/documents/basic.css|src/documents/basic-copy.ts|src/documents/catalog-ui.ts|qa/d6-shared-ui.mjs|qa/portal-browser.mjs|qa/portal-static.mjs|qa/d7-directions.mjs|src/portal-content.ts|src/photo/catalog.ts|index.html|audio.html|documents.html|portal.html|qa/fast-browser.mjs|README*|docs/*|.github/workflows/*) ;;
               src/*|scripts/*|qa/*|package.json|package-lock.json|vite.config.ts|tsconfig.json|public/*) full=true ;;
@@ -59,6 +63,7 @@ jobs:
             esac
           done <<< "$files"
           echo "full_regression=$full" >> "$GITHUB_OUTPUT"
+          echo "document_large=$document_large" >> "$GITHUB_OUTPUT"
           echo "Full regression required: $full"
           printf '%s\\n' "$files"
 
@@ -211,3 +216,39 @@ jobs:
           name: document-engine-failures
           path: qa-results/d*-engine/results.json
           if-no-files-found: ignore
+
+  document-large:
+    needs: change-scope
+    if: needs.change-scope.outputs.document_large == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [chromium, firefox, webkit, mobile]
+    env:
+      DOC_LARGE_PROFILE: ${{ matrix.profile }}
+      IMAGE_TOOLS_BASE: /
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - name: Install browser
+        run: |
+          browser="${DOC_LARGE_PROFILE}"
+          if [[ "$browser" == mobile ]]; then browser=chromium; fi
+          npx playwright install --with-deps "$browser"
+      - name: Run real large-PDF browser operations
+        run: node qa/document-large-browser.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: document-large-${{ matrix.profile }}
+          path: qa-results/document-large-*/results.json
+          if-no-files-found: warn

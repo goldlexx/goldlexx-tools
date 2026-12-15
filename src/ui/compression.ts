@@ -193,6 +193,9 @@ export function mountCompression(
   }
   const markDirty = () => {
     inputError = '';
+    // A ZIP may still be reading chunks when a slider or preset changes.
+    // Invalidate both the in-flight pack and its cached object URL.
+    releaseZip();
     if (results.size) dirty = true;
     render();
   };
@@ -710,6 +713,7 @@ export function mountCompression(
     }
   });
   reset.addEventListener('click', () => {
+    releaseZip();
     if (resizeMode) {
       resizeControls?.reset();
       if (results.size) dirty = true;
@@ -977,6 +981,7 @@ export function mountCompression(
     render();
   });
   download.addEventListener('click', () => {
+    if (disposed || dirty) return;
     if (aggregateMode) {
       if (!aggregateResult) return;
       if (!aggregateDownloadUrl) aggregateDownloadUrl = URL.createObjectURL(aggregateResult.blob);
@@ -1006,7 +1011,7 @@ export function mountCompression(
       status.textContent = c.zipPacking;
       try {
         const zipBlob = await buildZipBlob(readyResults.map(r => ({ name: r.name, blob: r.blob })), controller.signal);
-        if (disposed || controller.signal.aborted) return;
+        if (disposed || controller.signal.aborted || dirty || running) return;
         batchZipUrl = URL.createObjectURL(zipBlob);
       } catch {
         if (controller.signal.aborted) return;

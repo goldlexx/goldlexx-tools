@@ -1,4 +1,4 @@
-import type { VideoConversionResult, VideoOutputFormatId, VideoProgress } from './contracts.ts';
+import type { VideoConversionResult, VideoConversionOptions, VideoOutputFormatId, VideoProgress } from './contracts.ts';
 import { checkVideoInput, videoLimits } from './limits.ts';
 import { VideoEngineError } from './engine.ts';
 
@@ -56,9 +56,9 @@ async function cleanupStaleOpfsFiles(root: FileSystemDirectoryHandle) {
   }
 }
 
-async function canEncodeVideo(media: Media, track: VideoTrackLike, codec: VideoCodec) {
+async function canEncodeVideo(media: Media, track: VideoTrackLike, codec: VideoCodec, forceTranscode = false) {
   const sourceCodec = await track.getCodec();
-  if (sourceCodec === codec) return true;
+  if (!forceTranscode && sourceCodec === codec) return true;
   if (!await track.canDecode().catch(() => false)) return false;
   const [rawWidth, rawHeight, metrics] = await Promise.all([
     track.getDisplayWidth().catch(() => 1280),
@@ -89,9 +89,9 @@ async function canEncodeAudio(media: Media, track: AudioTrackLike, codec: AudioC
   return (encodable as unknown as string[]).includes(codec);
 }
 
-async function chooseVideoCodec(media: Media, tracks: VideoTrackLike[], candidates: VideoCodec[]) {
+async function chooseVideoCodec(media: Media, tracks: VideoTrackLike[], candidates: VideoCodec[], forceTranscode = false) {
   for (const codec of candidates) {
-    const checks = await Promise.all(tracks.map(track => canEncodeVideo(media, track, codec)));
+    const checks = await Promise.all(tracks.map(track => canEncodeVideo(media, track, codec, forceTranscode)));
     if (checks.every(Boolean)) return codec;
   }
   throw new VideoEngineError('codec-unavailable');
@@ -122,7 +122,10 @@ export async function convertVideo(
   formatId: VideoOutputFormatId,
   signal: AbortSignal,
   progress: (value: VideoProgress) => void,
+  options: VideoConversionOptions = {},
 ): Promise<VideoConversionResult> {
+  const compression = options.compression;
+  if (compression !== undefined && !['low', 'medium', 'high'].includes(compression)) throw new VideoEngineError('input-invalid');
   const sizeError = checkVideoInput(file);
   if (sizeError) throw new VideoEngineError(sizeError);
   throwIfAborted(signal);
@@ -180,7 +183,7 @@ export async function convertVideo(
 
     progress({ phase: 'capabilities' });
     const [videoCodec, audioCodec] = await Promise.all([
-      chooseVideoCodec(media, videoTracks, profile.videoCandidates),
+      chooseVideoCodec(media, videoTracks, profile.videoCandidates, Boolean(compression)),
       chooseAudioCodec(media, audioTracks, profile.audioCandidates),
     ]);
     throwIfAborted(signal);
@@ -226,7 +229,10 @@ export async function convertVideo(
       input,
       output,
       tracks: 'all',
-      video: { codec: videoCodec },
+      video: {
+        codec: videoCodec,
+        ...(compression ? { forceTranscode: true, quality: compression === 'low' ? media.QUALITY_LOW : compression === 'medium' ? media.QUALITY_MEDIUM : media.QUALITY_HIGH } : {}),
+      },
       ...(audioCodec ? { audio: { codec: audioCodec } } : {}),
       showWarnings: false,
     });
@@ -255,7 +261,7 @@ export async function convertVideo(
     throwIfAborted(signal);
 
     progress({ phase: 'finalize', value: 1 });
-    const name = outputName(file.name, profile.format.fileExtension);
+    const name = outputName(file.name, compression ? '-compressed' + profile.format.fileExtension : profile.format.fileExtension);
     let resultFile: File;
     if (fileHandle) {
       const storedFile = await fileHandle.getFile();

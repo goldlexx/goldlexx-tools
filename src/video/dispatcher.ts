@@ -1,5 +1,5 @@
 import type {
-  VideoConversionResult, VideoErrorCode, VideoInputProfile, VideoOutputFormatId,
+  VideoConversionResult, VideoConversionOptions, VideoErrorCode, VideoInputProfile, VideoOutputFormatId,
   VideoProgress, VideoWorkerRequest, VideoWorkerResponse,
 } from './contracts.ts';
 import { videoLimits } from './limits.ts';
@@ -120,9 +120,10 @@ export class VideoDispatcher {
     format: VideoOutputFormatId,
     signal?: AbortSignal,
     onProgress?: (progress: VideoProgress) => void,
+    options?: VideoConversionOptions,
   ): Promise<VideoConversionResult> {
     return this.run(
-      jobId => ({ type: 'convert', jobId, file, format }),
+      jobId => ({ type: 'convert', jobId, file, format, ...(options ? { options } : {}) }),
       message => message.type === 'converted' ? message.result : undefined,
       signal,
       onProgress,

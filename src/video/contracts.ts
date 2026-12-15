@@ -13,6 +13,8 @@ export type VideoErrorCode =
   | 'conversion-failed';
 
 export type VideoOutputFormatId = 'mp4' | 'webm';
+export type VideoCompressionLevel = 'high' | 'medium' | 'low';
+export type VideoConversionOptions = { compression?: VideoCompressionLevel };
 export type VideoProgressPhase = 'engine' | 'probe' | 'tracks' | 'duration' | 'capabilities' | 'convert' | 'finalize';
 export type VideoProgress = { phase: VideoProgressPhase; value?: number; processedSeconds?: number };
 
@@ -69,7 +71,7 @@ export type VideoInputProfile = {
 
 export type VideoWorkerRequest =
   | { type: 'probe'; jobId: string; file: File }
-  | { type: 'convert'; jobId: string; file: File; format: VideoOutputFormatId }
+  | { type: 'convert'; jobId: string; file: File; format: VideoOutputFormatId; options?: VideoConversionOptions }
   | { type: 'cancel'; jobId: string };
 
 export type VideoWorkerResponse =

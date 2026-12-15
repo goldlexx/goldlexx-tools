@@ -45,7 +45,7 @@ scope.onmessage = event => {
 
   void convertVideo(request.file, request.format, signal, progress => {
     if (!signal.aborted) scope.postMessage({ type: 'progress', jobId, progress });
-  }).then(async result => {
+  }, request.options).then(async result => {
     if (signal.aborted) {
       await releaseVideoOutput(result.temporaryEntry);
       throw new VideoEngineError('cancelled');

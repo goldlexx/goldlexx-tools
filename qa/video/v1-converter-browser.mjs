@@ -211,6 +211,75 @@ try {
   }
   await fallbackContext.close();
 
+  // Real video + audio compression, including the same-codec path when VP9 recording is available.
+  await page.goto(origin + '/en/compressor/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Video compressor/);
+  const withAudio = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320; canvas.height = 180;
+    const ctx = canvas.getContext('2d');
+    const stream = canvas.captureStream(15);
+    const audio = new AudioContext();
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    gain.gain.value = 0.1;
+    const destination = audio.createMediaStreamDestination();
+    oscillator.connect(gain); gain.connect(destination);
+    await audio.resume(); oscillator.start();
+    for (const track of destination.stream.getAudioTracks()) stream.addTrack(track);
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm;codecs=vp8,opus';
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+    const chunks = [];
+    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    const stopped = new Promise(resolve => recorder.addEventListener('stop', resolve, { once: true }));
+    recorder.start();
+    for (let frame = 0; frame < 24; frame++) {
+      ctx.fillStyle = frame % 2 ? '#f97316' : '#0f766e';
+      ctx.fillRect(0, 0, 320, 180);
+      for (let i = 0; i < 50; i++) {
+        ctx.fillStyle = 'hsl(' + ((i * 43 + frame * 17) % 360) + ' 90% 50%)';
+        ctx.fillRect((i * 37 + frame * 7) % 320, (i * 23 + frame * 11) % 180, 24, 24);
+      }
+      await new Promise(resolve => setTimeout(resolve, 70));
+    }
+    recorder.stop(); await stopped;
+    oscillator.stop(); stream.getTracks().forEach(track => track.stop());
+    await audio.close();
+    const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    return btoa(binary);
+  });
+  const sourceWithAudio = Buffer.from(withAudio, 'base64');
+  await page.locator('#video-converter-file').setInputFiles({ name: 'source-with-audio.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-compression-quality').selectOption('low');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#video-converter-preview');
+    return video && video.readyState >= 2 && video.videoWidth === 320 && video.videoHeight === 180;
+  }, null, { timeout: 15_000 });
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  assert.match(await page.locator('#video-converter-result-name').textContent(), /-compressed\.webm$/);
+  const [compressedDownload] = await Promise.all([
+    page.waitForEvent('download'), page.locator('#video-converter-download').click(),
+  ]);
+  assert.equal(await compressedDownload.failure(), null);
+  const compressedBytes = await readFile(await compressedDownload.path());
+  assert.ok(compressedBytes.length > 500);
+  const difference = (compressedBytes.length - sourceWithAudio.length) / sourceWithAudio.length;
+  const formatted = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(difference);
+  assert.ok((await page.locator('#video-compression-difference').textContent()).startsWith(formatted));
+  await inspector.locator('#video-file').setInputFiles({ name: 'compressed.webm', mimeType: 'video/webm', buffer: compressedBytes });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-track-list').textContent(), /Opus/i);
+  assert.match(await inspector.locator('#video-info-resolution').textContent(), /320\s*×\s*180/);
+  await page.goto(origin + '/compressor/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Сжатие видео/);
+  assert.equal(await page.locator('#video-compression-quality').inputValue(), 'medium');
+  console.log('VIDEO compression browser checks passed: real audio/video, download, size comparison and RU/EN.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

@@ -1,7 +1,7 @@
 import { bindDrop, required } from '../ui/dom.ts';
 import { VideoDispatcher, VideoError } from './dispatcher.ts';
 import { releaseVideoOutput } from './output-storage.ts';
-import type { VideoOutputFormatId, VideoProgress } from './contracts.ts';
+import type { VideoCompressionLevel, VideoOutputFormatId, VideoProgress } from './contracts.ts';
 
 type Copy = {
   converterNoFile: string;
@@ -123,7 +123,8 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
   const input = document.getElementById('video-converter-file') as HTMLInputElement | null;
   if (!input) return;
 
-  const t = copy[lang];
+  const quality = document.getElementById('video-compression-quality') as HTMLSelectElement | null;
+  const t = quality ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите качество и формат.', converterWorking: 'Подготавливаем сжатие…', converterProgress: (n: number) => 'Сжатие: ' + n + '%', converterCancelled: 'Сжатие отменено.', converterFailed: 'Не удалось сжать видео. Попробуйте другое качество или формат.' } : { converterSelected: 'File selected. Choose quality and format.', converterWorking: 'Preparing compression…', converterProgress: (n: number) => 'Compressing: ' + n + '%', converterCancelled: 'Compression cancelled.', converterFailed: 'Could not compress video. Try another quality level or format.' }) } : copy[lang];
   const dispatcher = new VideoDispatcher();
   const picker = required('video-converter-picker');
   const format = required<HTMLSelectElement>('video-converter-format');
@@ -197,6 +198,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     active = controller;
     input.disabled = true;
     format.disabled = true;
+    if (quality) quality.disabled = true;
     start.disabled = true;
     cancel.hidden = false;
     progress.hidden = false;
@@ -212,6 +214,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
           progress.value = value.value === undefined ? progress.value : Math.round(value.value * 100);
           setStatus(phaseLabel(value, t), 'working');
         },
+        quality ? { compression: quality.value as VideoCompressionLevel } : undefined,
       );
       if (controller.signal.aborted) {
         void releaseVideoOutput(result.temporaryEntry);
@@ -226,6 +229,13 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       setText('video-converter-result-size', formatBytes(result.size, lang));
       setText('video-converter-result-video-codec', codecLabel(result.videoCodec, lang));
       setText('video-converter-result-audio-codec', codecLabel(result.audioCodec, lang));
+      if (quality) {
+        setText('video-compression-original', formatBytes(file.size, lang));
+        const percentage = (result.size - file.size) / file.size;
+        const formatted = new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(percentage);
+        const note = result.size < file.size ? (lang === 'ru' ? 'меньше' : 'smaller') : result.size > file.size ? (lang === 'ru' ? 'больше — можно оставить оригинал' : 'larger — consider keeping the original') : (lang === 'ru' ? 'без изменения' : 'unchanged');
+        setText('video-compression-difference', formatted + ' · ' + note);
+      }
       download.href = resultUrl;
       download.download = result.fileName;
       download.hidden = false;
@@ -240,6 +250,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       if (active === controller) active = undefined;
       input.disabled = false;
       format.disabled = false;
+      if (quality) quality.disabled = false;
       cancel.hidden = true;
       progress.hidden = true;
       refreshStart();

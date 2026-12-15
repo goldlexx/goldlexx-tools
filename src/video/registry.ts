@@ -17,6 +17,14 @@ export const videoTools = [
     ru: ['Конвертер видео', 'Преобразуйте видео в MP4 или WebM прямо в браузере, без отправки файла на сервер.', 'MP4 · WebM · H.264 · VP9'],
     en: ['Video converter', 'Convert videos to MP4 or WebM in your browser without uploading files to a server.', 'MP4 · WebM · H.264 · VP9'],
   },
+  {
+    id: 'video-compressor',
+    route: 'compressor',
+    icon: 'compress',
+    category: 'edit',
+    ru: ['Сжатие видео', 'Уменьшайте размер видео, выбирая качество, и сравнивайте объём до и после.', 'MP4 · WebM · 3 уровня качества'],
+    en: ['Video compressor', 'Reduce video size with quality presets and compare input and output sizes.', 'MP4 · WebM · 3 quality levels'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

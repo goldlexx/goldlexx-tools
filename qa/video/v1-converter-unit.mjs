@@ -138,4 +138,13 @@ await test('worker errors do not leave a conversion marked busy', async () => {
   assert.equal(worker.terminated, true);
 });
 
+await test('compression preset is forwarded to the worker without changing ordinary conversions', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.convert(inputFile, 'webm', undefined, undefined, { compression: 'low' });
+  assert.deepEqual(worker.messages[0].options, { compression: 'low' });
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  await pending;
+});
+
 console.log('VIDEO V1 converter unit checks passed:', checks);

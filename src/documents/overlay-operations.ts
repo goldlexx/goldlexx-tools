@@ -68,7 +68,7 @@ function compare(before:Map<string,string>,after:Map<string,string>,exact=false)
 function pdfNumber(n:number){return n.toFixed(8).replace(/\.?0+$/,'')||'0';}
 export async function executeOverlayPdf(job:DocumentRequest,factory:QpdfFactory,wasmUrl:string,progress:(p:DocumentProgress)=>void):Promise<DocumentResult>{
  if(job.operation!=='pdf-watermark'&&job.operation!=='pdf-signature'&&job.operation!=='pdf-number')throw new DocumentError('unsupported');
- await validatePdfInputs(job.files);
+ await validatePdfInputs(job.files,overlayLimits.inputBytes);
  if(job.files.length!==1||job.files[0].size>overlayLimits.inputBytes)throw new DocumentError('input-limit');
  const options=job.options,pages=validateOverlayOptions(options,documentLimits.pages);
  const suffix=job.operation==='pdf-watermark'?'watermarked':job.operation==='pdf-signature'?'visual-signature':'numbered';

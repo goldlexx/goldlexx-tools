@@ -1,5 +1,5 @@
-import { DocumentError, MiB } from './contracts.ts';
-export const readLimits={inputBytes:25*MiB, pixels:10_000_000, side:8192, textBytes:8*MiB, thumbBytes:8*MiB} as const;
+import { documentInputLimit, DocumentError, MiB } from './contracts.ts';
+export const readLimits={inputBytes:documentInputLimit('pdf-text'), pixels:10_000_000, side:8192, textBytes:8*MiB, thumbBytes:8*MiB} as const;
 export const allowedDpi=[96,150,200,300] as const;
 export type ImageDpi=typeof allowedDpi[number];
 export function rasterDimensions(width:number,height:number,dpi:number) {

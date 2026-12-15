@@ -1,7 +1,7 @@
-import { DocumentError, documentLimits, type OverlayOptions } from './contracts.ts';
+import { documentInputLimit, documentResultLimit, DocumentError, documentLimits, type OverlayOptions } from './contracts.ts';
 import { selectedPages } from './page-selection.ts';
 
-export const overlayLimits={inputBytes:25*1024*1024,outputBytes:25*1024*1024,stampBytes:8*1024*1024,pixels:2_000_000,totalPixels:16_000_000,side:8192,scale:4} as const;
+export const overlayLimits={inputBytes:documentInputLimit('pdf-watermark'),outputBytes:documentResultLimit('pdf-watermark'),stampBytes:8*1024*1024,pixels:2_000_000,totalPixels:16_000_000,side:8192,scale:4} as const;
 export type NumberFormat='single'|'total'|'page';
 export interface Box {x:number;y:number;width:number;height:number}
 export interface OverlayGeometry {media:Box;crop:Box;unit:number;rotation:number}

@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits, safeArtifactName, type DocumentProgress, type DocumentResult, type PdfInputInfo, type DocumentOptionsMap } from './contracts.ts';
+import { documentInputLimit, DocumentError, documentLimits, safeArtifactName, type DocumentProgress, type DocumentResult, type PdfInputInfo, type DocumentOptionsMap } from './contracts.ts';
 import { awaitPdf,openLocalPdf } from './engines.ts';
 import { selectedPages } from './page-selection.ts';
 import { combinePageText, layoutText, rasterDimensions, readLimits } from './read-layout.ts';
@@ -12,9 +12,9 @@ function viewportInfo(page:Page){
  if(!Number.isFinite(full.width)||!Number.isFinite(full.height)||full.width<=0||full.height<=0)throw new DocumentError('invalid-pdf');
  return full;
 }
-export async function inspectReadablePdf(file:File,signal:AbortSignal,progress:(p:DocumentProgress)=>void):Promise<PdfInputInfo>{
+export async function inspectReadablePdf(file:File,signal:AbortSignal,progress:(p:DocumentProgress)=>void,operation:'pdf-to-images'|'pdf-text'='pdf-to-images'):Promise<PdfInputInfo>{
  progress({stage:'engine',completed:0,total:null});
- const session=await openLocalPdf(file,undefined,signal);
+ const session=await openLocalPdf(file,undefined,signal,documentInputLimit(operation));
  try{
   const pages=[];
   for(let i=1;i<=session.pdf.numPages;i++){
@@ -54,7 +54,7 @@ export async function executeReadPdf(file:File,options:ReadOptions,signal:AbortS
  if(options.operation!=='pdf-to-images'&&options.operation!=='pdf-text')throw new DocumentError('unsupported');
  if(options.operation==='pdf-to-images'&&(!['image/jpeg','image/png'].includes(options.format)||!Number.isFinite(options.quality)||options.quality<.15||options.quality>1))throw new DocumentError('invalid-range');
  if(options.operation==='pdf-text'&&typeof options.separatePages!=='boolean')throw new DocumentError('invalid-range');
- progress({stage:'engine',completed:0,total:null});const session=await openLocalPdf(file,undefined,signal);
+ progress({stage:'engine',completed:0,total:null});const session=await openLocalPdf(file,undefined,signal,documentInputLimit(options.operation));
  try{
   const pages=selectedPages(options.pages,session.pdf.numPages),stem=safeArtifactName(file.name.replace(/\.pdf$/i,'')).slice(0,120);
   const artifacts:DocumentResult['artifacts'][number][]=[];

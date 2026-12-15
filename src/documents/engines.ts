@@ -62,10 +62,9 @@ export interface LocalPdf {numPages:number;getPage(index:number):Promise<LocalPd
 // Read-only session adapter for document previews. This mirrors
 // P0's real-worker checks. Caller releases render tasks/canvases before close().
 // No PDF.js loaded merely by importing this file.
-export async function openLocalPdf(file: File, password?: string, signal?: AbortSignal) {
-  const { validatePdfInputs, documentLimits, MiB } = await import('./contracts.ts');
-  await validatePdfInputs([file]);
-  if (file.size > 25 * MiB) throw new DocumentError('input-limit');
+export async function openLocalPdf(file: File, password?: string, signal?: AbortSignal, maxBytes:number=25*1024*1024) {
+  const { validatePdfInputs, documentLimits } = await import('./contracts.ts');
+  await validatePdfInputs([file],maxBytes);
   if (signal?.aborted) throw new DocumentError('cancelled');
   const pdfjs = await awaitPdf(loadPdfJs(),signal);
   if (signal?.aborted) throw new DocumentError('cancelled');

@@ -113,6 +113,14 @@ export const videoTools = [
     ru: ['Зацикливание видео', 'Повторите видео несколько раз и сохраните один файл со звуком.', 'MP4 · WebM · 2–10 повторов'],
     en: ['Loop video', 'Repeat a video several times and save a single file with its audio.', 'MP4 · WebM · 2–10 repetitions'],
   },
+  {
+    id: 'video-merge',
+    route: 'merge',
+    icon: 'video',
+    category: 'edit',
+    ru: ['Объединение видео', 'Соедините несколько видео в один файл, измените порядок клипов и сохраните звук.', 'MP4 · WebM · До 10 клипов'],
+    en: ['Merge videos', 'Join multiple videos into one file, reorder clips and preserve audio.', 'MP4 · WebM · Up to 10 clips'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

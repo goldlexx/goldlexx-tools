@@ -692,6 +692,40 @@ try {
   assert.match(await inspector.locator('#video-info-track-count').textContent(), /2/);
   console.log('VIDEO loop checks passed: decoded repeated frame sequence, duration, audio track and download.');
 
+  await page.goto(origin + '/merge/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Объединение видео/);
+  await page.goto(origin + '/en/merge/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Merge videos/);
+  await page.locator('#video-slideshow-file').setInputFiles([
+    { name: 'silent.webm', mimeType: 'video/webm', buffer: colorVideo },
+    { name: 'sound.webm', mimeType: 'video/webm', buffer: sourceWithAudio },
+  ]);
+  await page.locator('#video-slideshow-list li').nth(1).locator('button[data-action="up"]').click();
+  assert.match(await page.locator('#video-slideshow-list li').first().textContent(), /sound.webm/);
+  await page.locator('#video-slideshow-format').selectOption('webm');
+  await page.locator('#video-slideshow-start').click();
+  await page.locator('#video-slideshow-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => { const v = document.querySelector('#video-slideshow-preview'); return v && v.readyState >= 2 && v.videoWidth === 1280 && v.videoHeight === 720 && Number.isFinite(v.duration); });
+  const mergedPixels = await page.locator('#video-slideshow-preview').evaluate(async v => {
+    const canvas = document.createElement('canvas'); canvas.width = 1280; canvas.height = 720;
+    const ctx = canvas.getContext('2d'); const colors = [];
+    for (const time of [v.duration - 0.75, v.duration - 0.25]) {
+      await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = time; });
+      ctx.drawImage(v, 0, 0); colors.push(Array.from(ctx.getImageData(640, 360, 1, 1).data));
+    }
+    return { colors, duration: v.duration };
+  });
+  assert.ok(mergedPixels.duration > 2.4 && mergedPixels.duration < 3.5);
+  assert.ok(mergedPixels.colors[0][0] > 170 && mergedPixels.colors[0][2] < 85);
+  assert.ok(mergedPixels.colors[1][2] > 170 && mergedPixels.colors[1][0] < 85);
+  const [mergeDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-slideshow-download').click()]);
+  assert.equal(await mergeDownload.failure(), null);
+  assert.match(mergeDownload.suggestedFilename(), /merged\.webm$/);
+  await inspector.locator('#video-file').setInputFiles({ name: 'merged.webm', mimeType: 'video/webm', buffer: await readFile(await mergeDownload.path()) });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-info-track-count').textContent(), /2/);
+  console.log('VIDEO merge checks passed: reordered mixed dimensions, decoded clip sequence, duration and retained audio track.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

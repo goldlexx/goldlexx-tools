@@ -7,6 +7,8 @@ export function bindSlideshow(lang: 'ru' | 'en') {
   const input = document.getElementById('video-slideshow-file') as HTMLInputElement | null;
   if (!input) return;
   const ru = lang === 'ru';
+  const merge = input.dataset.merge === 'true';
+  const maxFiles = merge ? 10 : slideshowLimits.maxFiles, maxFileBytes = merge ? 32 * 1024 ** 2 : slideshowLimits.maxFileBytes;
   const list = required<HTMLOListElement>('video-slideshow-list');
   const panel = required('video-slideshow-photos');
   const seconds = required<HTMLInputElement>('video-slideshow-seconds');
@@ -29,8 +31,8 @@ export function bindSlideshow(lang: 'ru' | 'en') {
   const options = (): SlideshowOptions => { const [width, height] = size.value.split('x').map(Number); return { secondsPerPhoto: seconds.valueAsNumber, width, height, fit: fit.value as SlideshowOptions['fit'] }; };
   const refresh = () => {
     const opts = options(); const total = photos.length * opts.secondsPerPhoto;
-    duration.textContent = Number.isFinite(total) ? (ru ? 'Длительность: ' : 'Duration: ') + total + (ru ? ' сек.' : ' sec.') : '';
-    start.disabled = Boolean(active) || !checkSlideshowFiles(photos.map(item => item.file)) || !isValidSlideshowOptions(opts) || total > slideshowLimits.maxSeconds;
+    duration.textContent = merge ? (ru ? 'Клипов: ' : 'Clips: ') + photos.length : Number.isFinite(total) ? (ru ? 'Длительность: ' : 'Duration: ') + total + (ru ? ' сек.' : ' sec.') : '';
+    start.disabled = Boolean(active) || (merge ? photos.length < 2 || photos.length > maxFiles : !checkSlideshowFiles(photos.map(item => item.file)) || total > slideshowLimits.maxSeconds) || !isValidSlideshowOptions(opts);
     input.disabled = seconds.disabled = size.disabled = fit.disabled = format.disabled = Boolean(active);
     cancel.hidden = !active;
     list.querySelectorAll<HTMLButtonElement>('button').forEach(button => { button.disabled = Boolean(active) || button.dataset.boundary === 'true'; });
@@ -40,7 +42,8 @@ export function bindSlideshow(lang: 'ru' | 'en') {
     list.replaceChildren(); panel.hidden = !photos.length;
     photos.forEach((photo, index) => {
       const li = document.createElement('li');
-      const img = document.createElement('img'); img.src = photo.url; img.alt = ''; img.loading = 'lazy';
+      const img = merge ? document.createElement('video') : document.createElement('img'); img.src = photo.url;
+      if (img instanceof HTMLVideoElement) { img.preload = 'metadata'; img.muted = true; img.playsInline = true; img.setAttribute('aria-hidden', 'true'); } else { img.alt = ''; img.loading = 'lazy'; }
       const name = document.createElement('span'); name.textContent = (index + 1) + '. ' + photo.file.name;
       const actions = document.createElement('div'); actions.className = 'video-slide-actions';
       for (const [action, label, glyph] of [['up', ru ? 'Переместить вверх' : 'Move up', '↑'], ['down', ru ? 'Переместить вниз' : 'Move down', '↓'], ['remove', ru ? 'Удалить' : 'Remove', '×']]) {
@@ -61,8 +64,8 @@ export function bindSlideshow(lang: 'ru' | 'en') {
   const add = (files: File[]) => {
     if (active || !files.length) return;
     const all = [...photos.map(item => item.file), ...files];
-    if (all.length > slideshowLimits.maxFiles || all.some(file => !file.size || file.size > slideshowLimits.maxFileBytes || !/\.(jpe?g|png|webp)$/i.test(file.name)) || all.reduce((n, file) => n + file.size, 0) > slideshowLimits.maxTotalBytes) {
-      setStatus(ru ? 'Выберите до 20 JPEG, PNG или WebP, до 20 МБ каждый и 100 МБ суммарно.' : 'Choose up to 20 JPEG, PNG or WebP files, up to 20 MB each and 100 MB total.', 'error'); return;
+    if (all.length > maxFiles || all.some(file => !file.size || file.size > maxFileBytes || !(merge ? /\.(mp4|m4v|mov|mkv|webm|ts)$/i : /\.(jpe?g|png|webp)$/i).test(file.name)) || all.reduce((n, file) => n + file.size, 0) > slideshowLimits.maxTotalBytes) {
+      setStatus(merge ? (ru ? 'Выберите до 10 видео, до 32 МБ каждое и 100 МБ суммарно.' : 'Choose up to 10 videos, up to 32 MB each and 100 MB total.') : ru ? 'Выберите до 20 JPEG, PNG или WebP, до 20 МБ каждый и 100 МБ суммарно.' : 'Choose up to 20 JPEG, PNG or WebP files, up to 20 MB each and 100 MB total.', 'error'); return;
     }
     for (const file of files) photos.push({ file, url: URL.createObjectURL(file) });
     invalidate(); render();
@@ -75,16 +78,18 @@ export function bindSlideshow(lang: 'ru' | 'en') {
     release(); const controller = new AbortController(); active = controller; refresh(); progress.hidden = false; progress.value = 0;
     setStatus(ru ? 'Создаём видео…' : 'Creating video…', 'working');
     try {
-      const result = await dispatcher.slideshow(photos.map(item => item.file), format.value as VideoOutputFormatId, options(), controller.signal, value => {
+      const onProgress = (value: import('./contracts.ts').VideoProgress) => {
         if (value.value !== undefined) { progress.value = Math.round(value.value * 100); setStatus((ru ? 'Обработка: ' : 'Processing: ') + progress.value + '%', 'working'); }
-      });
+      };
+      const files = photos.map(item => item.file), opts = options();
+      const result = merge ? await dispatcher.merge(files, format.value as VideoOutputFormatId, { width: opts.width, height: opts.height, fit: opts.fit }, controller.signal, onProgress) : await dispatcher.slideshow(files, format.value as VideoOutputFormatId, opts, controller.signal, onProgress);
       if (controller.signal.aborted) { setStatus(ru ? 'Отменено.' : 'Cancelled.', 'idle'); return; }
       resultUrl = URL.createObjectURL(result.file); preview.src = resultUrl; preview.load(); download.href = resultUrl; download.download = result.fileName;
       required('video-slideshow-details').textContent = (result.size / 1024 ** 2).toFixed(2) + (ru ? ' МБ' : ' MB');
       resultPanel.hidden = false; setStatus(ru ? 'Видео готово.' : 'Video ready.', 'ready');
     } catch (error) {
       const code = error instanceof VideoError ? error.code : '';
-      const messages: Record<string, string> = { 'cancelled': ru ? 'Отменено.' : 'Cancelled.', 'input-invalid': ru ? 'Не удалось прочитать одну из фотографий.' : 'Could not read one of the photos.', 'limits': ru ? 'Превышен лимит размера, разрешения или длительности.' : 'Size, resolution or duration limit exceeded.', 'codec-unavailable': ru ? 'Браузер не поддерживает выбранный видеокодек. Попробуйте другой формат.' : 'The browser cannot encode this format. Try another format.', 'output-limit': ru ? 'Результат больше 64 МБ. Уменьшите разрешение или длительность.' : 'Output exceeds 64 MB. Reduce resolution or duration.' };
+      const messages: Record<string, string> = { 'cancelled': ru ? 'Отменено.' : 'Cancelled.', 'input-invalid': merge ? (ru ? 'Не удалось прочитать один из клипов.' : 'Could not read one of the clips.') : ru ? 'Не удалось прочитать одну из фотографий.' : 'Could not read one of the photos.', 'tracks-unavailable': ru ? 'Поддерживаются одна видеодорожка и до одной моно- или стереодорожки в каждом клипе.' : 'Each clip must have one video track and at most one mono or stereo audio track.', 'limits': ru ? 'Превышен лимит размера, разрешения или длительности.' : 'Size, resolution or duration limit exceeded.', 'codec-unavailable': ru ? 'Браузер не поддерживает выбранный видеокодек. Попробуйте другой формат.' : 'The browser cannot encode this format. Try another format.', 'output-limit': ru ? 'Результат больше 64 МБ. Уменьшите разрешение или длительность.' : 'Output exceeds 64 MB. Reduce resolution or duration.' };
       setStatus(messages[code] ?? (ru ? 'Не удалось создать видео.' : 'Could not create the video.'), code === 'cancelled' ? 'idle' : 'error');
     } finally { active = undefined; progress.hidden = true; refresh(); }
   });

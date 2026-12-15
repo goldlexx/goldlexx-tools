@@ -104,3 +104,6 @@
 .video-slideshow-list button { min-width: 36px; min-height: 36px; padding: 4px 8px; }
 #video-slideshow-progress { width: 100%; margin-top: 16px; accent-color: var(--accent); }
 @media (max-width: 420px) { .video-slideshow-list li { grid-template-columns: 48px minmax(0,1fr); } .video-slideshow-list img { width: 48px; height: 40px; } .video-slideshow-list .video-slide-actions { grid-column: 2; } }
+
+.video-slideshow-list video { width: 64px; height: 48px; object-fit: contain; border-radius: 4px; background: #111; }
+@media (max-width: 420px) { .video-slideshow-list video { width: 48px; height: 40px; } }

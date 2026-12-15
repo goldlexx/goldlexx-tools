@@ -278,4 +278,16 @@ await test('loop worker receives repetition count and container', async () => {
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
   assert.equal(await pending, result);
 });
+await test('merge forwards ordered clips and common dimensions', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const files = [new File(['a'], 'a.webm'), new File(['b'], 'b.mp4')];
+  const options = { width: 1280, height: 720, fit: 'contain' };
+  const pending = dispatcher.merge(files, 'webm', options);
+  assert.equal(worker.messages[0].type, 'merge-video');
+  assert.deepEqual(worker.messages[0].files, files);
+  assert.deepEqual(worker.messages[0].options, options);
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  assert.equal(await pending, result);
+});
 console.log('VIDEO V1 converter unit checks passed:', checks);

@@ -33,6 +33,8 @@ const pages = [
   ['en/photo-to-video/index.html', 'en', 'https://video.goldlexx.ru/en/photo-to-video/'],
   ['loop/index.html', 'ru', 'https://video.goldlexx.ru/loop/'],
   ['en/loop/index.html', 'en', 'https://video.goldlexx.ru/en/loop/'],
+  ['merge/index.html', 'ru', 'https://video.goldlexx.ru/merge/'],
+  ['en/merge/index.html', 'en', 'https://video.goldlexx.ru/en/merge/'],
 ];
 
 for (const [path, lang, canonical] of pages) {

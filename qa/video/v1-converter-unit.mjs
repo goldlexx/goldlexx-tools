@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isValidVideoResize } from '../../src/video/resize-options.ts';
 import { VideoDispatcher, VideoError } from '../../src/video/dispatcher.ts';
 
 let checks = 0;
@@ -162,6 +163,21 @@ await test('crop rectangle is forwarded through the existing conversion worker',
   const crop = { left: 20, top: 10, width: 160, height: 100 };
   const pending = dispatcher.convert(inputFile, 'webm', undefined, undefined, { crop });
   assert.deepEqual(worker.messages[0].options, { crop });
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  await pending;
+});
+
+await test('resize validates even dimensions, area and fitting mode', () => {
+  for (const [width, height] of [[2, 2], [1920, 1080], [2160, 4096], [4096, 2160]]) assert.ok(isValidVideoResize({ width, height, fit: 'contain' }));
+  for (const [width, height] of [[0, 2], [3, 10], [4098, 2], [4096, 4096], [NaN, 720], [2, Infinity]]) assert.equal(isValidVideoResize({ width, height, fit: 'contain' }), false);
+  assert.equal(isValidVideoResize({ width: 100, height: 100, fit: 'invalid' }), false);
+});
+await test('resize options reach the shared conversion worker', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const resize = { width: 160, height: 90, fit: 'contain' };
+  const pending = dispatcher.convert(inputFile, 'webm', undefined, undefined, { resize });
+  assert.deepEqual(worker.messages[0].options, { resize });
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
   await pending;
 });

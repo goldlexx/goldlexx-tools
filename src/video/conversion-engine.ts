@@ -1,6 +1,7 @@
 import type { VideoConversionResult, VideoConversionOptions, VideoOutputFormatId, VideoProgress } from './contracts.ts';
 import { checkVideoInput, videoLimits } from './limits.ts';
 import { VideoEngineError } from './engine.ts';
+import { isValidVideoResize } from './resize-options.ts';
 
 type Media = typeof import('mediabunny');
 type VideoTrackLike = {
@@ -56,7 +57,7 @@ async function cleanupStaleOpfsFiles(root: FileSystemDirectoryHandle) {
   }
 }
 
-async function canEncodeVideo(media: Media, track: VideoTrackLike, codec: VideoCodec, forceTranscode = false) {
+async function canEncodeVideo(media: Media, track: VideoTrackLike, codec: VideoCodec, forceTranscode = false, outputSize?: { width: number; height: number }) {
   const sourceCodec = await track.getCodec();
   if (!forceTranscode && sourceCodec === codec) return true;
   if (!await track.canDecode().catch(() => false)) return false;
@@ -65,8 +66,8 @@ async function canEncodeVideo(media: Media, track: VideoTrackLike, codec: VideoC
     track.getDisplayHeight().catch(() => 720),
     (track.computeFrameRateMetrics?.({ targetPacketCount: 64 }) ?? Promise.resolve(null)).catch(() => null),
   ]);
-  const width = Math.max(16, Math.floor((rawWidth || 1280) / 2) * 2);
-  const height = Math.max(16, Math.floor((rawHeight || 720) / 2) * 2);
+  const width = outputSize?.width ?? Math.max(16, Math.floor((rawWidth || 1280) / 2) * 2);
+  const height = outputSize?.height ?? Math.max(16, Math.floor((rawHeight || 720) / 2) * 2);
   const frameRate = metrics?.bestGuessFrameRate && Number.isFinite(metrics.bestGuessFrameRate)
     ? Math.max(1, Math.min(120, metrics.bestGuessFrameRate))
     : 30;
@@ -89,9 +90,9 @@ async function canEncodeAudio(media: Media, track: AudioTrackLike, codec: AudioC
   return (encodable as unknown as string[]).includes(codec);
 }
 
-async function chooseVideoCodec(media: Media, tracks: VideoTrackLike[], candidates: VideoCodec[], forceTranscode = false) {
+async function chooseVideoCodec(media: Media, tracks: VideoTrackLike[], candidates: VideoCodec[], forceTranscode = false, outputSize?: { width: number; height: number }) {
   for (const codec of candidates) {
-    const checks = await Promise.all(tracks.map(track => canEncodeVideo(media, track, codec, forceTranscode)));
+    const checks = await Promise.all(tracks.map(track => canEncodeVideo(media, track, codec, forceTranscode, outputSize)));
     if (checks.every(Boolean)) return codec;
   }
   throw new VideoEngineError('codec-unavailable');
@@ -127,6 +128,8 @@ export async function convertVideo(
   const compression = options.compression;
   const trim = options.trim;
   const crop = options.crop;
+  const resize = options.resize;
+  if (resize && !isValidVideoResize(resize)) throw new VideoEngineError('resize-range');
   if (crop && (![crop.left, crop.top, crop.width, crop.height].every(Number.isSafeInteger) || crop.left < 0 || crop.top < 0 || crop.width < 2 || crop.height < 2 || crop.width % 2 !== 0 || crop.height % 2 !== 0)) throw new VideoEngineError('crop-range');
   if (trim && (!Number.isFinite(trim.start) || trim.start < 0 || (trim.end !== undefined && (!Number.isFinite(trim.end) || trim.end <= trim.start)))) throw new VideoEngineError('trim-range');
   if (compression !== undefined && !['low', 'medium', 'high'].includes(compression)) throw new VideoEngineError('input-invalid');
@@ -205,7 +208,7 @@ export async function convertVideo(
 
     progress({ phase: 'capabilities' });
     const [videoCodec, audioCodec] = await Promise.all([
-      chooseVideoCodec(media, videoTracks, profile.videoCandidates, Boolean(compression || trim || crop)),
+      chooseVideoCodec(media, videoTracks, profile.videoCandidates, Boolean(compression || trim || crop || resize), resize ?? crop),
       chooseAudioCodec(media, audioTracks, profile.audioCandidates, Boolean(trim)),
     ]);
     throwIfAborted(signal);
@@ -254,8 +257,9 @@ export async function convertVideo(
       ...(trimTimestamps ? { trim: trimTimestamps } : {}),
       video: {
         codec: videoCodec,
-        ...(trim || crop ? { forceTranscode: true } : {}),
+        ...(trim || crop || resize ? { forceTranscode: true } : {}),
         ...(crop ? { crop } : {}),
+        ...(resize ? { width: resize.width, height: resize.height, fit: resize.fit } : {}),
         ...(compression ? { forceTranscode: true, quality: compression === 'low' ? media.QUALITY_LOW : compression === 'medium' ? media.QUALITY_MEDIUM : media.QUALITY_HIGH } : {}),
       },
       ...(audioCodec ? { audio: { codec: audioCodec, ...(trim ? { forceTranscode: true } : {}) } } : {}),
@@ -286,7 +290,7 @@ export async function convertVideo(
     throwIfAborted(signal);
 
     progress({ phase: 'finalize', value: 1 });
-    const name = outputName(file.name, (crop ? '-cropped' : trim ? '-trimmed' : compression ? '-compressed' : '') + profile.format.fileExtension);
+    const name = outputName(file.name, (resize ? '-' + resize.width + 'x' + resize.height : crop ? '-cropped' : trim ? '-trimmed' : compression ? '-compressed' : '') + profile.format.fileExtension);
     let resultFile: File;
     if (fileHandle) {
       const storedFile = await fileHandle.getFile();

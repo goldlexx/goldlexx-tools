@@ -354,6 +354,44 @@ try {
   assert.match(await inspector.locator('#video-track-list').textContent(), /Opus/i);
   console.log('VIDEO crop browser checks passed: bounds, preview, output dimensions, audio and download.');
 
+  await page.goto(origin + '/resizer/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Изменение разрешения видео/);
+  await page.goto(origin + '/en/resizer/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Video resizer/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'resize-source.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.waitForFunction(() => document.querySelector('#video-resize-width').value === '320');
+  await page.locator('#video-resize-preset').selectOption('1280x720');
+  assert.equal(await page.locator('#video-resize-height').inputValue(), '720');
+  await page.locator('#video-resize-width').fill('161');
+  await page.locator('#video-resize-height').fill('100');
+  assert.equal(await page.locator('#video-resize-preset').inputValue(), 'custom');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="error"]').waitFor();
+  assert.match(await page.locator('#video-converter-status').textContent(), /even dimensions/i);
+  await page.locator('#video-resize-width').fill('160');
+  for (const fit of ['contain', 'cover', 'fill']) {
+    await page.locator('#video-resize-fit').selectOption(fit);
+    await page.locator('#video-converter-start').click();
+    await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#video-converter-preview');
+      return v && v.readyState >= 2 && v.videoWidth === 160 && v.videoHeight === 100;
+    }, null, { timeout: 15_000 });
+    assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  }
+  const [resizeDownload] = await Promise.all([
+    page.waitForEvent('download'), page.locator('#video-converter-download').click(),
+  ]);
+  assert.match(resizeDownload.suggestedFilename(), /-160x100\.webm$/);
+  assert.equal(await resizeDownload.failure(), null);
+  const resized = await readFile(await resizeDownload.path());
+  await inspector.locator('#video-file').setInputFiles({ name: 'resized.webm', mimeType: 'video/webm', buffer: resized });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-track-list').textContent(), /Opus/i);
+  assert.match(await inspector.locator('#video-info-resolution').textContent(), /160\s*×\s*100/);
+  console.log('VIDEO resize browser checks passed: presets, validation, all fitting modes, output dimensions and audio.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

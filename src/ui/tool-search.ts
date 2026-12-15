@@ -43,6 +43,7 @@ const keywords: Record<string,string> = {
   'audio-speed':'аудио скорость ускорить замедлить темп высота тона pitch speed',
   'video-inspector':'видео свойства параметры кодек контейнер разрешение частота кадров дорожки метаданные video metadata codec container resolution fps tracks',
   'video-compressor':'сжатие видео сжать уменьшить размер видео качество compress video reduce file size bitrate',
+  'video-resizer':'изменить разрешение видео размер кадра ширина высота 720p 1080p 4k video resize resolution scale',
   'video-cropper':'кадрирование видео обрезать края область кадра crop video cropper',
   'video-trimmer':'обрезка видео обрезать вырезать фрагмент начало конец video trim cut clip',
   'video-converter':'видео конвертер конвертировать преобразовать mp4 webm h264 avc aac vp9 opus video converter convert',

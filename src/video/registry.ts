@@ -41,6 +41,14 @@ export const videoTools = [
     ru: ['Кадрирование видео', 'Выберите область кадра и удалите лишнее по краям.', 'MP4 · WebM · По пикселям'],
     en: ['Video cropper', 'Keep a selected image area and remove unwanted edges.', 'MP4 · WebM · Pixel crop'],
   },
+  {
+    id: 'video-resizer',
+    route: 'resizer',
+    icon: 'resize',
+    category: 'edit',
+    ru: ['Изменение разрешения видео', 'Укажите ширину и высоту видео и способ вписывания изображения.', 'MP4 · WebM · До 4K'],
+    en: ['Video resizer', 'Set the output width, height and image fitting method.', 'MP4 · WebM · Up to 4K'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

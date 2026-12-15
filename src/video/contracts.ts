@@ -1,4 +1,5 @@
 export type VideoErrorCode =
+  | 'resize-range'
   | 'crop-range'
   | 'trim-range'
   | 'input-invalid'
@@ -18,7 +19,8 @@ export type VideoOutputFormatId = 'mp4' | 'webm';
 export type VideoCompressionLevel = 'high' | 'medium' | 'low';
 export type VideoTrimRange = { start: number; end?: number };
 export type VideoCrop = { left: number; top: number; width: number; height: number };
-export type VideoConversionOptions = { compression?: VideoCompressionLevel; trim?: VideoTrimRange; crop?: VideoCrop };
+export type VideoResize = { width: number; height: number; fit: 'contain' | 'cover' | 'fill' };
+export type VideoConversionOptions = { compression?: VideoCompressionLevel; trim?: VideoTrimRange; crop?: VideoCrop; resize?: VideoResize };
 export type VideoProgressPhase = 'engine' | 'probe' | 'tracks' | 'duration' | 'capabilities' | 'convert' | 'finalize';
 export type VideoProgress = { phase: VideoProgressPhase; value?: number; processedSeconds?: number };
 

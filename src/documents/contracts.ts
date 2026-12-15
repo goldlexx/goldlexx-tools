@@ -5,7 +5,7 @@ export const documentLimits = { files: 8, totalBytes: 32 * MiB, pages: 100, resu
 // Candidate limits: keep the original diagnostic defaults and enforce each operation separately.
 export const documentInputMB = {
   inspect:32, 'pdf-info':128, 'pdf-merge':128, 'pdf-split':128, 'pdf-rotate':128,
-  'pdf-organize':64, 'pdf-protect':128, 'pdf-unlock':128, 'pdf-compress':64,
+  'pdf-organize':64, 'pdf-protect':64, 'pdf-unlock':64, 'pdf-compress':64,
   'pdf-compress-target':64, 'pdf-watermark':64, 'pdf-signature':64,
   'pdf-number':64, 'pdf-to-images':32, 'pdf-text':64,
 } as const satisfies Record<DocumentOperation,number>;
@@ -13,7 +13,10 @@ export function documentInputLimit(operation:DocumentOperation):number { return 
 // Keep ZIP's existing 128 MB input cap and all verification/pixel/time budgets.
 export function documentResultLimit(operation:DocumentOperation):number {
   switch(operation){
-    case 'pdf-merge': case 'pdf-split': case 'pdf-rotate': case 'pdf-protect': case 'pdf-unlock': return 128*MiB;
+    case 'pdf-merge': case 'pdf-split': case 'pdf-rotate': return 128*MiB;
+    // Encryption verification retains a 96 MB cumulative base64 stream budget.
+    // Limit input to 64 MB and allow modest output overhead without weakening that check.
+    case 'pdf-protect': case 'pdf-unlock': return 80*MiB;
     case 'pdf-organize': case 'pdf-watermark': case 'pdf-signature': case 'pdf-number': return 80*MiB;
     default: return documentLimits.resultBytes;
   }

@@ -27,7 +27,7 @@ class SizedPdf extends File {
 }
 for(const [id,mb] of Object.entries({
  'pdf-merge':128,'pdf-split':128,'pdf-rotate':128,'pdf-organize':64,
- 'pdf-protect':128,'pdf-unlock':128,'pdf-compress':64,'pdf-compress-target':64,
+ 'pdf-protect':64,'pdf-unlock':64,'pdf-compress':64,'pdf-compress-target':64,
  'pdf-watermark':64,'pdf-signature':64,'pdf-number':64,'pdf-to-images':32,'pdf-text':64
 })){
  await test('candidate exact boundary '+id,async()=>{
@@ -43,6 +43,8 @@ await test('merge total boundary and ZIP output cap',async()=>{
  await assert.rejects(validatePdfInputs([new SizedPdf(cap/2),new SizedPdf(cap/2+1)],cap),{code:'input-limit'});
  assert.equal(documentResultLimit('pdf-split'),128*1024*1024);
  assert.equal(documentResultLimit('pdf-compress-target'),documentLimits.resultBytes);
+ assert.equal(documentResultLimit('pdf-protect'),80*1024*1024);
+ assert.equal(documentResultLimit('pdf-unlock'),80*1024*1024);
 });
 for(const [input,groups] of [['1–3, 5, 8–10',[[1,2,3],[5],[8,9,10]]],[' 3, 1 ',[[3],[1]]],['100',[[100]]],['1 - 2, 4',[[1,2],[4]]]])await test('valid range '+input,()=>assert.deepEqual(parseRanges(input,100),groups));
 for(const input of ['', '0','-1','1,','1.5','2-1','101','1-3,3','1--3','1, 1','1;2','abc','1 2','1e2','1'.repeat(801)])await test('invalid range '+input.slice(0,20),()=>assert.throws(()=>parseRanges(input,100),{code:'invalid-range'}));

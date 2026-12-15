@@ -131,6 +131,8 @@ export async function convertVideo(
   const crop = options.crop;
   const resize = options.resize;
   const transform = options.transform;
+  if (options.removeAudio !== undefined && typeof options.removeAudio !== 'boolean') throw new VideoEngineError('input-invalid');
+  const removeAudio = options.removeAudio === true;
   if (transform && !isValidVideoTransform(transform)) throw new VideoEngineError('transform-invalid');
   const rotation = transform ? videoTransformOptions(transform) : undefined;
   if (resize && !isValidVideoResize(resize)) throw new VideoEngineError('resize-range');
@@ -206,14 +208,18 @@ export async function convertVideo(
     if (!profile.format.getSupportedVideoCodecs().some(codec => profile.videoCandidates.includes(codec as VideoCodec))) {
       throw new VideoEngineError('codec-unavailable');
     }
-    if (audioTracks.length && !profile.format.getSupportedAudioCodecs().some(codec => profile.audioCandidates.includes(codec as AudioCodec))) {
+    if (!removeAudio && audioTracks.length && !profile.format.getSupportedAudioCodecs().some(codec => profile.audioCandidates.includes(codec as AudioCodec))) {
       throw new VideoEngineError('codec-unavailable');
     }
 
     progress({ phase: 'capabilities' });
+    // Prefer packet copying when all video tracks use the same compatible codec.
+    const sourceCodecs = removeAudio ? await Promise.all(videoTracks.map(track => track.getCodec())) : [];
+    const preferred = profile.videoCandidates.find(codec => sourceCodecs.length > 0 && sourceCodecs.every(source => source === codec));
+    const videoCandidates = preferred ? [preferred, ...profile.videoCandidates.filter(codec => codec !== preferred)] : profile.videoCandidates;
     const [videoCodec, audioCodec] = await Promise.all([
-      chooseVideoCodec(media, videoTracks, profile.videoCandidates, Boolean(compression || trim || crop || resize || transform), resize ?? crop, rotation?.rotate === 90 || rotation?.rotate === 270),
-      chooseAudioCodec(media, audioTracks, profile.audioCandidates, Boolean(trim)),
+      chooseVideoCodec(media, videoTracks, videoCandidates, Boolean(compression || trim || crop || resize || transform), resize ?? crop, rotation?.rotate === 90 || rotation?.rotate === 270),
+      removeAudio ? Promise.resolve(null) : chooseAudioCodec(media, audioTracks, profile.audioCandidates, Boolean(trim)),
     ]);
     throwIfAborted(signal);
 
@@ -267,10 +273,10 @@ export async function convertVideo(
         ...(resize ? { width: resize.width, height: resize.height, fit: resize.fit } : {}),
         ...(compression ? { forceTranscode: true, quality: compression === 'low' ? media.QUALITY_LOW : compression === 'medium' ? media.QUALITY_MEDIUM : media.QUALITY_HIGH } : {}),
       },
-      ...(audioCodec ? { audio: { codec: audioCodec, ...(trim ? { forceTranscode: true } : {}) } } : {}),
+      ...(removeAudio ? { audio: { discard: true } } : audioCodec ? { audio: { codec: audioCodec, ...(trim ? { forceTranscode: true } : {}) } } : {}),
       showWarnings: false,
     });
-    if (conversion.discardedTracks.length > 0) throw new VideoEngineError('tracks-unavailable');
+    if (conversion.discardedTracks.some(({ track, reason }) => !(removeAudio && track.type === 'audio' && reason === 'discarded_by_user')) || (removeAudio && conversion.utilizedTracks.some(track => track.type === 'audio'))) throw new VideoEngineError('tracks-unavailable');
     if (!conversion.isValid) throw new VideoEngineError('codec-unavailable');
     throwIfAborted(signal);
 
@@ -295,7 +301,7 @@ export async function convertVideo(
     throwIfAborted(signal);
 
     progress({ phase: 'finalize', value: 1 });
-    const name = outputName(file.name, (transform ? '-transformed' : resize ? '-' + resize.width + 'x' + resize.height : crop ? '-cropped' : trim ? '-trimmed' : compression ? '-compressed' : '') + profile.format.fileExtension);
+    const name = outputName(file.name, (removeAudio ? '-muted' : transform ? '-transformed' : resize ? '-' + resize.width + 'x' + resize.height : crop ? '-cropped' : trim ? '-trimmed' : compression ? '-compressed' : '') + profile.format.fileExtension);
     let resultFile: File;
     if (fileHandle) {
       const storedFile = await fileHandle.getFile();

@@ -22,7 +22,7 @@ export type VideoTrimRange = { start: number; end?: number };
 export type VideoCrop = { left: number; top: number; width: number; height: number };
 export type VideoResize = { width: number; height: number; fit: 'contain' | 'cover' | 'fill' };
 export type VideoTransform = { rotation: 0 | 90 | 180 | 270; mirror: 'none' | 'horizontal' | 'vertical' | 'both' };
-export type VideoConversionOptions = { compression?: VideoCompressionLevel; trim?: VideoTrimRange; crop?: VideoCrop; resize?: VideoResize; transform?: VideoTransform };
+export type VideoConversionOptions = { compression?: VideoCompressionLevel; trim?: VideoTrimRange; crop?: VideoCrop; resize?: VideoResize; transform?: VideoTransform; removeAudio?: boolean };
 export type VideoProgressPhase = 'engine' | 'probe' | 'tracks' | 'duration' | 'capabilities' | 'convert' | 'finalize';
 export type VideoProgress = { phase: VideoProgressPhase; value?: number; processedSeconds?: number };
 

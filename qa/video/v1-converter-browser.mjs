@@ -436,6 +436,32 @@ try {
   assert.equal(await page.locator('#video-converter-result').isVisible(), false);
   console.log('VIDEO rotation browser checks passed: orientation, mirrored pixels, audio, download and stale result cleanup.');
 
+  await page.goto(origin + '/mute/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Удаление звука из видео/);
+  await page.goto(origin + '/en/mute/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Remove audio from video/);
+  await page.locator('#video-converter-format').selectOption('webm');
+  for (const [fileName, buffer] of [['with-audio.webm', sourceWithAudio], ['without-audio.webm', fixture]]) {
+    await page.locator('#video-converter-file').setInputFiles({ name: fileName, mimeType: 'video/webm', buffer });
+    await page.locator('#video-converter-start').click();
+    await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#video-converter-preview');
+      return v && v.readyState >= 2 && v.videoWidth === 320 && v.videoHeight === 180;
+    }, null, { timeout: 15_000 });
+    assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /No track/i);
+    const [mutedDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+    assert.match(mutedDownload.suggestedFilename(), /-muted\.webm$/);
+    assert.equal(await mutedDownload.failure(), null);
+    const muted = await readFile(await mutedDownload.path());
+    await inspector.locator('#video-file').setInputFiles({ name: 'muted.webm', mimeType: 'video/webm', buffer: muted });
+    await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+    assert.match(await inspector.locator('#video-info-resolution').textContent(), /320\s*×\s*180/);
+    assert.match(await inspector.locator('#video-info-track-count').textContent(), /:\s*1\s*$/);
+    assert.doesNotMatch(await inspector.locator('#video-track-list').textContent(), /Opus|AAC/i);
+  }
+  console.log('VIDEO audio removal browser checks passed: actual audio-track removal, silent input, preserved dimensions and downloadable video.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

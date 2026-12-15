@@ -204,4 +204,13 @@ await test('rotation and mirror are forwarded to the worker', async () => {
   await pending;
 });
 
+await test('audio removal is forwarded through the worker', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.convert(inputFile, 'webm', undefined, undefined, { removeAudio: true });
+  assert.deepEqual(worker.messages[0].options, { removeAudio: true });
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
+  assert.equal((await pending).audioCodec, null);
+});
+
 console.log('VIDEO V1 converter unit checks passed:', checks);

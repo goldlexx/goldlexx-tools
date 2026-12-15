@@ -57,6 +57,14 @@ export const videoTools = [
     ru: ['Поворот и отражение видео', 'Поверните видео на 90, 180 или 270 градусов и отразите по горизонтали или вертикали.', 'MP4 · WebM · Поворот и отражение'],
     en: ['Rotate and flip video', 'Rotate videos by 90, 180 or 270 degrees and mirror horizontally or vertically.', 'MP4 · WebM · Rotate and flip'],
   },
+  {
+    id: 'video-muter',
+    route: 'mute',
+    icon: 'video',
+    category: 'edit',
+    ru: ['Удаление звука из видео', 'Удалите все аудиодорожки из видео, сохранив изображение.', 'MP4 · WebM · Без звука'],
+    en: ['Remove audio from video', 'Remove all audio tracks from a video while keeping the picture.', 'MP4 · WebM · No audio'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

@@ -1,0 +1,34 @@
+name: VIDEO load and cleanup
+on:
+  push:
+    branches: ['video/v0-foundation']
+    paths:
+      - 'src/video/**'
+      - 'qa/video/**'
+      - 'scripts/build-video.mjs'
+      - 'scripts/video-static.mjs'
+      - '.github/workflows/video-load.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: video-load-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/build-video.mjs
+      - run: node qa/video/load-browser.mjs
+      - run: command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: node qa/video/quality-browser.mjs

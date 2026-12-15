@@ -57,8 +57,10 @@ jobs:
             [[ -z "$file" ]] && continue
             case "$file" in src/documents/*|qa/document-large-browser.mjs) document_large=true ;; esac
             case "$file" in
+              src/video/*|video.html|scripts/video-static.mjs|scripts/build-video.mjs|scripts/dev-video.mjs|qa/video/*) ;;
               src/ui/styles.css|src/ui/tokens.css|src/ui/icons.ts|src/ui/shell.ts|src/ui/catalog-components.ts|src/ui/catalog.ts|src/audio/*|qa/audio/*|src/documents/catalog.ts|src/documents/basic.css|src/documents/basic-copy.ts|src/documents/catalog-ui.ts|qa/d6-shared-ui.mjs|qa/portal-browser.mjs|qa/portal-static.mjs|qa/d7-directions.mjs|src/portal-content.ts|src/photo/catalog.ts|index.html|audio.html|documents.html|portal.html|qa/fast-browser.mjs|README*|docs/*|.github/workflows/*) ;;
-              src/*|scripts/*|qa/*|package.json|package-lock.json|vite.config.ts|tsconfig.json|public/*) full=true ;;
+              package.json) ;; # npm ci in Fast Feedback validates script-only changes; dependency changes must update the lockfile.
+              src/*|scripts/*|qa/*|package-lock.json|vite.config.ts|tsconfig.json|public/*) full=true ;;
               *) ;;
             esac
           done <<< "$files"
@@ -170,6 +172,9 @@ jobs:
           node qa/d3-browser.mjs
           node qa/d4-browser.mjs
       - run: npm run qa
+      - name: Verify VIDEO V0 production build, worker lifecycle and offline browser workflow
+        if: matrix.base == '/'
+        run: npm run qa:video
       - name: Verify source-based LGPL recombination
         if: matrix.base == '/'
         run: node qa/legal-relink.mjs

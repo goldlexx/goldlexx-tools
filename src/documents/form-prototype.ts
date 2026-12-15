@@ -1,5 +1,5 @@
 // INTERNAL prototype only: no route, UI or worker dispatcher is registered.
-// The public tool requires a licensed embedded Unicode font and browser acceptance.
+// The public tool requires verified Unicode-font appearances, browser acceptance and dependency notices.
 import {loadPdfLib} from './engines.ts';
 import {DocumentError,documentLimits,validatePdfInputs,type DocumentProgress} from './contracts.ts';
 import {executeBasicPdf,type QpdfFactory} from './qpdf-operations.ts';
@@ -80,7 +80,7 @@ export async function fillFormPrototype(bytes:Uint8Array,edits:readonly FormEdit
   if(!edit||typeof edit.name!=='string'||requested.has(edit.name))return invalid();
   const f=available.get(edit.name);if(!f||f.readonly)return invalid();
   const value=edit.value;
-  if(f.kind==='checkbox'){if(typeof value!=='boolean')return invalid();}
+  if(f.kind==='checkbox'){if(typeof value!=='boolean'||f.required&&!value)return invalid();}
   else if(f.kind==='text'){
    if(typeof value!=='string'||value.length>MAX_VALUE||/[\u0000-\u001f\u007f]/u.test(value)||f.required&&!value.trim())return invalid();
    const field=form.getTextField(f.name),max=field.getMaxLength();if(max!==undefined&&value.length>max)return invalid();

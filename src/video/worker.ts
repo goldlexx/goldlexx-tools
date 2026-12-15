@@ -1,5 +1,6 @@
 import { probeVideo, VideoEngineError } from './engine.ts';
 import { convertVideo } from './conversion-engine.ts';
+import { releaseVideoOutput } from './output-storage.ts';
 import type { VideoWorkerRequest, VideoWorkerResponse } from './contracts.ts';
 
 type WorkerScope = {
@@ -44,8 +45,13 @@ scope.onmessage = event => {
 
   void convertVideo(request.file, request.format, signal, progress => {
     if (!signal.aborted) scope.postMessage({ type: 'progress', jobId, progress });
-  }).then(result => {
-    if (!signal.aborted) scope.postMessage({ type: 'converted', jobId, result });
+  }).then(async result => {
+    if (signal.aborted) {
+      await releaseVideoOutput(result.temporaryEntry);
+      throw new VideoEngineError('cancelled');
+    }
+    try { scope.postMessage({ type: 'converted', jobId, result }); }
+    catch (error) { await releaseVideoOutput(result.temporaryEntry); throw error; }
   }).catch(error => {
     const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'conversion-failed';
     scope.postMessage({ type: 'failed', jobId, code });

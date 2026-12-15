@@ -103,23 +103,16 @@ try {
   assert.match(webmCodec, /VP9|VP8/i);
   assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Нет дорожки|No track/);
   assert.match(await page.locator('#video-converter-download').getAttribute('href'), /^blob:/);
-  const previewLoaded = await page.waitForFunction(() => {
+  await page.waitForFunction(() => {
     const video = document.querySelector('#video-converter-preview');
-    return video && video.readyState >= 1 && video.videoWidth === 320 && video.videoHeight === 180;
-  }, null, { timeout: 8_000 }).then(() => true).catch(() => false);
-  const previewState = await page.evaluate(() => {
-    const video = document.querySelector('#video-converter-preview');
-    return video ? {
-      readyState: video.readyState,
-      networkState: video.networkState,
-      width: video.videoWidth,
-      height: video.videoHeight,
-      error: video.error?.code ?? null,
-      mimeType: video.currentSrc ? 'blob-url' : 'no-source',
-    } : null;
+    return video && video.readyState >= 2 && video.videoWidth === 320 && video.videoHeight === 180;
+  }, null, { timeout: 15_000 });
+  await page.locator('#video-converter-preview').evaluate(async video => {
+    video.muted = true;
+    await video.play();
   });
-  const previewCodec = await page.locator('#video-converter-result-video-codec').textContent();
-  console.log('VIDEO converter preview diagnostic:', JSON.stringify({ previewLoaded, previewState, codec: previewCodec }));
+  await page.waitForFunction(() => document.querySelector('#video-converter-preview').currentTime > 0.1);
+  await page.locator('#video-converter-preview').evaluate(video => video.pause());
 
   const hasOpfs = await page.evaluate(() => typeof navigator.storage?.getDirectory === 'function');
   if (hasOpfs) {
@@ -129,7 +122,16 @@ try {
       for await (const [name] of root.entries()) if (name.startsWith('goldlexx-video-tmp-')) names.push(name);
       return names;
     });
-    assert.deepEqual(leftovers, [], 'Temporary OPFS files were not cleaned up');
+    assert.equal(leftovers.length, 1, 'OPFS output must remain readable while its preview/download is offered');
+    // Replacing an unrequested result must release its backing entry.
+    await page.locator('#video-converter-file').setInputFiles({ name: 'v1-fixture.webm', mimeType: 'video/webm', buffer: fixture });
+    await page.waitForFunction(async () => {
+      const root = await navigator.storage.getDirectory();
+      for await (const [name] of root.entries()) if (name.startsWith('goldlexx-video-tmp-')) return false;
+      return true;
+    });
+    await page.locator('#video-converter-start').click();
+    await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
   }
 
   const [webmDownload] = await Promise.all([
@@ -137,6 +139,7 @@ try {
     page.locator('#video-converter-download').click(),
   ]);
   assert.match(webmDownload.suggestedFilename(), /\.webm$/);
+  assert.equal(await webmDownload.failure(), null);
   const webmBuffer = await readFile(await webmDownload.path());
   assert.ok(webmBuffer.length > 500, 'Downloaded WebM output is empty');
 
@@ -173,13 +176,18 @@ try {
     console.log('SKIP MP4 transcode: Chromium does not expose an H.264 encoder in this runner.');
   }
 
-  const fallbackPage = await context.newPage();
-  await fallbackPage.addInitScript(() => {
-    try { Object.defineProperty(navigator.storage, 'getDirectory', { configurable: true, value: undefined }); } catch {}
+  // Window init scripts do not affect dedicated workers.
+  const fallbackContext = await browser.newContext({ serviceWorkers: 'block' });
+  let patchedWorker = false;
+  await fallbackContext.route(/\/assets\/worker-[^/]+\.js(?:\?.*)?$/, async route => {
+    const response = await route.fetch();
+    const body = await response.text();
+    patchedWorker = true;
+    await route.fulfill({ response, body: "Object.defineProperty(navigator.storage, 'getDirectory', { value: undefined });\n" + body });
   });
+  const fallbackPage = await fallbackContext.newPage();
   await fallbackPage.goto(origin + '/converter/', { waitUntil: 'networkidle' });
-  const forcedFallback = await fallbackPage.evaluate(() => typeof navigator.storage?.getDirectory !== 'function');
-  if (forcedFallback) {
+  {
     await fallbackPage.locator('#video-converter-file').setInputFiles({
       name: 'fallback-fixture.webm', mimeType: 'video/webm', buffer: fixture,
     });
@@ -192,9 +200,16 @@ try {
       fallbackPage.locator('#video-converter-download').click(),
     ]);
     assert.ok((await readFile(await fallbackDownload.path())).length > 500, 'Blob fallback output is empty');
-  } else {
-    console.log('SKIP forced Blob fallback: this browser does not allow overriding StorageManager.getDirectory.');
+    assert.ok(patchedWorker, 'Fallback test did not intercept the dedicated VIDEO worker');
+    const entries = await fallbackPage.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      const names = [];
+      for await (const [name] of root.entries()) if (name.startsWith('goldlexx-video-tmp-')) names.push(name);
+      return names;
+    });
+    assert.deepEqual(entries, [], 'Memory fallback unexpectedly created OPFS files');
   }
+  await fallbackContext.close();
 
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });

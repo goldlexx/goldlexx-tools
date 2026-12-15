@@ -3,6 +3,7 @@ import type {
   VideoProgress, VideoWorkerRequest, VideoWorkerResponse,
 } from './contracts.ts';
 import { videoLimits } from './limits.ts';
+import { releaseVideoOutput } from './output-storage.ts';
 
 export class VideoError extends Error {
   readonly code: VideoErrorCode;
@@ -84,6 +85,11 @@ export class VideoDispatcher {
         } else if (message.type === 'failed') {
           finish(new VideoError(pendingCancelCode ?? message.code));
         } else {
+          if (pendingCancelCode) {
+            if (message.type === 'converted') void releaseVideoOutput(message.result.temporaryEntry);
+            finish(new VideoError(pendingCancelCode));
+            return;
+          }
           const result = selectResult(message);
           if (result === undefined) finish(new VideoError('worker-error'));
           else finish(undefined, result);

@@ -152,6 +152,7 @@ export async function convertVideo(
   let stopWriteListener: (() => void) | undefined;
   let outputLimitExceeded = false;
   let maxOutputBytes = videoLimits.maxOutputBytes;
+  let retainOutput = false;
 
   const abortConversion = () => {
     if (conversion) void conversion.cancel().catch(() => undefined);
@@ -265,8 +266,13 @@ export async function convertVideo(
       resultFile = new File([buffer], name, { type: profile.format.mimeType, lastModified: Date.now() });
     }
     if (resultFile.size > maxOutputBytes) throw new VideoEngineError('output-limit');
+    if (resultFile.size === 0) throw new VideoEngineError('conversion-failed');
+    // Keep OPFS backing storage alive until the main thread releases the result.
+    throwIfAborted(signal);
+    retainOutput = Boolean(tempName);
     return {
       file: resultFile,
+      ...(tempName ? { temporaryEntry: tempName } : {}),
       fileName: name,
       format: formatId,
       mimeType: profile.format.mimeType,
@@ -292,6 +298,9 @@ export async function convertVideo(
     signal.removeEventListener('abort', abortConversion);
     stopWriteListener?.();
     input.dispose();
-    if (root && tempName) await root.removeEntry(tempName).catch(() => undefined);
+    if (!retainOutput && root && tempName) {
+      await opfsWritable?.abort().catch(() => undefined);
+      await root.removeEntry(tempName).catch(() => undefined);
+    }
   }
 }

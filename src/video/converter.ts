@@ -1,5 +1,6 @@
 import { bindDrop, required } from '../ui/dom.ts';
 import { VideoDispatcher, VideoError } from './dispatcher.ts';
+import { releaseVideoOutput } from './output-storage.ts';
 import type { VideoOutputFormatId, VideoProgress } from './contracts.ts';
 
 type Copy = {
@@ -32,7 +33,7 @@ const copy: Record<'ru' | 'en', Copy> = {
     converterWorking: 'Подготавливаем конвертацию…',
     converterProgress: n => 'Конвертация: ' + n + '%',
     converterFinalizing: 'Сохраняем результат…',
-    converterReady: 'Готово. Результат сохранён локально на вашем устройстве.',
+    converterReady: 'Готово. Скачайте результат на устройство.',
     converterCancelled: 'Конвертация отменена.',
     converterInvalid: 'Не удалось прочитать видео. Проверьте формат и целостность файла.',
     converterCodec: 'Браузер не может декодировать исходную дорожку или создать нужный кодек для выбранного формата.',
@@ -54,7 +55,7 @@ const copy: Record<'ru' | 'en', Copy> = {
     converterWorking: 'Preparing conversion…',
     converterProgress: n => 'Converting: ' + n + '%',
     converterFinalizing: 'Saving the result…',
-    converterReady: 'Done. The result was saved locally on your device.',
+    converterReady: 'Done. Download the result to your device.',
     converterCancelled: 'Conversion cancelled.',
     converterInvalid: 'Could not read this video. Check its format and file integrity.',
     converterCodec: 'This browser cannot decode a source track or create the codec required by the selected format.',
@@ -138,6 +139,8 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
   let selectedFile: File | undefined;
   let active: AbortController | undefined;
   let resultUrl: string | undefined;
+  let temporaryEntry: string | undefined;
+  let downloadRequested = false;
 
   const setStatus = (message: string, state: 'working' | 'ready' | 'error' | 'idle') => {
     status.textContent = message;
@@ -149,6 +152,10 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     preview.load();
     if (resultUrl) URL.revokeObjectURL(resultUrl);
     resultUrl = undefined;
+    // Downloads may still read the OPFS file after the UI changes.
+    if (!downloadRequested) void releaseVideoOutput(temporaryEntry);
+    temporaryEntry = undefined;
+    downloadRequested = false;
     download.removeAttribute('href');
     download.removeAttribute('download');
     download.hidden = true;
@@ -206,7 +213,12 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
           setStatus(phaseLabel(value, t), 'working');
         },
       );
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        void releaseVideoOutput(result.temporaryEntry);
+        setStatus(t.converterCancelled, 'idle');
+        return;
+      }
+      temporaryEntry = result.temporaryEntry;
       resultUrl = URL.createObjectURL(result.file);
       preview.src = resultUrl;
       preview.load();
@@ -222,6 +234,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       progress.value = 100;
       setStatus(t.converterReady, 'ready');
     } catch (error) {
+      releaseResult();
       setStatus(errorMessage(error, t), error instanceof VideoError && error.code === 'cancelled' ? 'idle' : 'error');
     } finally {
       if (active === controller) active = undefined;
@@ -233,6 +246,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     }
   });
 
+  download.addEventListener('click', () => { if (resultUrl) downloadRequested = true; });
   cancel.addEventListener('click', () => active?.abort());
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;

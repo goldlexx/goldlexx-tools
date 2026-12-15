@@ -90,7 +90,7 @@ export function bindPrivatePrivacy(lang:()=>Lang,dir:Direction='documents') {
     const privacyText = dir==='audio'
       ? (ru?'Аудиофайлы обрабатываются на вашем устройстве. В аудио нет аналитики. Временные результаты могут храниться локально до их удаления.':'Audio files are processed on your device. Audio tools do not use analytics. Temporary outputs may be stored locally until removed.')
       : dir==='video'
-        ? (ru?'Видеофайлы читаются и обрабатываются на вашем устройстве в отдельном Worker. Содержимое видео не отправляется на сервер.':'Video files are read and processed on your device in a dedicated Worker. Video content is never sent to a server.')
+        ? (ru?'Видеофайлы читаются и обрабатываются на вашем устройстве в отдельном Worker. Содержимое видео не отправляется на сервер. Временные результаты могут оставаться в локальном хранилище браузера до очистки.':'Video files are read and processed on your device in a dedicated Worker. Video content is never sent to a server. Temporary results may remain in local browser storage until cleaned up.')
         : ru?'Файлы и пароли обрабатываются на вашем устройстве. Документные инструменты не используют аналитику. В фото она включается только с вашего согласия.':'Files and passwords stay on your device. Document tools do not use analytics. Photo tools only enable it with your consent.';
     dialog.innerHTML='<h2 id="site-privacy-title">'+(ru?'Конфиденциальность':'Privacy')+'</h2><p>'+privacyText+'</p><form method="dialog"><button class="btn btn--secondary">'+(ru?'Закрыть':'Close')+'</button></form>';
     document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();

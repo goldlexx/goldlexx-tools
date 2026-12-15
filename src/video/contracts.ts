@@ -18,6 +18,8 @@ export type VideoProgress = { phase: VideoProgressPhase; value?: number; process
 
 export type VideoConversionResult = {
   file: File;
+  // OPFS-backed File snapshots require the underlying entry to remain alive.
+  temporaryEntry?: string;
   fileName: string;
   format: VideoOutputFormatId;
   mimeType: string;

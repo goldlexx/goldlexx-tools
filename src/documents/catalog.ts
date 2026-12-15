@@ -54,9 +54,15 @@ const documentDetails = {
   'pdf-number': ['Начальный номер · Цвет', 'Starting number · Color'],
 } satisfies Record<ActiveDocumentId, readonly [string, string]>;
 
-export const documentFeaturedIds = ['pdf-merge','pdf-compress','photo-to-pdf','pdf-split'] as const;
+// Google US monthly search estimates (OpenSEO, 2026-12-15); one representative query per tool.
+export const documentDemandOrder = [
+  'photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress','pdf-split',
+  'pdf-organize','pdf-signature','pdf-unlock','pdf-rotate','pdf-text',
+  'pdf-protect','pdf-number','pdf-watermark','pdf-compress-target',
+] as const;
+export const documentFeaturedIds = ['photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress'] as const;
 const featuredIds:readonly string[]=documentFeaturedIds;
-const priority:readonly string[]=[...featuredIds,'pdf-to-images'];
+const priority:readonly string[]=documentDemandOrder;
 
 export function documentCatalogItems(lang: Lang, base: string) {
   const items = allTools.flatMap<CatalogItem>(item => {

@@ -54,9 +54,15 @@ const faq = {
     ['Which output formats are available?', 'MP3, WAV PCM16, FLAC, M4A and Ogg Opus (if the native encoder is available).'],
   ],
 } as const;
+// Google US monthly search estimates (OpenSEO, 2026-12-15); one representative query per tool.
+export const audioDemandOrder = [
+  'audio-convert','audio-extract','audio-record','audio-trim','audio-ringtone',
+  'audio-split','audio-reverse','audio-compress','audio-merge','audio-pitch',
+  'audio-speed','audio-equalizer','audio-metadata','audio-denoise','audio-volume','audio-silence',
+] as const satisfies readonly (typeof audioTools[number]['id'])[];
 export function audioCatalogContent(lang: Lang, base: string) {
   const t = copy[lang];
-  const cards = audioTools.map(tool => {
+  const cards = [...audioTools].sort((a,b) => audioDemandOrder.indexOf(a.id) - audioDemandOrder.indexOf(b.id)).map(tool => {
     const [title, description, meta] = tool[lang];
     const attrs = ' data-audio-category="'+tool.category+'"';
     const footer = '<div class="audio-tool-card__footer"><small>'+esc(meta)+'</small>'+

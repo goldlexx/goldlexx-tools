@@ -4,7 +4,14 @@ import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
-import { audioCategories, audioTools } from '../../src/audio/registry.ts';
+import { audioCategories, audioTools, audioToolPath } from '../../src/audio/registry.ts';
+import { audioCatalogContent } from '../../src/audio/catalog.ts';
+const demandOrder=['convert','extract','record','trim','ringtone','split','reverse','compress','merge','pitch','speed','equalizer','metadata','denoise','volume','silence'];
+for(const lang of ['ru','en']){
+  const html=audioCatalogContent(lang,'/');
+  const links=[...html.matchAll(/class="tool-card compact-tile audio-active-card" href="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(links,demandOrder.map(route=>audioToolPath(route,lang)));
+}
 assert.equal(audioTools.length,16);
 assert.equal(new Set(audioTools.map(t=>t.id)).size,16);
 assert.deepEqual(Object.keys(audioCategories),['all','format','cut','sound','record']);

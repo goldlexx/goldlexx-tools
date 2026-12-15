@@ -1,3 +1,4 @@
+import {publicDocumentIds} from '../src/documents/registry.ts';
 import {webcrypto} from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFile,mkdtemp,mkdir,writeFile,rm,cp } from 'node:fs/promises';
@@ -30,7 +31,7 @@ await test('rotation selection validation',()=>{assert.deepEqual(selectedPages([
 const template=await readFile('documents.html','utf8');
 for(const base of ['/','/image-tools/'])for(const lang of ['ru','en']){
  await test(`catalog routes ${base} ${lang}`,()=>{
-  const html=renderDocumentHtml(template,lang,base,'https://tools.goldlexx.ru');assert.equal((html.match(/class="tool-card feat-card"/g)??[]).length,4);assert.equal((html.match(/class="tool-card compact-tile"/g)??[]).length,10);
+  const html=renderDocumentHtml(template,lang,base,'https://tools.goldlexx.ru');assert.equal((html.match(/class="tool-card feat-card"/g)??[]).length,4);assert.equal((html.match(/class="tool-card compact-tile"/g)??[]).length,publicDocumentIds.length+1-4);
   for(const id of activeDocumentIds)assert(html.includes(`href="${base.slice(0,-1)+documentToolPath(id,lang)}"`));
   for(const x of plannedDocumentTools)assert(!html.includes(`href="${base.slice(0,-1)+documentToolPath(x.id,lang)}"`));
  });

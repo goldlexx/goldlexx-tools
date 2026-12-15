@@ -1,3 +1,4 @@
+import {publicDocumentIds} from '../src/documents/registry.ts';
 import {toggleTheme} from './theme.mjs';
 import {swUpdateProbe} from './sw-update.mjs';
 // Run after standard production build; all browsers use the accepted local engines.
@@ -35,7 +36,7 @@ async function download(page,button){const [d]=await Promise.all([page.waitForEv
 const result=page=>sel(page,'results').locator('button').first();
 const password='QA-Привет-🔐-12345';
 try{
- await record('static','28 documents sitemap URLs, active and planned routes, engine hashes',async()=>{const sitemap=await(await fetch(root+'sitemap.xml')).text();assert.equal((sitemap.match(/<loc>/g)??[]).length,28);for(const lang of ['ru','en']){for(const id of activeDocumentIds){const r=await fetch(route(id,lang));assert.equal(r.status,200);assert((await r.text()).includes('Content-Security-Policy'));assert(sitemap.includes(documentToolPath(id,lang)));}for(const t of plannedDocumentTools){assert.equal((await fetch(route(t.id,lang))).status,404);assert(!sitemap.includes(documentToolPath(t.id,lang)));}}for(const [f,h] of Object.entries(approvedPdfAssets))assert.equal(sha256(await readFile(resolve(dist,'pdf-engines',f))),h);});
+ await record('static','all public documents sitemap URLs, active and planned routes, engine hashes',async()=>{const sitemap=await(await fetch(root+'sitemap.xml')).text();assert.equal((sitemap.match(/<loc>/g)??[]).length,2*(publicDocumentIds.length+1));for(const lang of ['ru','en']){for(const id of publicDocumentIds){const r=await fetch(route(id,lang));assert.equal(r.status,200);assert((await r.text()).includes('Content-Security-Policy'));assert(sitemap.includes(documentToolPath(id,lang)));}for(const t of plannedDocumentTools){assert.equal((await fetch(route(t.id,lang))).status,404);assert(!sitemap.includes(documentToolPath(t.id,lang)));}}for(const [f,h] of Object.entries(approvedPdfAssets))assert.equal(sha256(await readFile(resolve(dist,'pdf-engines',f))),h);});
  for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   if(process.env.D4_BROWSER&&name!==process.env.D4_BROWSER)continue;
   let browser,ctx;release=1;try{

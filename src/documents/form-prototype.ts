@@ -1,5 +1,4 @@
-// INTERNAL prototype only: no route, UI or worker dispatcher is registered.
-// The public tool requires verified Unicode-font appearances, browser acceptance and dependency notices.
+// Standard AcroForm operations. Browser worker uses QPDF preflight and a verified local font.
 import {loadPdfLib} from './engines.ts';
 import {DocumentError,documentLimits,validatePdfInputs,type DocumentProgress} from './contracts.ts';
 import {executeBasicPdf,type QpdfFactory} from './qpdf-operations.ts';
@@ -73,8 +72,8 @@ function requireFontCoverage(font:Font,value:string){
 }
 export async function fillFormPrototype(bytes:Uint8Array,edits:readonly FormEdit[],provideFont?:FontProvider):Promise<Uint8Array>{
  if(!Array.isArray(edits)||!edits.length||edits.length>MAX_FIELDS)return invalid();
- const lib=await loadPdfLib(),doc=await checkedLoad(lib,bytes),form=doc.getForm();
- const before=descriptors(doc,lib),geometry=await pageSnapshot(doc,lib);
+ const lib=await loadPdfLib(),doc=await checkedLoad(lib,bytes);
+ const before=descriptors(doc,lib),form=doc.getForm(),geometry=await pageSnapshot(doc,lib);
  const requested=new Map<string,FormValue>(),available=new Map(before.map(f=>[f.name,f]));
  for(const edit of edits){
   if(!edit||typeof edit.name!=='string'||requested.has(edit.name))return invalid();

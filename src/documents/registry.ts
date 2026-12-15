@@ -44,7 +44,7 @@ export type TextDocumentId = typeof textDocumentIds[number];
 export function isTextDocumentId(id:string):id is TextDocumentId {
   return (textDocumentIds as readonly string[]).includes(id);
 }
-export const extraPdfIds = ['pdf-crop'] as const;
+export const extraPdfIds = ['pdf-crop','pdf-fill-form'] as const;
 export type ExtraPdfId = typeof extraPdfIds[number];
 export function isExtraPdfId(id:string):id is ExtraPdfId {return (extraPdfIds as readonly string[]).includes(id);}
 export type PublicDocumentId = ActiveDocumentId | TextDocumentId | ExtraPdfId;

@@ -57,7 +57,7 @@ async function record(browser,name,fn){
   }
 }
 try {
-  const sitemap=await (await fetch(url+'/sitemap.xml')).text(); assert.equal((sitemap.match(/<loc>/g)??[]).length,66);
+  const sitemap=await (await fetch(url+'/sitemap.xml')).text(); assert.equal((sitemap.match(/<loc>/g)??[]).length,68);
   for(const tool of plannedDocumentTools){assert.ok(!sitemap.includes('/documents/'+tool.id+'/'));assert.equal((await fetch(url+'/documents/'+tool.id+'/')).status,404);}
   for(const lang of ['ru','en'])for(const tool of tools){const rel=(lang==='en'?'/en/':'/')+tool.id+'/';assert.equal((await fetch(url+rel)).status,200);}
   for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
@@ -100,10 +100,10 @@ try {
       await record(name,`catalog ${lang} ${width}px ${theme}`,async()=>{
         requests.length=0;errors.length=0;await page.setViewportSize({width,height:900});await page.goto(url+docPath(lang));
         await page.evaluate(t=>localStorage.setItem('image-tools-theme',t),theme);await page.reload();await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
-        assert.equal(await page.locator('html').getAttribute('lang'),lang);assert.equal(await page.locator('.documents-grid .feat-card').count(),4);assert.equal(await page.locator('.documents-grid .compact-tile').count(),15);
+        assert.equal(await page.locator('html').getAttribute('lang'),lang);assert.equal(await page.locator('.documents-grid .feat-card').count(),4);assert.equal(await page.locator('.documents-grid .compact-tile').count(),16);
         const hrefs=await page.locator('.documents-grid :is(.feat-card, .compact-tile)').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
         const langBase=base+(lang==='en'?'en/':'');
-        assert.deepEqual([...hrefs].sort(),['documents/pdf-crop/','documents/markdown-to-pdf/','documents/txt-to-pdf/','documents/word-counter/','documents/text-compare/','photo-to-pdf/','documents/pdf-merge/','documents/pdf-split/','documents/pdf-rotate/','documents/pdf-organize/','documents/pdf-to-images/','documents/pdf-text/','documents/pdf-protect/','documents/pdf-unlock/','documents/pdf-compress/','documents/pdf-compress-target/','documents/pdf-watermark/','documents/pdf-signature/','documents/pdf-number/'].map(path=>langBase+path).sort());
+        assert.deepEqual([...hrefs].sort(),['documents/pdf-fill-form/','documents/pdf-crop/','documents/markdown-to-pdf/','documents/txt-to-pdf/','documents/word-counter/','documents/text-compare/','photo-to-pdf/','documents/pdf-merge/','documents/pdf-split/','documents/pdf-rotate/','documents/pdf-organize/','documents/pdf-to-images/','documents/pdf-text/','documents/pdf-protect/','documents/pdf-unlock/','documents/pdf-compress/','documents/pdf-compress-target/','documents/pdf-watermark/','documents/pdf-signature/','documents/pdf-number/'].map(path=>langBase+path).sort());
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         assert.ok(requests.every(r=>r.startsWith(origin+'/')));assert.ok(!requests.some(r=>r.includes('/pdf-engines/')));assert.deepEqual(errors,[]);
         await page.evaluate(async()=>{
@@ -186,6 +186,34 @@ try {
       assert.deepEqual(output.getPage(0).getMediaBox(),{x:0,y:0,width:200,height:300});
       await page.locator('#crop-left').fill('15');
       assert.ok(await page.locator('#crop-download').isHidden());
+      assert.equal((await privateAssertions(page)).ym,'undefined');
+    });
+    for(const lang of ['ru','en'])await record(name,'local PDF form filling '+lang,async()=>{
+      const prefix=lang==='en'?'/en':'';
+      const {PDFDocument,StandardFonts}=await import('pdf-lib');
+      const original=await PDFDocument.create(),sheet=original.addPage([400,600]),font=await original.embedFont(StandardFonts.Helvetica);
+      sheet.drawText('Original page content',{x:30,y:560,font});
+      const form=original.getForm(),field=form.createTextField('name'),check=form.createCheckBox('confirmed');
+      field.setText('Original');field.addToPage(sheet,{x:30,y:500,width:250,height:30,font});
+      check.addToPage(sheet,{x:30,y:450,width:20,height:20});
+      const input=await original.save({useObjectStreams:false});
+      await page.goto(url+prefix+'/documents/pdf-fill-form/');
+      await page.locator('#form-file').setInputFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:Buffer.from(input)});
+      await page.locator('#form-inspect').click();
+      await page.locator('[data-form-field="name"]').waitFor({state:'visible',timeout:60000});
+      assert.equal(await page.locator('[data-form-field="name"]').inputValue(),'Original');
+      await page.locator('[data-form-field="name"]').fill('Иван Петров / Test 123');
+      await page.locator('[data-form-field="confirmed"]').check();
+      await page.locator('#form-save').click();
+      await page.locator('#form-download').waitFor({state:'visible',timeout:60000});
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#form-download').click()]);
+      const output=await PDFDocument.load(await readFile(await download.path()));
+      assert.equal(output.getForm().getTextField('name').getText(),'Иван Петров / Test 123');
+      assert.ok(output.getForm().getCheckBox('confirmed').isChecked());
+      assert.equal(output.getPageCount(),1);
+      assert.deepEqual(output.getPage(0).getMediaBox(),sheet.getMediaBox());
+      await page.locator('[data-form-field="name"]').fill('Changed');
+      assert.ok(await page.locator('#form-download').isHidden());
       assert.equal((await privateAssertions(page)).ym,'undefined');
     });
     await record(name,'keyboard + theme + section links',async()=>{
@@ -275,7 +303,7 @@ try {
         for(const rel of ['/','/en/','/documents/pdf-merge/'])assert.ok(cached.includes(base.slice(0,-1)+rel), rel);
         assert.ok(!cached.some(path=>path.includes('/pdf-engines/')));assert.ok(!net.some(path=>path.includes('/pdf-engines/')));
         await c.setOffline(true);
-        await p.goto(dUrl+'/');assert.equal(await p.locator('.documents-grid :is(.feat-card, .compact-tile)').count(),19);
+        await p.goto(dUrl+'/');assert.equal(await p.locator('.documents-grid :is(.feat-card, .compact-tile)').count(),20);
         await p.goto(dUrl+'/documents/pdf-merge/');await p.locator('#doc-file-input').waitFor({state:'attached'});
       }finally{await c.close();srv.closeAllConnections();await new Promise(r=>srv.close(r));}
     });

@@ -44,7 +44,7 @@ async function catalogLayout(page, url, direction, theme) {
   });
   assert.equal(layout.overflow, false, url);
   assert.deepEqual(layout.clipped, [], url);
-  assert.equal(layout.cards.length, direction === 'photo' ? 12 : 19);
+  assert.equal(layout.cards.length, direction === 'photo' ? 12 : 20);
   assert.equal(layout.buttons.length, 6);
   assert.deepEqual(layout.intro.structure, [['DIV', 'action-ribbon__intro'], ['H1', 'utility-h1'], ['P', 'utility-sub']]);
   const { width } = page.viewportSize();

@@ -39,6 +39,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWo
 const workspace=document.querySelector<HTMLElement>('#document-workspace');
 const tool=workspace?.dataset.documentTool;
 if(workspace&&tool&&isTextDocumentId(tool)) mountTextWorkspace(workspace,lang,tool);
+if(workspace&&tool==='pdf-fill-form'){
+  void import('./form-workspace.ts').then(({mountFormWorkspace})=>mountFormWorkspace(workspace,lang)).catch(()=>{workspace.textContent=en?'Unable to load PDF form editor.':'Не удалось загрузить заполнение PDF-форм.';});
+}
 if(workspace&&tool==='pdf-crop'){
   void import('./crop-workspace.ts').then(({mountCropWorkspace})=>mountCropWorkspace(workspace,lang)).catch(()=>{workspace.textContent=en?'Unable to load PDF crop.':'Не удалось загрузить кадрирование PDF.';});
 }

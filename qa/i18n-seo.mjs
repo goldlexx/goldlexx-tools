@@ -25,14 +25,14 @@ export async function verifySeoArtifacts(distDir, base, originUrl) {
   assert.equal(sitemapRes.status, 200, 'sitemap.xml status');
   const sitemapXml = await sitemapRes.text();
   const locCount = (sitemapXml.match(/<loc>/g) ?? []).length;
-  assert.equal(locCount, 66, 'sitemap includes new localized document utility URLs');
+  assert.equal(locCount, 68, 'sitemap includes new localized document utility URLs');
   assert.ok(!sitemapXml.includes('<lastmod>'), 'sitemap must omit synthetic per-build lastmod tags');
 
   // Preserve existing URLs and add the eight text utility URLs.
   const pathFactories=[l=>directionPath('portal',l),l=>directionPath('images',l),...tools.map(t=>l=>localizedToolPath(t.id,l)),l=>documentsPath(l),...publicDocumentIds.map(id=>l=>documentToolPath(id,l))];
   const canonicalFor=(path,l)=>siteOrigin+baseNoSlash+path(l);
   const expectedUrls=pathFactories.flatMap(path=>['ru','en'].map(l=>canonicalFor(path,l)));
-  assert.equal(new Set(expectedUrls).size,66);
+  assert.equal(new Set(expectedUrls).size,68);
   assert.deepEqual([...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]).sort(),expectedUrls.sort());
   for(const path of pathFactories)for(const lang of ['ru','en']){
     const entry=[...sitemapXml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).find(x=>x.includes('<loc>'+canonicalFor(path,lang)+'</loc>'));

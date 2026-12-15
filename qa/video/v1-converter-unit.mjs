@@ -256,4 +256,16 @@ await test('reverse video uses the selected format and the shared worker result 
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
   assert.equal((await pending).audioCodec, null);
 });
+await test('slideshow preserves photo order and output settings in worker request', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const files = [new File(['first'], 'first.png'), new File(['second'], 'second.png')];
+  const options = { secondsPerPhoto: 2, width: 1280, height: 720, fit: 'contain' };
+  const pending = dispatcher.slideshow(files, 'webm', options);
+  assert.equal(worker.messages[0].type, 'slideshow');
+  assert.deepEqual(worker.messages[0].files, files);
+  assert.deepEqual(worker.messages[0].options, options);
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
+  assert.equal((await pending).audioCodec, null);
+});
 console.log('VIDEO V1 converter unit checks passed:', checks);

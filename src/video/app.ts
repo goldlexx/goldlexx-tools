@@ -7,6 +7,7 @@ import { bindToolSearch } from '../ui/tool-search.ts';
 import { readInitialTheme, saveThemePreference } from '../ui/theme.ts';
 import { required } from '../ui/dom.ts';
 import { bindVideoInspector } from './inspector.ts';
+import { bindSlideshow } from './slideshow.ts';
 import { bindVideoFrames } from './frames.ts';
 import { bindVideoConverter } from './converter.ts';
 
@@ -24,6 +25,7 @@ bindPrivatePrivacy(() => lang, 'video');
 bindVideoInspector(lang);
 bindVideoConverter(lang);
 bindVideoFrames(lang);
+bindSlideshow(lang);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

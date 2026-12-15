@@ -79,6 +79,7 @@ export type VideoInputProfile = {
   outputAudioCodecs: string[];
 };
 
+export type SlideshowOptions = { secondsPerPhoto: number; width: number; height: number; fit: 'contain' | 'cover' };
 export type GifOptions = { time: number; duration?: number; fps: number; maxSide: number };
 export type GifResult = { file: File; width: number; height: number; duration: number; frameCount: number };
 export type FrameFormat = 'png' | 'jpeg';
@@ -87,6 +88,7 @@ export type FrameResult = { file: File; width: number; height: number; timestamp
 export type VideoWorkerRequest =
   | { type: 'probe'; jobId: string; file: File }
   | { type: 'convert'; jobId: string; file: File; format: VideoOutputFormatId; options?: VideoConversionOptions }
+  | { type: 'slideshow'; jobId: string; files: File[]; format: VideoOutputFormatId; options: SlideshowOptions }
   | { type: 'reverse-video'; jobId: string; file: File; format: VideoOutputFormatId }
   | { type: 'gif-to-video'; jobId: string; file: File; format: VideoOutputFormatId }
   | { type: 'video-to-gif'; jobId: string; file: File; options: GifOptions }

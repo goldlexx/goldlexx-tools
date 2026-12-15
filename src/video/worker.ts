@@ -1,4 +1,5 @@
 import { probeVideo, VideoEngineError } from './engine.ts';
+import { createSlideshow } from './slideshow-engine.ts';
 import { reverseVideo } from './reverse-engine.ts';
 import { convertGifToVideo } from './gif-video-engine.ts';
 import { createVideoGif } from './gif-engine.ts';
@@ -42,6 +43,19 @@ scope.onmessage = event => {
       if (!signal.aborted) scope.postMessage({ type: 'complete', jobId, profile });
     }).catch(error => {
       const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'input-invalid';
+      scope.postMessage({ type: 'failed', jobId, code });
+    }).finally(clear);
+    return;
+  }
+
+  if (request.type === 'slideshow') {
+    void createSlideshow(request.files, request.format, request.options, signal, progress => {
+      if (!signal.aborted) scope.postMessage({ type: 'progress', jobId, progress });
+    }).then(result => {
+      if (signal.aborted) throw new VideoEngineError('cancelled');
+      scope.postMessage({ type: 'converted', jobId, result });
+    }).catch(error => {
+      const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'conversion-failed';
       scope.postMessage({ type: 'failed', jobId, code });
     }).finally(clear);
     return;

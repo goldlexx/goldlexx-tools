@@ -97,6 +97,14 @@ export const videoTools = [
     ru: ['Реверс видео', 'Воспроизведите видео задом наперёд и сохраните в MP4 или WebM без звука.', 'MP4 · WebM · До 30 секунд'],
     en: ['Reverse video', 'Play video backwards and save it as a silent MP4 or WebM.', 'MP4 · WebM · Up to 30 seconds'],
   },
+  {
+    id: 'video-slideshow',
+    route: 'photo-to-video',
+    icon: 'video',
+    category: 'convert',
+    ru: ['Видео из фотографий', 'Создайте слайд-шоу из фотографий, выберите порядок, длительность и формат кадра.', 'MP4 · WebM · 16:9 / 9:16 / 1:1'],
+    en: ['Photo to video', 'Create a slideshow from photos with custom order, slide duration and aspect ratio.', 'MP4 · WebM · 16:9 / 9:16 / 1:1'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

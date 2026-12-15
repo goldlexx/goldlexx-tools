@@ -614,6 +614,45 @@ try {
   assert.equal(await reverseDownload.failure(), null);
   console.log('VIDEO reverse checks passed: decoded temporal order, duration, silent output and download.');
 
+  await page.goto(origin + '/photo-to-video/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Видео из фотографий/);
+  await page.goto(origin + '/en/photo-to-video/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Photo to video/);
+  const slideData = await page.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    return ['#ff0000', '#0000ff'].map(color => { ctx.fillStyle = color; ctx.fillRect(0, 0, 64, 64); return canvas.toDataURL('image/png').split(',')[1]; });
+  });
+  const photoFiles = slideData.map((data, i) => ({ name: 'photo-' + i + '.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') }));
+  await page.locator('#video-slideshow-file').setInputFiles(photoFiles);
+  await page.locator('#video-slideshow-list li').nth(1).locator('button[data-action="up"]').click();
+  assert.match(await page.locator('#video-slideshow-list li').first().textContent(), /photo-1.png/);
+  await page.locator('#video-slideshow-seconds').fill('1');
+  await page.locator('#video-slideshow-format').selectOption('webm');
+  await page.locator('#video-slideshow-start').click();
+  await page.locator('#video-slideshow-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => { const v = document.querySelector('#video-slideshow-preview'); return v && v.readyState >= 2 && v.videoWidth === 1280 && v.videoHeight === 720; });
+  const slidePixels = await page.locator('#video-slideshow-preview').evaluate(async v => {
+    const canvas = document.createElement('canvas'); canvas.width = 1280; canvas.height = 720;
+    const ctx = canvas.getContext('2d'); const colors = [];
+    for (const time of [0.25, 1.25]) {
+      await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = time; });
+      ctx.drawImage(v, 0, 0); colors.push(Array.from(ctx.getImageData(640, 360, 1, 1).data));
+    }
+    return { colors, margin: Array.from(ctx.getImageData(10, 360, 1, 1).data), duration: v.duration };
+  });
+  assert.ok(slidePixels.colors[0][2] > 170 && slidePixels.colors[0][0] < 85);
+  assert.ok(slidePixels.colors[1][0] > 170 && slidePixels.colors[1][2] < 85);
+  assert.ok(slidePixels.margin.slice(0, 3).every(n => n < 30));
+  assert.ok(Math.abs(slidePixels.duration - 2) < 0.15);
+  const [slideDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-slideshow-download').click()]);
+  assert.equal(await slideDownload.failure(), null);
+  assert.match(slideDownload.suggestedFilename(), /slideshow\.webm$/);
+  await page.locator('#video-slideshow-list li').last().locator('button[data-action="remove"]').click();
+  assert.equal(await page.locator('#video-slideshow-result').isVisible(), false);
+  assert.equal(await page.locator('#video-slideshow-start').isDisabled(), true);
+  console.log('VIDEO slideshow checks passed: image ordering, real decoded frames, aspect fit, duration and download.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

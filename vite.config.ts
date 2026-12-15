@@ -7,6 +7,7 @@ import { activeDocumentTools, documentToolPath, isActiveDocumentId } from './src
 import { renderDocumentHtml } from './src/documents/catalog.ts';
 import { renderAudioHtml } from './src/audio/catalog.ts';
 import { renderVideoHtml } from './src/video/catalog.ts';
+import { videoTools, videoToolPath } from './src/video/registry.ts';
 import { directionPath } from './src/directions.ts';
 
 export default defineConfig({
@@ -51,11 +52,11 @@ export default defineConfig({
           } catch(error) { next(error); }
           return;
         }
-        if(includeVideo && [base,base+'en/',base+'inspector/',base+'en/inspector/',base+'converter/',base+'en/converter/',base+'compressor/',base+'en/compressor/',base+'trimmer/',base+'en/trimmer/',base+'cropper/',base+'en/cropper/',base+'resizer/',base+'en/resizer/'].includes(path)) {
+        const videoTool=includeVideo ? videoTools.find(t=>path===prefix+videoToolPath(t.route,lang)) : undefined;
+        if(includeVideo && (path===base || path===base+'en/' || videoTool)) {
           try {
             const template=await readFile(resolve(import.meta.dirname,'video.html'),'utf8');
-            const tool=path.endsWith('/inspector/')?'inspector':path.endsWith('/converter/')?'converter':path.endsWith('/compressor/')?'compressor':path.endsWith('/trimmer/')?'trimmer':path.endsWith('/cropper/')?'cropper':path.endsWith('/resizer/')?'resizer':undefined;
-            const html=renderVideoHtml(template,lang,base,false,tool,false,'http://'+(req.headers.host??'localhost'));
+            const html=renderVideoHtml(template,lang,base,false,videoTool?.route,false,'http://'+(req.headers.host??'localhost'));
             res.setHeader('Content-Type','text/html; charset=utf-8');
             res.end(await server.transformIndexHtml(path,html));
           } catch(error) { next(error); }

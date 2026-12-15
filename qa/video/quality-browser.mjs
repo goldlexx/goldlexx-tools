@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
-import { spawn, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { resolve, extname, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
-const port = 4190, origin = 'http://127.0.0.1:' + port;
+let origin;
+const dist = fileURLToPath(new URL('../../dist-video/', import.meta.url));
 const dir = await mkdtemp(join(tmpdir(), 'video-quality-'));
 let browser, server;
 const ffmpeg = args => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { timeout: 240000, maxBuffer: 32 * 1024 ** 2 });
@@ -16,15 +21,39 @@ try {
   const sourcePath = join(dir, 'motion.webm'), tonePath = join(dir, 'tone.wav');
   ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30:duration=8', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=8', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '6', '-threads', '4', '-b:v', '6M', '-c:a', 'libopus', '-b:a', '96k', '-shortest', sourcePath]);
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=880:sample_rate=48000:duration=2', '-c:a', 'pcm_s16le', tonePath]);
+  // A genuine MP4 with a standards-compliant free box at the end tests
+  // large File/OPFS handling without pretending the padding is video complexity.
+  const largePath = join(dir, 'large-80mb.mp4');
+  ffmpeg(['-i', sourcePath, '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-movflags', '+faststart', largePath]);
+  const mp4 = await readFile(largePath), total = 80 * 1024 ** 2;
+  assert.ok(mp4.length < total - 8);
+  const padding = Buffer.alloc(total - mp4.length);
+  padding.writeUInt32BE(padding.length, 0); padding.write('free', 4);
+  await writeFile(largePath, Buffer.concat([mp4, padding]));
+  assert.equal((await stat(largePath)).size, total);
+  near(Number(probe(largePath).format.duration), 8, 0.2, 'Padded MP4 duration');
   const source = await readFile(sourcePath), tone = await readFile(tonePath);
   assert.ok(source.length > 200000, 'Motion fixture unexpectedly small');
   const assets = new URL('../../dist-video/assets/', import.meta.url), workers = [];
   for (const name of await readdir(assets)) if (/^worker-.*\.js$/.test(name) && (await readFile(new URL(name, assets), 'utf8')).includes('split-created')) workers.push(name);
   assert.equal(workers.length, 1);
-  server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', 'dist-video', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: 'ignore', env: { ...process.env, IMAGE_TOOLS_DIRECTION: 'video', VIDEO_PRODUCTION: 'true', SITE_ORIGIN: 'https://video.goldlexx.ru' } });
-  let ready = false;
-  for (let i = 0; i < 80; i++) { try { if ((await fetch(origin)).ok) { ready = true; break; } } catch {} await delay(250); }
-  assert.ok(ready);
+  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain', '.xml': 'application/xml' };
+  const root = resolve(dist);
+  server = createServer(async (req, res) => {
+    try {
+      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      const path = resolve(root, '.' + pathname + (pathname.endsWith('/') ? 'index.html' : ''));
+      if (!path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+      const info = await stat(path);
+      if (!info.isFile()) { res.writeHead(404).end(); return; }
+      res.writeHead(200, { 'Content-Type': mime[extname(path)] ?? 'application/octet-stream', 'Content-Length': info.size, 'Cache-Control': 'no-store' });
+      if (req.method === 'HEAD') res.end(); else createReadStream(path).on('error', () => res.destroy()).pipe(res);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  origin = 'http://127.0.0.1:' + server.address().port;
+  const response = await fetch(origin);
+  assert.equal(response.status, 200, 'Static VIDEO preview did not start');
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ serviceWorkers: 'allow' });
   const page = await context.newPage();
@@ -120,11 +149,33 @@ try {
     }
     console.log('VIDEO QUALITY PASS '+JSON.stringify({ label: output.label, seconds: Number(output.seconds.toFixed(2)), inputBytes: source.length, outputBytes: output.size, width:w,height:h,duration:Number(info.format.duration),audio:hasAudio }));
   }
+  // Use native file selection rather than sending 80 MB through page.evaluate.
+  await page.goto(origin + '/en/converter/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#video-converter-file').setInputFiles(largePath);
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"], #video-converter-status[data-state="error"]').waitFor({ timeout: 240000 });
+  const state = await page.locator('#video-converter-status').getAttribute('data-state');
+  if (state === 'error') {
+    // H.264 decoding can be unavailable in the bundled Chromium. Do not silently
+    // count a codec skip as a successful large-file conversion.
+    const msg = await page.locator('#video-converter-status').textContent();
+    assert.match(msg, /codec/i);
+    console.log('VIDEO QUALITY SKIP large MP4 conversion: ' + msg);
+  } else {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+    assert.equal(await download.failure(), null);
+    const path = await download.path(), info = probe(path);
+    near(Number(info.format.duration),8,0.2,'80 MB source duration');
+    assert.equal(info.streams.find(s=>s.codec_type==='video').width,1920);
+    ffmpeg(['-i',path,'-map','0:v:0','-map','0:a:0','-f','null','-']);
+    console.log('VIDEO QUALITY PASS 80 MB MP4 via native file picker and local conversion');
+  }
   assert.deepEqual(errors,[]); assert.deepEqual(uploads,[]);
   console.log('VIDEO QUALITY: independent FFmpeg decode and audio spectrum checks complete.');
   await context.close();
 } finally {
   if (browser) await browser.close();
-  if (server) server.kill('SIGTERM');
+  if (server) await new Promise(resolve => server.close(resolve));
   await rm(dir,{recursive:true,force:true});
 }

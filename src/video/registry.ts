@@ -49,6 +49,14 @@ export const videoTools = [
     ru: ['Изменение разрешения видео', 'Укажите ширину и высоту видео и способ вписывания изображения.', 'MP4 · WebM · До 4K'],
     en: ['Video resizer', 'Set the output width, height and image fitting method.', 'MP4 · WebM · Up to 4K'],
   },
+  {
+    id: 'video-rotator',
+    route: 'rotator',
+    icon: 'video',
+    category: 'edit',
+    ru: ['Поворот и отражение видео', 'Поверните видео на 90, 180 или 270 градусов и отразите по горизонтали или вертикали.', 'MP4 · WebM · Поворот и отражение'],
+    en: ['Rotate and flip video', 'Rotate videos by 90, 180 or 270 degrees and mirror horizontally or vertically.', 'MP4 · WebM · Rotate and flip'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

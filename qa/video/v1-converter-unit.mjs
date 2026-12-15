@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isValidVideoTransform, videoTransformOptions } from '../../src/video/transform-options.ts';
 import { isValidVideoResize } from '../../src/video/resize-options.ts';
 import { VideoDispatcher, VideoError } from '../../src/video/dispatcher.ts';
 
@@ -178,6 +179,27 @@ await test('resize options reach the shared conversion worker', async () => {
   const resize = { width: 160, height: 90, fit: 'contain' };
   const pending = dispatcher.convert(inputFile, 'webm', undefined, undefined, { resize });
   assert.deepEqual(worker.messages[0].options, { resize });
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  await pending;
+});
+
+await test('rotation and mirror combinations map to clockwise rotation and horizontal flip', () => {
+  for (const rotation of [0, 90, 180, 270]) {
+    for (const mirror of ['none', 'horizontal', 'vertical', 'both']) {
+      assert.ok(isValidVideoTransform({ rotation, mirror }));
+      const expected = (rotation + (mirror === 'vertical' || mirror === 'both' ? 180 : 0)) % 360;
+      assert.deepEqual(videoTransformOptions({ rotation, mirror }), { rotate: expected, flip: mirror === 'horizontal' || mirror === 'vertical' });
+    }
+  }
+  assert.equal(isValidVideoTransform({ rotation: 45, mirror: 'none' }), false);
+  assert.equal(isValidVideoTransform({ rotation: 90, mirror: 'invalid' }), false);
+});
+await test('rotation and mirror are forwarded to the worker', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const transform = { rotation: 90, mirror: 'vertical' };
+  const pending = dispatcher.convert(inputFile, 'webm', undefined, undefined, { transform });
+  assert.deepEqual(worker.messages[0].options, { transform });
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
   await pending;
 });

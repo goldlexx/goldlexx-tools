@@ -240,6 +240,9 @@ try {
         ctx.fillStyle = 'hsl(' + ((i * 43 + frame * 17) % 360) + ' 90% 50%)';
         ctx.fillRect((i * 37 + frame * 7) % 320, (i * 23 + frame * 11) % 180, 24, 24);
       }
+      for (const [x, y, color] of [[0, 0, '#ff0000'], [280, 0, '#00ff00'], [0, 140, '#0000ff'], [280, 140, '#ffff00']]) {
+        ctx.fillStyle = color; ctx.fillRect(x, y, 40, 40);
+      }
       await new Promise(resolve => setTimeout(resolve, 70));
     }
     recorder.stop(); await stopped;
@@ -391,6 +394,47 @@ try {
   assert.match(await inspector.locator('#video-track-list').textContent(), /Opus/i);
   assert.match(await inspector.locator('#video-info-resolution').textContent(), /160\s*×\s*100/);
   console.log('VIDEO resize browser checks passed: presets, validation, all fitting modes, output dimensions and audio.');
+
+  await page.goto(origin + '/rotator/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Поворот и отражение видео/);
+  await page.goto(origin + '/en/rotator/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Rotate and flip video/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'rotate-source.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-rotate-angle').selectOption('0');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="error"]').waitFor();
+  await page.locator('#video-rotate-angle').selectOption('90');
+  await page.locator('#video-rotate-mirror').selectOption('vertical');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => {
+    const v = document.querySelector('#video-converter-preview');
+    return v && v.readyState >= 2 && v.videoWidth === 180 && v.videoHeight === 320;
+  }, null, { timeout: 15_000 });
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  const corners = await page.locator('#video-converter-preview').evaluate(video => {
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    return [[20, 20], [160, 20], [20, 300], [160, 300]].map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data).slice(0, 3));
+  });
+  const expectedCorners = [[255, 255, 0], [0, 255, 0], [0, 0, 255], [255, 0, 0]];
+  for (let i = 0; i < 4; i++) {
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(corners[i][c] - expectedCorners[i][c]) < 70, 'Unexpected transformed corner: ' + JSON.stringify(corners));
+  }
+  const [rotateDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.match(rotateDownload.suggestedFilename(), /-transformed\.webm$/);
+  assert.equal(await rotateDownload.failure(), null);
+  const rotated = await readFile(await rotateDownload.path());
+  await inspector.locator('#video-file').setInputFiles({ name: 'rotated.webm', mimeType: 'video/webm', buffer: rotated });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-info-resolution').textContent(), /180\s*×\s*320/);
+  assert.match(await inspector.locator('#video-track-list').textContent(), /Opus/i);
+  await page.locator('#video-rotate-mirror').selectOption('horizontal');
+  assert.equal(await page.locator('#video-converter-result').isVisible(), false);
+  console.log('VIDEO rotation browser checks passed: orientation, mirrored pixels, audio, download and stale result cleanup.');
 
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });

@@ -2,7 +2,8 @@ import { bindDrop, required } from '../ui/dom.ts';
 import { VideoDispatcher, VideoError } from './dispatcher.ts';
 import { releaseVideoOutput } from './output-storage.ts';
 import { isValidVideoResize } from './resize-options.ts';
-import type { VideoCompressionLevel, VideoOutputFormatId, VideoProgress, VideoTrimRange, VideoResize, VideoCrop } from './contracts.ts';
+import { isValidVideoTransform } from './transform-options.ts';
+import type { VideoCompressionLevel, VideoOutputFormatId, VideoProgress, VideoTrimRange, VideoResize, VideoCrop, VideoTransform } from './contracts.ts';
 
 type Copy = {
   converterNoFile: string;
@@ -140,7 +141,10 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
   const resizeFit = document.getElementById('video-resize-fit') as HTMLSelectElement | null;
   const resizePreset = document.getElementById('video-resize-preset') as HTMLSelectElement | null;
   const resizeInvalid = lang === 'ru' ? 'Укажите чётные размеры в допустимых пределах (до 4096 пикселей по стороне и до 8 847 360 пикселей на кадр).' : 'Enter even dimensions within the limits (4096 pixels per side and 8,847,360 pixels per frame).';
-  const t = resizeWidth ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите разрешение.', converterWorking: 'Подготавливаем изменение разрешения…', converterProgress: (n: number) => 'Обработка: ' + n + '%', converterCancelled: 'Обработка отменена.', converterFailed: 'Не удалось изменить разрешение. Попробуйте меньший размер или другой формат.' } : { converterSelected: 'File selected. Set output dimensions.', converterWorking: 'Preparing resize…', converterProgress: (n: number) => 'Resizing: ' + n + '%', converterCancelled: 'Resizing cancelled.', converterFailed: 'Could not resize the video. Try smaller dimensions or another format.' }) } : cropSource ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите область кадра.', converterWorking: 'Подготавливаем кадрирование…', converterProgress: (n: number) => 'Кадрирование: ' + n + '%', converterCancelled: 'Кадрирование отменено.', converterFailed: 'Не удалось кадрировать видео. Попробуйте другой формат.' } : { converterSelected: 'File selected. Set the crop rectangle.', converterWorking: 'Preparing cropping…', converterProgress: (n: number) => 'Cropping: ' + n + '%', converterCancelled: 'Cropping cancelled.', converterFailed: 'Could not crop the video. Try another format.' }) } : trimStart ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите начало и конец.', converterWorking: 'Подготавливаем обрезку…', converterProgress: (n: number) => 'Обрезка: ' + n + '%', converterCancelled: 'Обрезка отменена.', converterFailed: 'Не удалось обрезать видео. Попробуйте другой формат.' } : { converterSelected: 'File selected. Set start and end times.', converterWorking: 'Preparing trimming…', converterProgress: (n: number) => 'Trimming: ' + n + '%', converterCancelled: 'Trimming cancelled.', converterFailed: 'Could not trim the video. Try another format.' }) } : quality ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите качество и формат.', converterWorking: 'Подготавливаем сжатие…', converterProgress: (n: number) => 'Сжатие: ' + n + '%', converterCancelled: 'Сжатие отменено.', converterFailed: 'Не удалось сжать видео. Попробуйте другое качество или формат.' } : { converterSelected: 'File selected. Choose quality and format.', converterWorking: 'Preparing compression…', converterProgress: (n: number) => 'Compressing: ' + n + '%', converterCancelled: 'Compression cancelled.', converterFailed: 'Could not compress video. Try another quality level or format.' }) } : copy[lang];
+  const rotateAngle = document.getElementById('video-rotate-angle') as HTMLSelectElement | null;
+  const rotateMirror = document.getElementById('video-rotate-mirror') as HTMLSelectElement | null;
+  const transformInvalid = lang === 'ru' ? 'Выберите поворот или отражение.' : 'Choose a rotation or flip.';
+  const t = rotateAngle ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите поворот и отражение.', converterWorking: 'Подготавливаем обработку…', converterProgress: (n: number) => 'Обработка: ' + n + '%', converterCancelled: 'Обработка отменена.', converterFailed: 'Не удалось обработать видео. Попробуйте другой формат.' } : { converterSelected: 'File selected. Choose rotation and flip.', converterWorking: 'Preparing processing…', converterProgress: (n: number) => 'Processing: ' + n + '%', converterCancelled: 'Processing cancelled.', converterFailed: 'Could not process video. Try another format.' }) } : resizeWidth ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите разрешение.', converterWorking: 'Подготавливаем изменение разрешения…', converterProgress: (n: number) => 'Обработка: ' + n + '%', converterCancelled: 'Обработка отменена.', converterFailed: 'Не удалось изменить разрешение. Попробуйте меньший размер или другой формат.' } : { converterSelected: 'File selected. Set output dimensions.', converterWorking: 'Preparing resize…', converterProgress: (n: number) => 'Resizing: ' + n + '%', converterCancelled: 'Resizing cancelled.', converterFailed: 'Could not resize the video. Try smaller dimensions or another format.' }) } : cropSource ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите область кадра.', converterWorking: 'Подготавливаем кадрирование…', converterProgress: (n: number) => 'Кадрирование: ' + n + '%', converterCancelled: 'Кадрирование отменено.', converterFailed: 'Не удалось кадрировать видео. Попробуйте другой формат.' } : { converterSelected: 'File selected. Set the crop rectangle.', converterWorking: 'Preparing cropping…', converterProgress: (n: number) => 'Cropping: ' + n + '%', converterCancelled: 'Cropping cancelled.', converterFailed: 'Could not crop the video. Try another format.' }) } : trimStart ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите начало и конец.', converterWorking: 'Подготавливаем обрезку…', converterProgress: (n: number) => 'Обрезка: ' + n + '%', converterCancelled: 'Обрезка отменена.', converterFailed: 'Не удалось обрезать видео. Попробуйте другой формат.' } : { converterSelected: 'File selected. Set start and end times.', converterWorking: 'Preparing trimming…', converterProgress: (n: number) => 'Trimming: ' + n + '%', converterCancelled: 'Trimming cancelled.', converterFailed: 'Could not trim the video. Try another format.' }) } : quality ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите качество и формат.', converterWorking: 'Подготавливаем сжатие…', converterProgress: (n: number) => 'Сжатие: ' + n + '%', converterCancelled: 'Сжатие отменено.', converterFailed: 'Не удалось сжать видео. Попробуйте другое качество или формат.' } : { converterSelected: 'File selected. Choose quality and format.', converterWorking: 'Preparing compression…', converterProgress: (n: number) => 'Compressing: ' + n + '%', converterCancelled: 'Compression cancelled.', converterFailed: 'Could not compress video. Try another quality level or format.' }) } : copy[lang];
   const dispatcher = new VideoDispatcher();
   const picker = required('video-converter-picker');
   const format = required<HTMLSelectElement>('video-converter-format');
@@ -180,6 +184,10 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     download.hidden = true;
     resultPanel.hidden = true;
   };
+  for (const field of [rotateAngle, rotateMirror]) field?.addEventListener('change', () => {
+    releaseResult();
+    if (selectedFile) setStatus(t.converterSelected, 'idle');
+  });
   const refreshStart = () => { start.disabled = !selectedFile || Boolean(active); };
   const clearSource = () => {
     if (!source) return;
@@ -199,7 +207,9 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     if (useEnd) useEnd.disabled = disabled;
   };
   source?.addEventListener('loadedmetadata', () => {
-    if (resizeWidth && resizeHeight) {
+    if (rotateAngle) {
+      setText('video-trim-duration', source.videoWidth + ' × ' + source.videoHeight + ' px');
+    } else if (resizeWidth && resizeHeight) {
       if (!resizeWidth.value && source.videoWidth >= 2) resizeWidth.value = String(Math.floor(source.videoWidth / 2) * 2);
       if (!resizeHeight.value && source.videoHeight >= 2) resizeHeight.value = String(Math.floor(source.videoHeight / 2) * 2);
       setText('video-trim-duration', source.videoWidth + ' × ' + source.videoHeight + ' px');
@@ -207,7 +217,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     refreshSourceButtons();
   });
   source?.addEventListener('error', () => {
-    setText('video-trim-duration', lang === 'ru' ? 'Предпросмотр недоступен. Можно задать время вручную.' : 'Preview unavailable. Enter times manually.');
+    setText('video-trim-duration', rotateAngle ? (lang === 'ru' ? 'Предпросмотр недоступен.' : 'Preview unavailable.') : lang === 'ru' ? 'Предпросмотр недоступен. Можно задать время вручную.' : 'Preview unavailable. Enter times manually.');
     refreshSourceButtons();
   });
   useStart?.addEventListener('click', () => { if (source && trimStart) trimStart.value = source.currentTime.toFixed(3); });
@@ -279,7 +289,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       required('video-crop-source-panel').hidden = false;
       cropSource.load();
     }
-    if (source && ((trimStart && trimEnd) || (resizeWidth && resizeHeight))) {
+    if (source && ((trimStart && trimEnd) || (resizeWidth && resizeHeight) || rotateAngle)) {
       clearSource();
       if (trimStart) trimStart.value = '0';
       if (trimEnd) trimEnd.value = '';
@@ -314,6 +324,11 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       return;
     }
 
+    let transform: VideoTransform | undefined;
+    if (rotateAngle && rotateMirror) {
+      transform = { rotation: Number(rotateAngle.value) as VideoTransform['rotation'], mirror: rotateMirror.value as VideoTransform['mirror'] };
+      if (!isValidVideoTransform(transform) || (transform.rotation === 0 && transform.mirror === 'none')) { setStatus(transformInvalid, 'error'); return; }
+    }
     let resize: VideoResize | undefined;
     if (resizeWidth && resizeHeight && resizeFit) {
       resize = { width: resizeWidth.valueAsNumber, height: resizeHeight.valueAsNumber, fit: resizeFit.value as VideoResize['fit'] };
@@ -337,7 +352,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     input.disabled = true;
     format.disabled = true;
     if (quality) quality.disabled = true;
-    for (const field of [resizeWidth, resizeHeight, resizeFit, resizePreset]) if (field) field.disabled = true;
+    for (const field of [resizeWidth, resizeHeight, resizeFit, resizePreset, rotateAngle, rotateMirror]) if (field) field.disabled = true;
     if (trimStart) trimStart.disabled = true;
     if (trimEnd) trimEnd.disabled = true;
     source?.pause();
@@ -359,7 +374,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
           progress.value = value.value === undefined ? progress.value : Math.round(value.value * 100);
           setStatus(phaseLabel(value, t), 'working');
         },
-        resize ? { resize } : crop ? { crop } : trim ? { trim } : quality ? { compression: quality.value as VideoCompressionLevel } : undefined,
+        transform ? { transform } : resize ? { resize } : crop ? { crop } : trim ? { trim } : quality ? { compression: quality.value as VideoCompressionLevel } : undefined,
       );
       if (controller.signal.aborted) {
         void releaseVideoOutput(result.temporaryEntry);
@@ -390,13 +405,13 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       setStatus(t.converterReady, 'ready');
     } catch (error) {
       releaseResult();
-      setStatus(error instanceof VideoError && error.code === 'resize-range' ? resizeInvalid : error instanceof VideoError && error.code === 'crop-range' ? cropInvalid : error instanceof VideoError && error.code === 'trim-range' ? trimInvalid : errorMessage(error, t), error instanceof VideoError && error.code === 'cancelled' ? 'idle' : 'error');
+      setStatus(error instanceof VideoError && error.code === 'transform-invalid' ? transformInvalid : error instanceof VideoError && error.code === 'resize-range' ? resizeInvalid : error instanceof VideoError && error.code === 'crop-range' ? cropInvalid : error instanceof VideoError && error.code === 'trim-range' ? trimInvalid : errorMessage(error, t), error instanceof VideoError && error.code === 'cancelled' ? 'idle' : 'error');
     } finally {
       if (active === controller) active = undefined;
       input.disabled = false;
       format.disabled = false;
       if (quality) quality.disabled = false;
-      for (const field of [resizeWidth, resizeHeight, resizeFit, resizePreset]) if (field) field.disabled = false;
+      for (const field of [resizeWidth, resizeHeight, resizeFit, resizePreset, rotateAngle, rotateMirror]) if (field) field.disabled = false;
       if (trimStart) trimStart.disabled = false;
       if (trimEnd) trimEnd.disabled = false;
       cropFields.forEach(field => { if (field) field.disabled = false; });

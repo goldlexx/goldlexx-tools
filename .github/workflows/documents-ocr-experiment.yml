@@ -24,8 +24,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Install isolated candidate packages and record resolved lock
-        run: npm install --prefix experiments/ocr --ignore-scripts --no-audit --no-fund --save-exact
+      - name: Install locked isolated candidate packages
+        run: npm ci --prefix experiments/ocr --ignore-scripts --no-audit --no-fund
       - run: node scripts/stage-release-pdf-engines.mjs
       - run: node experiments/ocr/stage.mjs
       - run: npx playwright install --with-deps chromium

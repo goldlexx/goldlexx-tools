@@ -140,6 +140,10 @@ export class VideoDispatcher {
     );
   }
 
+  gifToVideo(file: File, format: VideoOutputFormatId, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoConversionResult> {
+    return this.run(jobId => ({ type: 'gif-to-video', jobId, file, format }), message => message.type === 'converted' ? message.result : undefined, signal, onProgress, videoLimits.conversionTimeoutMs);
+  }
+
   createGif(file: File, options: GifOptions, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<GifResult> {
     return this.run(
       jobId => ({ type: 'video-to-gif', jobId, file, options }),

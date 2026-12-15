@@ -81,6 +81,14 @@ export const videoTools = [
     ru: ['Видео в GIF', 'Создайте анимированный GIF из фрагмента видео, выбрав размер и частоту кадров.', 'GIF · До 10 секунд'],
     en: ['Video to GIF', 'Create an animated GIF from a video clip with adjustable size and frame rate.', 'GIF · Up to 10 seconds'],
   },
+  {
+    id: 'gif-video',
+    route: 'gif-to-video',
+    icon: 'video',
+    category: 'convert',
+    ru: ['GIF в видео', 'Преобразуйте GIF-анимацию в MP4 или WebM, сохранив её длительность.', 'MP4 · WebM · Без звука'],
+    en: ['GIF to video', 'Convert GIF animations to MP4 or WebM, preserving their duration.', 'MP4 · WebM · No audio'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

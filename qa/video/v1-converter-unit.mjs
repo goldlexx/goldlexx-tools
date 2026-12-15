@@ -238,4 +238,13 @@ await test('GIF worker receives clip options and returns the encoded animation',
   assert.equal(await pending, gif);
 });
 
+await test('GIF to video uses the selected container and the existing result lifecycle', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.gifToVideo(inputFile, 'webm');
+  assert.equal(worker.messages[0].type, 'gif-to-video');
+  assert.equal(worker.messages[0].format, 'webm');
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
+  assert.equal((await pending).audioCodec, null);
+});
 console.log('VIDEO V1 converter unit checks passed:', checks);

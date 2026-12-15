@@ -548,6 +548,29 @@ try {
   }, Array.from(gifBytes));
   assert.deepEqual(decodedGif, { frames: 8, width: 320, height: 180 });
   console.log('VIDEO GIF checks passed: duration validation, animation decoding, dimensions, frame count and download.');
+  await page.goto(origin + '/gif-to-video/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /GIF в видео/);
+  await page.goto(origin + '/en/gif-to-video/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /GIF to video/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'animation.gif', mimeType: 'image/gif', buffer: gifBytes });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => {
+    const v = document.querySelector('#video-converter-preview');
+    return v && v.readyState >= 2 && v.videoWidth === 320 && v.videoHeight === 180;
+  });
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /No track/i);
+  const [animationVideoDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.equal(await animationVideoDownload.failure(), null);
+  const animationVideo = await readFile(await animationVideoDownload.path());
+  await inspector.locator('#video-file').setInputFiles({ name: 'animation.webm', mimeType: 'video/webm', buffer: animationVideo });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-info-resolution').textContent(), /320\s*×\s*180/);
+  assert.match(await inspector.locator('#video-info-track-count').textContent(), /:\s*1\s*$/);
+  const gifVideoDuration = await page.locator('#video-converter-preview').evaluate(v => v.duration);
+  assert.ok(Math.abs(gifVideoDuration - 0.8) < 0.12, 'GIF video duration mismatch: ' + gifVideoDuration);
+  console.log('GIF to VIDEO checks passed: actual GIF input, decoded video, duration, dimensions and no audio.');
 
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });

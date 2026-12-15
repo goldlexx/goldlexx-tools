@@ -93,3 +93,5 @@
 #video-crop-area[hidden] { display: none; }
 
 #video-frame-image { display: block; max-width: 100%; max-height: 480px; width: auto; height: auto; object-fit: contain; margin: 12px auto; border-radius: 8px; }
+
+#video-gif-source { display: block; max-width: 100%; max-height: 420px; width: auto; height: auto; object-fit: contain; margin: 12px auto; border-radius: 8px; }

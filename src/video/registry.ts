@@ -137,6 +137,14 @@ export const videoTools = [
     ru: ['Добавление звука к видео', 'Замените исходный звук или добавьте музыку, настройте громкость дорожек.', 'MP4 · WebM · Замена и микширование'],
     en: ['Add audio to video', 'Replace the original sound or mix in music with adjustable track volumes.', 'MP4 · WebM · Replace or mix'],
   },
+  {
+    id: 'video-split',
+    route: 'split',
+    icon: 'audio-trim',
+    category: 'edit',
+    ru: ['Разделение видео', 'Разделите видео на равные части, по длительности или по выбранным отметкам.', 'MP4 · WebM · 2–10 частей'],
+    en: ['Split video', 'Split a video into equal parts, by duration or at selected timestamps.', 'MP4 · WebM · 2–10 parts'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

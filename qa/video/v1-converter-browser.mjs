@@ -803,6 +803,58 @@ try {
   assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
   console.log('VIDEO sound checks passed: WAV input, replace and mix, duration, audio track and download.');
 
+  await page.goto(origin + '/split/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Разделение видео/);
+  await page.goto(origin + '/en/split/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Split video/);
+  await page.locator('#video-split-file').setInputFiles({ name: 'colors.webm', mimeType: 'video/webm', buffer: colorVideo });
+  await page.locator('#video-split-format').selectOption('webm');
+  await page.locator('#video-split-mode').selectOption('marks');
+  await page.locator('#video-split-marks').fill('0.5; 0.2');
+  await page.locator('#video-split-start').click();
+  await page.locator('#video-split-status[data-state="error"]').waitFor({ timeout: 30000 });
+  await page.locator('#video-split-marks').fill('0.5');
+  await page.locator('#video-split-start').click();
+  await page.locator('#video-split-status[data-state="ready"]').waitFor({ timeout: 120000 });
+  assert.equal(await page.locator('#video-split-list li').count(), 2);
+  for (let i = 0; i < 2; i++) {
+    const item = page.locator('#video-split-list li').nth(i);
+    const pixels = await item.locator('video').evaluate(async v => {
+      if (v.readyState < 2) await new Promise(resolve => v.addEventListener('loadeddata', resolve, { once: true }));
+      await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = 0.2; });
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const ctx = c.getContext('2d'); ctx.drawImage(v, 0, 0);
+      return { duration: v.duration, pixel: Array.from(ctx.getImageData(32, 32, 1, 1).data) };
+    });
+    assert.ok(Math.abs(pixels.duration - 0.5) < 0.15);
+    assert.ok(i === 0 ? pixels.pixel[0] > 170 && pixels.pixel[2] < 85 : pixels.pixel[2] > 170 && pixels.pixel[0] < 85);
+    const [download] = await Promise.all([page.waitForEvent('download'), item.locator('a').click()]);
+    assert.equal(await download.failure(), null);
+    assert.match(download.suggestedFilename(), new RegExp('-part-0' + (i + 1) + '\\.webm
+
+  for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+    }));
+    assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow at ' + width + 'px: ' + JSON.stringify(dimensions));
+  }
+
+  assert.deepEqual(uploads, [], 'Unexpected non-GET network requests: ' + uploads.join(', '));
+  assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join(' | '));
+  await context.close();
+  console.log('VIDEO V1 converter browser checks passed: WebM conversion, downloaded-file reinspection, optional MP4 transcode, storage cleanup and responsive layout.');
+} finally {
+  if (browser) await browser.close();
+  server.kill('SIGTERM');
+}
+));
+  }
+  await page.locator('#video-split-mode').selectOption('count');
+  assert.equal(await page.locator('#video-split-result').isVisible(), false);
+  console.log('VIDEO split checks passed: invalid markers, decoded parts, boundaries, downloads and invalidation.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

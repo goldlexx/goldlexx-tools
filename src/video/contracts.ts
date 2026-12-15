@@ -79,6 +79,8 @@ export type VideoInputProfile = {
   outputAudioCodecs: string[];
 };
 
+export type SplitOptions = { mode: 'count'; count: number } | { mode: 'interval'; seconds: number } | { mode: 'marks'; marks: number[] };
+export type SplitPart = { start: number; end: number; result: VideoConversionResult };
 export type SoundOptions = { mode: 'replace' | 'mix'; volume: number; originalVolume: number };
 export type SpeedOptions = { factor: number; mute: boolean };
 export type MergeOptions = { width: number; height: number; fit: 'contain' | 'cover' };
@@ -91,6 +93,7 @@ export type FrameResult = { file: File; width: number; height: number; timestamp
 export type VideoWorkerRequest =
   | { type: 'probe'; jobId: string; file: File }
   | { type: 'convert'; jobId: string; file: File; format: VideoOutputFormatId; options?: VideoConversionOptions }
+  | { type: 'split-video'; jobId: string; file: File; format: VideoOutputFormatId; options: SplitOptions }
   | { type: 'sound-video'; jobId: string; file: File; audio: File; format: VideoOutputFormatId; options: SoundOptions }
   | { type: 'speed-video'; jobId: string; file: File; format: VideoOutputFormatId; options: SpeedOptions }
   | { type: 'merge-video'; jobId: string; files: File[]; format: VideoOutputFormatId; options: MergeOptions }
@@ -106,6 +109,7 @@ export type VideoWorkerResponse =
   | { type: 'progress'; jobId: string; progress: VideoProgress }
   | { type: 'complete'; jobId: string; profile: VideoInputProfile }
   | { type: 'converted'; jobId: string; result: VideoConversionResult }
+  | { type: 'split-created'; jobId: string; parts: SplitPart[] }
   | { type: 'gif-created'; jobId: string; result: GifResult }
   | { type: 'frame-extracted'; jobId: string; result: FrameResult }
   | { type: 'failed'; jobId: string; code: VideoErrorCode };

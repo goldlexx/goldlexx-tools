@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { isValidVideoTransform, videoTransformOptions } from '../../src/video/transform-options.ts';
 import { isValidVideoResize } from '../../src/video/resize-options.ts';
+import { planVideoSplit } from '../../src/video/split-options.ts';
 import { VideoDispatcher, VideoError } from '../../src/video/dispatcher.ts';
 
 let checks = 0;
@@ -311,5 +312,21 @@ await test('sound edit sends both files and mix controls', async () => {
   assert.deepEqual(worker.messages[0].options, options);
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
   assert.equal(await pending, result);
+});
+await test('split planning covers the entire source with validated boundaries', () => {
+  assert.deepEqual(planVideoSplit(6, { mode: 'count', count: 3 }), [{ start: 0, end: 2 }, { start: 2, end: 4 }, { start: 4, end: 6 }]);
+  assert.deepEqual(planVideoSplit(5, { mode: 'interval', seconds: 2 }), [{ start: 0, end: 2 }, { start: 2, end: 4 }, { start: 4, end: 5 }]);
+  assert.deepEqual(planVideoSplit(5, { mode: 'marks', marks: [1, 3] }), [{ start: 0, end: 1 }, { start: 1, end: 3 }, { start: 3, end: 5 }]);
+  for (const options of [{ mode: 'count', count: 11 }, { mode: 'interval', seconds: 0.26 }, { mode: 'marks', marks: [3, 1] }, { mode: 'marks', marks: [0] }, { mode: 'marks', marks: [5] }, { mode: 'marks', marks: [4.9] }]) assert.throws(() => planVideoSplit(5, options));
+});
+await test('split dispatcher forwards the job and returns all parts', async () => {
+  const worker = new FakeWorker(), dispatcher = new VideoDispatcher(() => worker);
+  const options = { mode: 'count', count: 2 };
+  const pending = dispatcher.split(inputFile, 'webm', options);
+  assert.equal(worker.messages[0].type, 'split-video');
+  assert.deepEqual(worker.messages[0].options, options);
+  const parts = [{ start: 0, end: 1, result }, { start: 1, end: 2, result }];
+  worker.emit({ type: 'split-created', jobId: worker.messages[0].jobId, parts });
+  assert.equal(await pending, parts);
 });
 console.log('VIDEO V1 converter unit checks passed:', checks);

@@ -1,6 +1,6 @@
 import type {
   VideoConversionResult, VideoConversionOptions, VideoErrorCode, VideoInputProfile, VideoOutputFormatId,
-  VideoProgress, VideoWorkerRequest, VideoWorkerResponse, FrameOptions, FrameResult, GifOptions, GifResult, SlideshowOptions, MergeOptions, SpeedOptions, SoundOptions,
+  VideoProgress, VideoWorkerRequest, VideoWorkerResponse, FrameOptions, FrameResult, GifOptions, GifResult, SlideshowOptions, MergeOptions, SpeedOptions, SoundOptions, SplitOptions, SplitPart,
 } from './contracts.ts';
 import { videoLimits } from './limits.ts';
 import { releaseVideoOutput } from './output-storage.ts';
@@ -87,6 +87,7 @@ export class VideoDispatcher {
         } else {
           if (pendingCancelCode) {
             if (message.type === 'converted') void releaseVideoOutput(message.result.temporaryEntry);
+            if (message.type === 'split-created') for (const part of message.parts) void releaseVideoOutput(part.result.temporaryEntry);
             finish(new VideoError(pendingCancelCode));
             return;
           }
@@ -138,6 +139,10 @@ export class VideoDispatcher {
       signal,
       onProgress,
     );
+  }
+
+  split(file: File, format: VideoOutputFormatId, options: SplitOptions, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<SplitPart[]> {
+    return this.run(jobId => ({ type: 'split-video', jobId, file, format, options }), message => message.type === 'split-created' ? message.parts : undefined, signal, onProgress, videoLimits.conversionTimeoutMs);
   }
 
   sound(file: File, audio: File, format: VideoOutputFormatId, options: SoundOptions, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoConversionResult> {

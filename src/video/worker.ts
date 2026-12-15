@@ -1,5 +1,6 @@
 import { probeVideo, VideoEngineError } from './engine.ts';
 import { loopVideo } from './loop-engine.ts';
+import { splitVideo, releaseSplitParts } from './split-engine.ts';
 import { addVideoSound } from './merge-engine.ts';
 import { changeVideoSpeed } from './merge-engine.ts';
 import { mergeVideos } from './merge-engine.ts';
@@ -47,6 +48,20 @@ scope.onmessage = event => {
       if (!signal.aborted) scope.postMessage({ type: 'complete', jobId, profile });
     }).catch(error => {
       const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'input-invalid';
+      scope.postMessage({ type: 'failed', jobId, code });
+    }).finally(clear);
+    return;
+  }
+
+  if (request.type === 'split-video') {
+    void splitVideo(request.file, request.format, request.options, signal, progress => {
+      if (!signal.aborted) scope.postMessage({ type: 'progress', jobId, progress });
+    }).then(async parts => {
+      if (signal.aborted) { await releaseSplitParts(parts); throw new VideoEngineError('cancelled'); }
+      try { scope.postMessage({ type: 'split-created', jobId, parts }); }
+      catch (error) { await releaseSplitParts(parts); throw error; }
+    }).catch(error => {
+      const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'conversion-failed';
       scope.postMessage({ type: 'failed', jobId, code });
     }).finally(clear);
     return;

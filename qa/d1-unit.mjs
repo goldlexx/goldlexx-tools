@@ -30,7 +30,7 @@ for (const base of ['/', '/image-tools/']) for (const lang of ['ru', 'en']) {
     for (const planned of plannedDocumentTools) assert.ok(!html.includes(`href="${base.slice(0,-1)}${documentToolPath(planned.id,lang)}"`));
     const catalog = catalogContent(lang,base);
     assert.equal((catalog.match(/class="tool-card feat-card"/g) ?? []).length,4);
-    assert.equal((catalog.match(/class="tool-card compact-tile"/g) ?? []).length,10);
+    assert.equal((catalog.match(/class="tool-card compact-tile"/g) ?? []).length,12);
     assert.ok(!html.includes('<!--DOCUMENT_'));
   });
   await test(`privacy routing ${base} ${lang}`, () => {

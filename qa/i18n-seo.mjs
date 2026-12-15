@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DEFAULT_SITE_ORIGIN, SUPPORT_DONATE_URL, getLocale, localizedToolPath } from '../src/i18n.ts';
 import { tools } from '../src/tools.ts';
-import { activeDocumentIds, documentsPath, documentToolPath } from '../src/documents/registry.ts';
+import { publicDocumentIds, documentsPath, documentToolPath } from '../src/documents/registry.ts';
 
 export const portalSeoExpected = {
   ru:{title:'GOLDLEXX TOOLS — бесплатные инструменты для фото, PDF и аудио онлайн',heading:'Инструменты для фото, PDF и аудио онлайн',description:'Бесплатные инструменты для фото, PDF и аудио: сжатие, обрезка и конвертация изображений, объединение, разделение и защита PDF, обработка аудиозаписей. Без регистрации; файлы остаются на устройстве.'},
@@ -25,14 +25,14 @@ export async function verifySeoArtifacts(distDir, base, originUrl) {
   assert.equal(sitemapRes.status, 200, 'sitemap.xml status');
   const sitemapXml = await sitemapRes.text();
   const locCount = (sitemapXml.match(/<loc>/g) ?? []).length;
-  assert.equal(locCount, 56, 'sitemap should list 26 photo and home URLs, 2 document catalogs, 2 portal URLs and 26 PDF tool URLs');
+  assert.equal(locCount, 60, 'sitemap includes 4 additional localized text tool URLs');
   assert.ok(!sitemapXml.includes('<lastmod>'), 'sitemap must omit synthetic per-build lastmod tags');
 
-  // Preserve the exact existing 56 URLs, not merely the count.
-  const pathFactories=[l=>directionPath('portal',l),l=>directionPath('images',l),...tools.map(t=>l=>localizedToolPath(t.id,l)),l=>documentsPath(l),...activeDocumentIds.map(id=>l=>documentToolPath(id,l))];
+  // Preserve existing URLs and add the four text utility URLs.
+  const pathFactories=[l=>directionPath('portal',l),l=>directionPath('images',l),...tools.map(t=>l=>localizedToolPath(t.id,l)),l=>documentsPath(l),...publicDocumentIds.map(id=>l=>documentToolPath(id,l))];
   const canonicalFor=(path,l)=>siteOrigin+baseNoSlash+path(l);
   const expectedUrls=pathFactories.flatMap(path=>['ru','en'].map(l=>canonicalFor(path,l)));
-  assert.equal(new Set(expectedUrls).size,56);
+  assert.equal(new Set(expectedUrls).size,60);
   assert.deepEqual([...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]).sort(),expectedUrls.sort());
   for(const path of pathFactories)for(const lang of ['ru','en']){
     const entry=[...sitemapXml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).find(x=>x.includes('<loc>'+canonicalFor(path,lang)+'</loc>'));

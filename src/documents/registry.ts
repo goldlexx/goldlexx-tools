@@ -33,4 +33,15 @@ export function isActiveDocumentId(id: string): id is ActiveDocumentId { return 
 export const activeDocumentTools = activeDocumentIds.map(id=>documentTools.find(tool=>tool.id===id)!);
 export const plannedDocumentTools = documentTools.filter(tool => !isActiveDocumentId(tool.id));
 export const documentsPath = (lang: 'ru' | 'en') => lang === 'en' ? '/en/documents/' : '/documents/';
-export const documentToolPath = (id: PlannedDocumentId, lang: 'ru' | 'en') => documentsPath(lang) + id + '/';
+// Text tools are not PDF engine operations. Keep their registry and runtime separate.
+export const textDocumentIds = ['word-counter','text-compare'] as const;
+export type TextDocumentId = typeof textDocumentIds[number];
+export function isTextDocumentId(id:string):id is TextDocumentId {
+  return (textDocumentIds as readonly string[]).includes(id);
+}
+export type PublicDocumentId = ActiveDocumentId | TextDocumentId;
+export const publicDocumentIds = [...activeDocumentIds,...textDocumentIds] as const;
+export function isPublicDocumentId(id:string):id is PublicDocumentId {
+  return isActiveDocumentId(id)||isTextDocumentId(id);
+}
+export const documentToolPath = (id: PlannedDocumentId | TextDocumentId, lang: 'ru' | 'en') => documentsPath(lang) + id + '/';

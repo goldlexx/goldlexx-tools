@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {countText,compareText,MAX_TEXT_LENGTH,MAX_DIFF_LINES} from '../src/documents/text-core.ts';
+import {documentCatalogItems,renderDocumentHtml} from '../src/documents/catalog.ts';
+import {readFile} from 'node:fs/promises';
+assert.deepEqual(countText('','ru'),{words:0,characters:0,withoutSpaces:0,lines:0});
+assert.deepEqual(countText('Привет мир!\r\n😀','ru'),{words:2,characters:13,withoutSpaces:11,lines:2});
+assert.deepEqual(countText('one two','en'),{words:2,characters:7,withoutSpaces:6,lines:1});
+assert.deepEqual(compareText('a\r\nb','a\nc'),[{kind:'same',text:'a'},{kind:'remove',text:'b'},{kind:'add',text:'c'}]);
+assert.deepEqual(compareText('','<script>'),[{kind:'add',text:'<script>'}]);
+assert.deepEqual(compareText('x\nx','x'),[{kind:'same',text:'x'},{kind:'remove',text:'x'}]);
+assert.throws(()=>compareText('a\n'.repeat(MAX_DIFF_LINES),''),RangeError);
+assert.throws(()=>countText('x'.repeat(MAX_TEXT_LENGTH+1),'en'),RangeError);
+const large=Array.from({length:MAX_DIFF_LINES},(_,i)=>'line '+i).join('\n');
+assert.equal(compareText(large,large).length,MAX_DIFF_LINES);
+const template=await readFile(new URL('../documents.html',import.meta.url),'utf8');
+for(const lang of ['ru','en']){
+ const docs=documentCatalogItems(lang,'/');assert.equal(docs[0].id,'word-counter');assert.equal(docs[5].id,'text-compare');
+ for(const id of ['word-counter','text-compare']){
+  const html=renderDocumentHtml(template,lang,'/','https://docs.goldlexx.ru',id);
+  assert.ok(html.includes('data-document-tool="'+id+'"'));
+  assert.ok(html.includes('rel="canonical" href="https://docs.goldlexx.ru/'+(lang==='en'?'en/':'')+'documents/'+id+'/"'));
+  assert.ok(html.includes('hreflang="en" href="https://docs.goldlexx.ru/en/documents/'+id+'/"'));
+  assert.ok(html.includes('id="text-before"'));
+  assert.ok(html.includes('Content-Security-Policy'));
+  assert.doesNotMatch(html,/mc\.yandex|metrika/);
+ }
+}
+console.log('Text tools: Unicode, line diff, limits, catalog and static routes passed');

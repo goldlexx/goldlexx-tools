@@ -8,6 +8,8 @@ import { readInitialTheme, saveThemePreference } from '../ui/theme.ts';
 import { applyHeaderTheme, bindHeaderMenu, renderHeader, renderFooter, bindPrivatePrivacy } from '../ui/shell.ts';
 import { bindToolSearch } from '../ui/tool-search.ts';
 import { mountDocumentCatalog } from './catalog-ui.ts';
+import { isTextDocumentId } from './registry.ts';
+import { mountTextWorkspace } from './text-workspace.ts';
 
 // No import of the image SPA or analytics. Tool modules only on their own route.
 const en = document.documentElement.lang === 'en';
@@ -36,6 +38,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWo
 
 const workspace=document.querySelector<HTMLElement>('#document-workspace');
 const tool=workspace?.dataset.documentTool;
+if(workspace&&tool&&isTextDocumentId(tool)) mountTextWorkspace(workspace,lang,tool);
 if(workspace&&tool&&(isBasicDocumentId(tool)||isExtendedDocumentId(tool)||isSecurityDocumentId(tool)||isOverlayDocumentId(tool))){
   const loading=document.createElement('p');
   loading.textContent=en?'Loading workspace…':'Загрузка рабочей области…';

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { tools } from '../src/tools.ts';
-import { activeDocumentIds } from '../src/documents/registry.ts';
+import { publicDocumentIds } from '../src/documents/registry.ts';
 
 const routeCases = [
   ['combined', '', '/image-tools/en/photo/', '/image-tools/en/documents/', '/image-tools/en/photo-to-pdf/', '/image-tools/en/documents/pdf-merge/'],
@@ -95,7 +95,7 @@ if (process.argv.includes('--artifacts')) {
   const audioOrigin = 'https://audio.goldlexx.ru';
   const portalOrigin = 'https://tools.goldlexx.ru';
   const photoPaths = tools.map(tool => `/${tool.id}/`);
-  const docPaths = activeDocumentIds.map(id => `/documents/${id}/`);
+  const docPaths = publicDocumentIds.map(id => `/documents/${id}/`);
   for (const [mode, host, ruPaths] of [
     ['portal', 'tools.goldlexx.ru', ['/']],
     ['photo', 'photo.goldlexx.ru', ['/', ...photoPaths]],

@@ -4,20 +4,21 @@ import { getLocale, localizedToolPath, type Lang } from '../i18n.ts';
 import { icon } from '../ui/icons.ts';
 import { catalogIntro, catalogTabs, catalogSections, documentCatalogIds, faqBody, relatedLinks, escapeCatalogText as esc, type CatalogItem } from '../ui/catalog-components.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
-import { documentToolPath, isActiveDocumentId, type ActiveDocumentId } from './registry.ts';
+import { documentToolPath, isActiveDocumentId, isTextDocumentId, textDocumentIds, type ActiveDocumentId, type PublicDocumentId } from './registry.ts';
+import { textToolCopy, renderTextWorkspace } from './text-copy.ts';
 import { basicCopy, toolWarning } from './basic-copy.ts';
 import { documentPrivacyHead } from './privacy.ts';
 
 export const documentCopy = {
   ru: { section: 'Разделы инструментов', images: 'Фото', documents: 'Документы', title: 'Инструменты для документов в браузере',
     description: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
-    seoDescription: 'Бесплатные PDF-инструменты в браузере: объединение, разделение, сжатие, поворот, защита паролем, подпись и водяные знаки локально на устройстве.',
+    seoDescription: 'Бесплатные инструменты для текста и PDF в браузере: объединение, разделение, сжатие, поворот, защита паролем, подпись и водяные знаки локально на устройстве.',
     ogImageAlt: 'DOCUMENT TOOLS — локальные инструменты для работы с PDF в браузере без загрузки на сервер',
     available: 'Доступные инструменты', open: 'Открыть инструмент', privacy: 'Документы не отправляются на сервер. Аналитика отключена.',
     more: 'Новые PDF-инструменты появятся после проверки качества и безопасности.', licenses: 'Лицензии', skip: 'Перейти к инструментам', language: 'Выбор языка', light: 'Переключить на светлую тему', dark: 'Переключить на тёмную тему' },
   en: { section: 'Tool sections', images: 'Images', documents: 'Documents', title: 'Document tools in your browser',
     description: 'Free, no sign-up. Files stay on your device.',
-    seoDescription: 'Free browser PDF tools: merge, split, compress, rotate, protect with a password, sign, number, and watermark documents locally on your device.',
+    seoDescription: 'Free browser text and PDF tools: merge, split, compress, rotate, protect with a password, sign, number, and watermark documents locally on your device.',
     ogImageAlt: 'DOCUMENT TOOLS — client-side PDF tools running locally in your browser without uploads',
     available: 'Available tools', open: 'Open tool', privacy: 'Documents are not uploaded. Analytics is disabled.',
     more: 'New PDF tools will be added after quality and security checks.', licenses: 'Licenses', skip: 'Skip to tools', language: 'Choose language', light: 'Switch to light theme', dark: 'Switch to dark theme' },
@@ -25,7 +26,7 @@ export const documentCopy = {
 const catalogGroups = {
   all: { ru: 'Все', en: 'All' },
   pages: { ru: 'Страницы', en: 'Pages' },
-  convert: { ru: 'Конвертация', en: 'Conversion' },
+  convert: { ru: 'Текст и форматы', en: 'Text & formats' },
   optimize: { ru: 'Сжатие', en: 'Compression' },
   security: { ru: 'Защита', en: 'Security' },
   annotate: { ru: 'Оформление', en: 'Page design' },
@@ -56,11 +57,11 @@ const documentDetails = {
 
 // Google US monthly search estimates (OpenSEO, 2026-12-15); one representative query per tool.
 export const documentDemandOrder = [
-  'photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress','pdf-split',
+  'word-counter','photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress','text-compare','pdf-split',
   'pdf-organize','pdf-signature','pdf-unlock','pdf-rotate','pdf-text',
   'pdf-protect','pdf-number','pdf-watermark','pdf-compress-target',
 ] as const;
-export const documentFeaturedIds = ['photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress'] as const;
+export const documentFeaturedIds = ['word-counter','photo-to-pdf','pdf-merge','pdf-to-images'] as const;
 const featuredIds:readonly string[]=documentFeaturedIds;
 const priority:readonly string[]=documentDemandOrder;
 
@@ -89,6 +90,11 @@ export function documentCatalogItems(lang: Lang, base: string) {
       featured: featuredIds.includes(item.id),
     }];
   });
+  for(const id of textDocumentIds){
+    const loc=textToolCopy[lang][id];
+    items.push({id,direction:'documents',href:directionHref('documents',base,documentToolPath(id,lang)),iconName:id,
+      category:'convert',title:loc.title,description:loc.description,meta:loc.meta,searchText:[textToolCopy.ru[id].title,textToolCopy.en[id].title,loc.description,loc.meta].join(' '),featured:featuredIds.includes(id)});
+  }
   const rank=(id:string)=>priority.includes(id)?priority.indexOf(id):priority.length;
   return items.sort((a,b)=>rank(a.id)-rank(b.id));
 }
@@ -125,11 +131,11 @@ export interface DocumentVerification {
   yandex?: string;
 }
 
-export function renderDocumentHtml(template: string, lang: Lang, base: string, origin: string, tool?: ActiveDocumentId, verification: DocumentVerification = {}) {
+export function renderDocumentHtml(template: string, lang: Lang, base: string, origin: string, tool?: PublicDocumentId, verification: DocumentVerification = {}) {
   const t = documentCopy[lang], prefix = base.slice(0, -1);
   const path = (l: Lang) => tool ? documentToolPath(tool,l) : directionPath('documents',l);
   const ru = origin + prefix + path('ru'), en = origin + prefix + path('en');
-  const copy = tool ? basicCopy[lang][tool] : t;
+  const copy = tool ? isTextDocumentId(tool)?textToolCopy[lang][tool]:basicCopy[lang][tool] : t;
   const seoTitle = `${copy.title} — DOCUMENT TOOLS`;
   const seoDesc = copy.seoDescription;
   const canonical = lang === 'ru' ? ru : en;
@@ -203,7 +209,7 @@ export function renderDocumentHtml(template: string, lang: Lang, base: string, o
     .replace('<!--DOCUMENT_PRIVACY-->', documentPrivacyHead)
     .replace('<!--DOCUMENT_SKIP-->', t.skip)
     .replace('<div id="shared-header-slot"></div>', renderHeader(lang,base,'documents',tool))
-    .replace('<!--DOCUMENT_CONTENT-->', tool ? toolContent(tool,lang,base) : catalogContent(lang,base))
+    .replace('<!--DOCUMENT_CONTENT-->', tool ? isTextDocumentId(tool)?renderTextWorkspace(tool,lang,base):toolContent(tool,lang,base) : catalogContent(lang,base))
     .replace('<div id="shared-footer-slot"></div>',renderFooter(lang,base,true));
 }
 

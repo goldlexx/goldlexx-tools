@@ -70,3 +70,21 @@
 .doc-overlay-preview { display:grid; place-items:center; min-width:0; background:var(--bg-stage); padding:8px; margin-block:8px 12px; border-radius:var(--radius-sm); }
 .doc-overlay-preview canvas { display:block; max-width:100%; height:auto; background:#fff; }
 .doc-overlay-field input[type="file"] { overflow:hidden; }
+
+/* Text utilities share the private document shell, without PDF workers. */
+.text-workspace { display:grid; gap:16px; min-width:0; }
+.text-fields { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); }
+.text-field { display:grid; gap:8px; min-width:0; }
+.text-field textarea { box-sizing:border-box; width:100%; min-height:200px; resize:vertical; padding:12px; font:inherit; font-size:max(16px,1rem); color:var(--ink-primary); background:var(--bg-surface); border:1px solid var(--border-strong); border-radius:var(--radius-sm); }
+.text-field input[type=file] { width:100%; min-width:0; max-width:100%; font:inherit; }
+.text-workspace :is(textarea,input,button):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.text-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr)); gap:8px; margin:0; }
+.text-stats div { padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm); min-width:0; }
+.text-stats dt { color:var(--ink-secondary); font-size:.875rem; overflow-wrap:anywhere; }
+.text-stats dd { margin:4px 0 0; font-size:1.35rem; font-weight:600; }
+.text-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.text-diff { margin:0; padding:0; list-style:none; max-height:480px; overflow:auto; border:1px solid var(--border); border-radius:var(--radius-sm); }
+.text-diff li { white-space:pre-wrap; overflow-wrap:anywhere; padding:6px 10px; font-family:monospace; border-bottom:1px solid var(--border); }
+.text-diff [data-kind=remove] { text-decoration:line-through; border-inline-start:4px solid #c64646; }
+.text-diff [data-kind=add] { border-inline-start:4px solid #258557; font-weight:600; }
+.text-diff:empty { display:none; }

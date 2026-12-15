@@ -11,7 +11,7 @@ import { catalogIntro, faqBody } from '../src/ui/catalog-components.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../src/ui/shell.ts';
 import { renderCropSsr, renderToolSeoSection } from '../src/ui/workspace.ts';
 import { base, includeDocuments, includePhotos, includePortal, includeAudio, outDir, siteOrigin as origin } from './base.mjs';
-import { documentToolPath, activeDocumentTools, isActiveDocumentId } from '../src/documents/registry.ts';
+import { documentToolPath, publicDocumentIds, isPublicDocumentId } from '../src/documents/registry.ts';
 import { renderDocumentHtml } from '../src/documents/catalog.ts';
 import { documentPrivacyHead } from '../src/documents/privacy.ts';
 import { verifiedPdfAssets, approvedPdfAssets, sha256 } from './pdf-assets.mjs';
@@ -311,8 +311,8 @@ if (includeDocuments) {
     await writeFile(new URL(relDir + 'index.html', dist), html);
     if (!includePortal) precache.set(urlPath, relDir + 'index.html');
     sitemapEntries.push({ id: 'documents', lang, urlPath });
-    for (const tool of activeDocumentTools) {
-      const id=tool.id; if(!isActiveDocumentId(id)) throw new Error('Invalid public PDF route');
+    for (const id of publicDocumentIds) {
+      if(!isPublicDocumentId(id)) throw new Error('Invalid public document route');
       const toolPath=documentToolPath(id,lang);
       const path=base.slice(0,-1)+toolPath;
       const dir=toolPath.slice(1);
@@ -400,7 +400,7 @@ const robotsTxt = `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}sitemap.x
 await writeFile(new URL('robots.txt', dist), robotsTxt);
 
 const sitemapUrls = sitemapEntries.map(({ id, lang, urlPath }) => {
-  const pathFor = l => id === 'portal' ? directionPath('portal',l) : id === 'home' ? directionPath('images',l) : id === 'documents' ? directionPath('documents',l) : isActiveDocumentId(id) ? documentToolPath(id,l) : localizedToolPath(id, l);
+  const pathFor = l => id === 'portal' ? directionPath('portal',l) : id === 'home' ? directionPath('images',l) : id === 'documents' ? directionPath('documents',l) : isPublicDocumentId(id) ? documentToolPath(id,l) : localizedToolPath(id, l);
   const ruHref = origin + base.slice(0, -1) + pathFor('ru');
   const enHref = origin + base.slice(0, -1) + pathFor('en');
   const loc = origin + urlPath;

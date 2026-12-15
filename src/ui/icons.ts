@@ -23,6 +23,8 @@ const paths: Record<string, string> = {
   'pdf-protect': '<path d="M4 3h9l4 4v2M4 3v18h5m4-18v4h4"/><rect x="11" y="13" width="10" height="8" rx="1.5"/><path d="M13 13v-2a3 3 0 0 1 6 0v2"/>',
   'pdf-compress-target': '<path d="M4 9V3h9l4 4v2m-4-6v4h4M4 13v8h5"/><circle cx="16" cy="16" r="5"/><path d="M16 13v6m-3-3h6"/>',
   'pdf-compress': '<path d="M8 3h8v18H8zM2 12h6m-2-2 2 2-2 2m16-2h-6m2-2-2 2 2 2"/>',
+  'word-counter': '<path d="M4 5h16M4 9h12M4 13h8M4 17h12M18 13v8m-3-5h6"/>',
+  'text-compare': '<path d="M3 4h7v16H3zM14 4h7v16h-7zM5 8h3m8 0h3m-14 4h3m8 4h3"/>',
   'pdf-text': '<path d="M5 3h9l5 5v13H5zM14 3v5h5M8 12h8m-8 4h6"/>',
   'pdf-to-images': '<path d="M4 15V3h9l4 4v3m-4-7v4h4"/><rect x="8" y="11" width="13" height="10" rx="2"/><path d="m10 18 3-3 2 2 2-2 2 2"/>',
   'pdf-organize': '<rect x="3" y="5" width="7" height="10" rx="1"/><rect x="14" y="9" width="7" height="10" rx="1"/><path d="M14 4h6m-2-2 2 2-2 2M4 20h6m-4-2-2 2 2 2"/>',

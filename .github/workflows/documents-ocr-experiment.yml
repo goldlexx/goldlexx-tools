@@ -1,0 +1,41 @@
+name: DOCUMENTS OCR experiment
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/ocr/**'
+      - '.github/workflows/documents-ocr-experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE_TOOLS_DIRECTION: documents
+      IMAGE_TOOLS_BASE: /
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install isolated candidate packages and record resolved lock
+        run: npm install --prefix experiments/ocr --ignore-scripts --no-audit --no-fund --save-exact
+      - run: node scripts/stage-release-pdf-engines.mjs
+      - run: node experiments/ocr/stage.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node experiments/ocr/browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ocr-experiment-report
+          path: |
+            qa-results/ocr/assets.json
+            qa-results/ocr/experimental-package-lock.json
+            qa-results/ocr/report.json
+          if-no-files-found: warn

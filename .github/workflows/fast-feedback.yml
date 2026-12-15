@@ -118,6 +118,7 @@ jobs:
           node qa/d6-shared-ui.mjs --static-only
           node qa/d1-unit.mjs
           node qa/text-tools-unit.mjs
+          node qa/form-prototype-unit.mjs
       - name: DOCUMENTS production Chromium smoke (RU/EN, responsive, offline and tool navigation)
         if: steps.changed.outputs.documents == 'true'
         env:

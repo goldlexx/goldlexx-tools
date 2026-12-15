@@ -7,7 +7,7 @@ export const cropCopy={
  ru:{title:'Кадрирование PDF',description:'Измените видимые поля всех страниц PDF без растеризации исходного содержимого.',seoDescription:'Кадрирование PDF онлайн: обрежьте видимые поля страниц локально, без отправки файла на сервер. Бесплатно.',meta:'Поля в процентах · Все страницы'},
  en:{title:'Crop PDF',description:'Adjust the visible margins of every PDF page without rasterizing the original content.',seoDescription:'Crop PDF pages online by adjusting visible margins locally. No file uploads or registration.',meta:'Percentage margins · All pages'}
 } as const;
-export function cropFaq(lang:Lang){return lang==='ru'?[['Удаляются ли обрезанные данные?','Нет. Кадрирование меняет видимую область (CropBox), но скрытый текст и изображения остаются в файле. Это не удаление конфиденциальных данных.']]:[['Does cropping remove hidden data?','No. Cropping changes the visible CropBox; hidden text and images remain in the file. This is not redaction.']] as const;}
+export function cropFaq(lang:Lang):readonly (readonly [string,string])[]{return lang==='ru'?[['Удаляются ли обрезанные данные?','Нет. Кадрирование меняет видимую область (CropBox), но скрытый текст и изображения остаются в файле. Это не удаление конфиденциальных данных.']]:[['Does cropping remove hidden data?','No. Cropping changes the visible CropBox; hidden text and images remain in the file. This is not redaction.']] as const;}
 export function renderCropWorkspace(lang:Lang,base:string){
  const ru=lang==='ru',t=cropCopy[lang],l=(r:string,e:string)=>esc(ru?r:e);
  const field=(id:string,r:string,e:string)=>'<label class="doc-overlay-field"><span>'+l(r,e)+' (%)</span><input id="crop-'+id+'" type="number" min="0" max="45" step="0.5" value="0" required></label>';

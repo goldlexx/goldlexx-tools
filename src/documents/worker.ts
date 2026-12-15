@@ -12,6 +12,12 @@ self.addEventListener('message', async (event: MessageEvent<DocumentCommand>) =>
   const emit = (message: DocumentEvent) => self.postMessage(message);
   try {
     if (job.operation !== 'inspect') {
+      if(job.operation==='pdf-crop'){
+        const {factory,wasmUrl}=await loadQpdfFactory();
+        const {executeCropPdf}=await import('./crop-operations.ts');
+        const result=await executeCropPdf(job,factory,wasmUrl,progress=>emit({id:job.id,type:'progress',progress}));
+        emit({id:job.id,type:'complete',result});return;
+      }
       if(isOverlayDocumentId(job.operation)){
         const {factory,wasmUrl}=await loadQpdfFactory();
         const {executeOverlayPdf}=await import('./overlay-operations.ts');

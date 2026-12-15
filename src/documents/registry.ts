@@ -44,9 +44,12 @@ export type TextDocumentId = typeof textDocumentIds[number];
 export function isTextDocumentId(id:string):id is TextDocumentId {
   return (textDocumentIds as readonly string[]).includes(id);
 }
-export type PublicDocumentId = ActiveDocumentId | TextDocumentId;
-export const publicDocumentIds = [...activeDocumentIds,...textDocumentIds] as const;
+export const extraPdfIds = ['pdf-crop'] as const;
+export type ExtraPdfId = typeof extraPdfIds[number];
+export function isExtraPdfId(id:string):id is ExtraPdfId {return (extraPdfIds as readonly string[]).includes(id);}
+export type PublicDocumentId = ActiveDocumentId | TextDocumentId | ExtraPdfId;
+export const publicDocumentIds = [...activeDocumentIds,...textDocumentIds,...extraPdfIds] as const;
 export function isPublicDocumentId(id:string):id is PublicDocumentId {
-  return isActiveDocumentId(id)||isTextDocumentId(id);
+  return isActiveDocumentId(id)||isTextDocumentId(id)||isExtraPdfId(id);
 }
-export const documentToolPath = (id: PlannedDocumentId | TextDocumentId, lang: 'ru' | 'en') => documentsPath(lang) + id + '/';
+export const documentToolPath = (id: PlannedDocumentId | TextDocumentId | ExtraPdfId, lang: 'ru' | 'en') => documentsPath(lang) + id + '/';

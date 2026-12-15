@@ -18,7 +18,7 @@ interface Probe { pages: Page[]; objects: Dict; file: string; version:string }
 
 // The only caller is a dedicated per-job Worker (Node QA injects the exact WASM factory).
 // Never accept paths, commands or passwords from the UI; MEMFS uses synthetic names.
-export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory, wasmUrl: string, progress: (p: DocumentProgress) => void, overlay?: {pages:readonly number[];name:string;create:(file:File)=>Promise<Uint8Array>}): Promise<DocumentResult> {
+export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory, wasmUrl: string, progress: (p: DocumentProgress) => void, overlay?: {pages:readonly number[];name:string;create:(file:File)=>Promise<Uint8Array>;mode?:'crop'}): Promise<DocumentResult> {
   const op = job.operation;
   if(overlay&&(op!=='pdf-info'||job.files.length!==1||job.files[0].size>25*1024*1024))return fail('input-limit');
   if (op !== 'pdf-info' && op !== 'pdf-merge' && op !== 'pdf-split' && op !== 'pdf-rotate' && op !== 'pdf-organize') return fail('unsupported');
@@ -195,7 +195,7 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
     }
     const allPages = inputs.flatMap(x => x.pages);
     if (op === 'pdf-info' && overlay) {
-      const first=inputs[0], selected=new Set(selectedPages(overlay.pages,first.pages.length));
+      const first=inputs[0], selected=new Set(overlay.mode==='crop'?first.pages.map((_,i)=>i+1):selectedPages(overlay.pages,first.pages.length));
       if(!/^1\.[0-7]$/.test(first.version))return fail('unsupported');
       progress({stage:'verify',completed:0,total:null});
       await fingerprints(first);
@@ -205,6 +205,19 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       progress({stage:'verify',completed:0,total:null});
       const result=probe(path,false);
       if(result.pages.length!==first.pages.length)return fail('verification-failed');
+      if(overlay.mode==='crop'){
+        for(const [i,p] of result.pages.entries()){
+          const old=first.pages[i],newBoxes=JSON.parse(p.box),oldBoxes=JSON.parse(old.box);
+          if(JSON.stringify(newBoxes[0])!==JSON.stringify(oldBoxes[0])||newBoxes[5]!==oldBoxes[5]||
+            p.rotation!==old.rotation||p.annots!==old.annots||p.fields!==old.fields||
+            p.width>old.width+1e-6||p.height>old.height+1e-6||
+            JSON.stringify(p.content)!==JSON.stringify(old.content))return fail('verification-failed');
+        }
+        await fingerprints(result);
+        if(result.pages.some((p,i)=>p.fingerprint!==first.pages[i].fingerprint))return fail('verification-failed');
+        progress({stage:'export',completed:1,total:1});
+        return {pageCount:result.pages.length,artifacts:[{name:safeArtifactName(overlay.name),blob:new Blob([new Uint8Array(bytes)],{type:'application/pdf'})}]};
+      }
       for(const [i,p] of result.pages.entries()){
         const old=first.pages[i],contents=arr(p.content),prior=arr(old.content),changed=selected.has(i+1);
         // Original stream references must survive in their original order. Only

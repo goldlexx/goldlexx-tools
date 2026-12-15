@@ -1,0 +1,16 @@
+import type {Lang} from '../i18n.ts';
+import {directionPath} from '../directions.ts';
+import {workspaceHeading} from '../ui/shell.ts';
+import {escapeCatalogText as esc,faqBody} from '../ui/catalog-components.ts';
+import {icon} from '../ui/icons.ts';
+export const cropCopy={
+ ru:{title:'Кадрирование PDF',description:'Измените видимые поля всех страниц PDF без растеризации исходного содержимого.',seoDescription:'Кадрирование PDF онлайн: обрежьте видимые поля страниц локально, без отправки файла на сервер. Бесплатно.',meta:'Поля в процентах · Все страницы'},
+ en:{title:'Crop PDF',description:'Adjust the visible margins of every PDF page without rasterizing the original content.',seoDescription:'Crop PDF pages online by adjusting visible margins locally. No file uploads or registration.',meta:'Percentage margins · All pages'}
+} as const;
+export function cropFaq(lang:Lang){return lang==='ru'?[['Удаляются ли обрезанные данные?','Нет. Кадрирование меняет видимую область (CropBox), но скрытый текст и изображения остаются в файле. Это не удаление конфиденциальных данных.']]:[['Does cropping remove hidden data?','No. Cropping changes the visible CropBox; hidden text and images remain in the file. This is not redaction.']] as const;}
+export function renderCropWorkspace(lang:Lang,base:string){
+ const ru=lang==='ru',t=cropCopy[lang],l=(r:string,e:string)=>esc(ru?r:e);
+ const field=(id:string,r:string,e:string)=>'<label class="doc-overlay-field"><span>'+l(r,e)+' (%)</span><input id="crop-'+id+'" type="number" min="0" max="45" step="0.5" value="0" required></label>';
+ return workspaceHeading(t.title,ru?'К документам':'Documents',base.slice(0,-1)+directionPath('documents',lang),{description:t.description})+
+ '<div class="container doc-tool"><div class="doc-panel text-workspace" id="document-workspace" data-document-tool="pdf-crop"><p>'+l('До 25 МБ и 100 страниц. Одинаковые процентные поля для всех страниц с учётом поворота.','Up to 25 MB and 100 pages. The same percentage margins apply to every page, accounting for rotation.')+'</p><div class="text-field"><label for="crop-file">'+l('Выбрать PDF','Choose PDF')+'</label><input id="crop-file" type="file" accept=".pdf,application/pdf" disabled></div><div class="doc-overlay-fields">'+field('left','Слева','Left')+field('right','Справа','Right')+field('top','Сверху','Top')+field('bottom','Снизу','Bottom')+'</div><label><input id="crop-ack" type="checkbox"> '+l('Понимаю, что скрытое содержимое остаётся в PDF.','I understand hidden content remains in the PDF.')+'</label><div class="text-actions"><button class="btn btn--primary" id="crop-run" type="button" disabled>'+l('Кадрировать','Crop')+'</button><button class="btn btn--secondary" id="crop-cancel" type="button" hidden>'+l('Отмена','Cancel')+'</button><button class="btn btn--secondary" id="crop-download" type="button" hidden>'+l('Скачать PDF','Download PDF')+'</button></div><p id="crop-status" role="status" aria-live="polite"></p></div><section class="u-faq">'+faqBody(ru?'Вопросы и ответы':'Questions and answers',cropFaq(lang))+'</section><div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+l('Файл обрабатывается локально.','Your file is processed locally.')+'</p></div></div>';
+}

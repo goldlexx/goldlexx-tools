@@ -39,6 +39,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !navigator.serviceWo
 const workspace=document.querySelector<HTMLElement>('#document-workspace');
 const tool=workspace?.dataset.documentTool;
 if(workspace&&tool&&isTextDocumentId(tool)) mountTextWorkspace(workspace,lang,tool);
+if(workspace&&tool==='pdf-crop'){
+  void import('./crop-workspace.ts').then(({mountCropWorkspace})=>mountCropWorkspace(workspace,lang)).catch(()=>{workspace.textContent=en?'Unable to load PDF crop.':'Не удалось загрузить кадрирование PDF.';});
+}
 if(workspace&&tool&&(isBasicDocumentId(tool)||isExtendedDocumentId(tool)||isSecurityDocumentId(tool)||isOverlayDocumentId(tool))){
   const loading=document.createElement('p');
   loading.textContent=en?'Loading workspace…':'Загрузка рабочей области…';

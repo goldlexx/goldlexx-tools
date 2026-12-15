@@ -62,7 +62,7 @@ jobs:
               src/audio/*|audio.html|scripts/audio-static.mjs|qa/audio/*)
                 audio=true
                 ;;
-              src/documents/basic.css|src/documents/basic-copy.ts|src/documents/catalog-ui.ts|src/documents/catalog.ts|src/documents/text-*.ts|src/documents/print-*.ts|src/documents/app.ts|src/documents/registry.ts|documents.html|qa/d6-shared-ui.mjs|qa/text-tools-unit.mjs|qa/d1-browser.mjs|qa/d1-unit.mjs)
+              src/documents/basic.css|src/documents/basic-copy.ts|src/documents/catalog-ui.ts|src/documents/catalog.ts|src/documents/text-*.ts|src/documents/print-*.ts|src/documents/crop-*.ts|src/documents/app.ts|src/documents/registry.ts|documents.html|qa/d6-shared-ui.mjs|qa/text-tools-unit.mjs|qa/d1-browser.mjs|qa/d1-unit.mjs)
                 documents=true
                 ;;
               src/portal-content.ts|index.html|portal.html|qa/portal-static.mjs|qa/portal-browser.mjs|qa/d7-directions.mjs)

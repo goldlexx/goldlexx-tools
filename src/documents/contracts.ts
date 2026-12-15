@@ -33,8 +33,9 @@ export interface DocumentOptionsMap {
   'pdf-signature': OverlayOptions;
   'pdf-number': OverlayOptions;
   'pdf-text': { pages: readonly number[]; separatePages: boolean };
+  'pdf-crop': {left:number;right:number;top:number;bottom:number;acknowledge:boolean};
 }
-export type DocumentOperation = PlannedDocumentId | 'inspect' | 'pdf-info';
+export type DocumentOperation = PlannedDocumentId | 'inspect' | 'pdf-info' | 'pdf-crop';
 export type DocumentRequest = { [K in DocumentOperation]: { id: string; operation: K; files: readonly File[]; options: DocumentOptionsMap[K] } }[DocumentOperation];
 export interface PdfPageInfo { rotation: number; width: number; height: number }
 export interface PdfInputInfo { pages: readonly PdfPageInfo[] }

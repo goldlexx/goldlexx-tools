@@ -89,6 +89,14 @@ export const videoTools = [
     ru: ['GIF в видео', 'Преобразуйте GIF-анимацию в MP4 или WebM, сохранив её длительность.', 'MP4 · WebM · Без звука'],
     en: ['GIF to video', 'Convert GIF animations to MP4 or WebM, preserving their duration.', 'MP4 · WebM · No audio'],
   },
+  {
+    id: 'video-reverse',
+    route: 'reverse',
+    icon: 'video',
+    category: 'edit',
+    ru: ['Реверс видео', 'Воспроизведите видео задом наперёд и сохраните в MP4 или WebM без звука.', 'MP4 · WebM · До 30 секунд'],
+    en: ['Reverse video', 'Play video backwards and save it as a silent MP4 or WebM.', 'MP4 · WebM · Up to 30 seconds'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

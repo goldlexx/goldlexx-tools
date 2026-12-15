@@ -572,6 +572,48 @@ try {
   assert.ok(Math.abs(gifVideoDuration - 0.8) < 0.12, 'GIF video duration mismatch: ' + gifVideoDuration);
   console.log('GIF to VIDEO checks passed: actual GIF input, decoded video, duration, dimensions and no audio.');
 
+  // Use a deterministic two-color animation to verify temporal reversal, not just file validity.
+  const { GIFEncoder } = await import('../../src/video/vendor/gifenc/index.js');
+  const colorGif = GIFEncoder();
+  const colorPalette = [[255, 0, 0], [0, 0, 255]];
+  for (const index of [0, 1]) colorGif.writeFrame(new Uint8Array(64 * 64).fill(index), 64, 64, { palette: colorPalette, delay: 500, repeat: 0 });
+  colorGif.finish();
+  await page.locator('#video-converter-file').setInputFiles({ name: 'colors.gif', mimeType: 'image/gif', buffer: Buffer.from(colorGif.bytes()) });
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  const [colorDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.equal(await colorDownload.failure(), null);
+  const colorVideo = await readFile(await colorDownload.path());
+  await page.goto(origin + '/reverse/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Реверс видео/);
+  await page.goto(origin + '/en/reverse/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Reverse video/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'colors.webm', mimeType: 'video/webm', buffer: colorVideo });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => {
+    const v = document.querySelector('#video-converter-preview'); return v && v.readyState >= 2 && v.videoWidth === 64 && v.videoHeight === 64;
+  });
+  const reversePixels = await page.locator('#video-converter-preview').evaluate(async video => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const colors = [];
+    for (const time of [0.2, 0.8]) {
+      await new Promise(resolve => { video.addEventListener('seeked', resolve, { once: true }); video.currentTime = time; });
+      ctx.drawImage(video, 0, 0); colors.push(Array.from(ctx.getImageData(32, 32, 1, 1).data));
+    }
+    return { colors, duration: video.duration };
+  });
+  assert.ok(reversePixels.colors[0][2] > 170 && reversePixels.colors[0][0] < 85, 'Expected blue first: ' + reversePixels.colors[0]);
+  assert.ok(reversePixels.colors[1][0] > 170 && reversePixels.colors[1][2] < 85, 'Expected red last: ' + reversePixels.colors[1]);
+  assert.ok(Math.abs(reversePixels.duration - 1) < 0.12);
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /No track/i);
+  const [reverseDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.match(reverseDownload.suggestedFilename(), /-reversed\.webm$/);
+  assert.equal(await reverseDownload.failure(), null);
+  console.log('VIDEO reverse checks passed: decoded temporal order, duration, silent output and download.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

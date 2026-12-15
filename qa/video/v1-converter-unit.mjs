@@ -247,4 +247,13 @@ await test('GIF to video uses the selected container and the existing result lif
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
   assert.equal((await pending).audioCodec, null);
 });
+await test('reverse video uses the selected format and the shared worker result lifecycle', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.reverse(inputFile, 'webm');
+  assert.equal(worker.messages[0].type, 'reverse-video');
+  assert.equal(worker.messages[0].format, 'webm');
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
+  assert.equal((await pending).audioCodec, null);
+});
 console.log('VIDEO V1 converter unit checks passed:', checks);

@@ -140,6 +140,10 @@ export class VideoDispatcher {
     );
   }
 
+  reverse(file: File, format: VideoOutputFormatId, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoConversionResult> {
+    return this.run(jobId => ({ type: 'reverse-video', jobId, file, format }), message => message.type === 'converted' ? message.result : undefined, signal, onProgress, videoLimits.conversionTimeoutMs);
+  }
+
   gifToVideo(file: File, format: VideoOutputFormatId, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoConversionResult> {
     return this.run(jobId => ({ type: 'gif-to-video', jobId, file, format }), message => message.type === 'converted' ? message.result : undefined, signal, onProgress, videoLimits.conversionTimeoutMs);
   }

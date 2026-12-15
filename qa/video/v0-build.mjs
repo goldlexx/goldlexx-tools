@@ -27,6 +27,8 @@ const pages = [
   ['en/video-to-gif/index.html', 'en', 'https://video.goldlexx.ru/en/video-to-gif/'],
   ['gif-to-video/index.html', 'ru', 'https://video.goldlexx.ru/gif-to-video/'],
   ['en/gif-to-video/index.html', 'en', 'https://video.goldlexx.ru/en/gif-to-video/'],
+  ['reverse/index.html', 'ru', 'https://video.goldlexx.ru/reverse/'],
+  ['en/reverse/index.html', 'en', 'https://video.goldlexx.ru/en/reverse/'],
 ];
 
 for (const [path, lang, canonical] of pages) {

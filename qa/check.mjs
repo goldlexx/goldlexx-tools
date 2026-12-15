@@ -9,6 +9,7 @@ import { detectLangFromPath, getLocale, localizedToolPath, stripLangPrefix } fro
 import './headers.mjs';
 import './collage-geometry.mjs';
 import { verifyAvif } from './avif.mjs';
+import { verifyPhotoLifecycle } from './photo-lifecycle.mjs';
 import { verifyCompression } from './compression.mjs';
 import { verifyD11Ux } from './d11-ux.mjs';
 import { verifyCatalogLayout } from './catalog-layout.mjs';
@@ -326,6 +327,7 @@ try {
   await verifyHeif(page, url, 'chromium', resultDir, axeCheck);
   await verifyStage8(page, url, 'chromium', resultDir, axeCheck);
   await verifyToolsExtra(page, url, resultDir);
+  await verifyPhotoLifecycle(page, url);
   await verifyI18nInteractive(page, url, axeCheck);
   report.regressions.push(await verifyRegression(page, url, 'chromium', resultDir));
   report.flows.push('All remaining 5 tools (crop keyboard/drag, rotate, adjust, photo-to-pdf, watermark), batch ZIP download, dirty-settings guard and mobile sticky dock');

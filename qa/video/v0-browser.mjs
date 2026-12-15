@@ -42,6 +42,7 @@ try {
 
   await page.goto(origin + '/', { waitUntil: 'networkidle' });
   assert.match(await page.locator('h1').first().textContent(), /Инструменты для видео/);
+  assert.equal(await page.locator('[data-related-tool="audio-extract"]').getAttribute('href'), 'https://audio.goldlexx.ru/extract/');
   await page.locator('#mobile-menu-toggle').click();
   assert.equal(await page.locator('#mobile-menu-toggle').getAttribute('aria-expanded'), 'true');
   const drawerState = await page.locator('#mobile-drawer').evaluate(el => ({
@@ -64,6 +65,7 @@ try {
   await page.waitForURL('**/en/');
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.match(await page.locator('h1').first().textContent(), /Video tools/);
+  assert.equal(await page.locator('[data-related-tool="audio-extract"]').getAttribute('href'), 'https://audio.goldlexx.ru/en/extract/');
 
   await page.goto(origin + '/inspector/', { waitUntil: 'networkidle' });
   assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
@@ -76,6 +78,7 @@ try {
   await page.goto(origin + '/en/converter/', { waitUntil: 'networkidle' });
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.match(await page.locator('h1').first().textContent(), /Video converter/);
+  assert.equal(await page.locator('[data-related-tool="audio-extract"]').getAttribute('href'), 'https://audio.goldlexx.ru/en/extract/');
   await page.goto(origin + '/inspector/', { waitUntil: 'networkidle' });
 
   const encoded = await page.evaluate(async () => {

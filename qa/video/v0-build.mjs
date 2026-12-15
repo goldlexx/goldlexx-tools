@@ -39,6 +39,16 @@ for (const [path, lang, canonical] of pages) {
   assert.doesNotMatch(html, /ym\(|metrika|google-analytics/i);
 }
 
+for (const [prefix, lang] of [['', 'ru'], ['en/', 'en']]) {
+  const target = 'https://audio.goldlexx.ru/' + prefix + 'extract/';
+  for (const route of ['', 'converter/']) {
+    const html = await readFile(new URL(prefix + route + 'index.html', root), 'utf8');
+    assert.ok(html.includes('data-related-tool="audio-extract" href="' + target + '"'), 'Missing audio extraction link: ' + lang + ' ' + route);
+  }
+  const converter = await readFile(new URL(prefix + 'converter/index.html', root), 'utf8');
+  assert.match(converter, /MOV, MKV, WebM/);
+}
+
 const robots = await readFile(new URL('robots.txt', root), 'utf8');
 assert.match(robots, /Allow: \//);
 assert.match(robots, /sitemap\.xml/);

@@ -3,6 +3,8 @@ import { escapeCatalogText as esc, faqBody } from '../ui/catalog-components.ts';
 import { icon } from '../ui/icons.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { videoTools, videoToolPath, type VideoRoute } from './registry.ts';
+import { audioTools, audioToolPath } from '../audio/registry.ts';
+import { directionOrigin } from '../directions.ts';
 
 const copy = {
   ru: {
@@ -13,7 +15,7 @@ const copy = {
     inspectorTitle: 'Информация о видео',
     inspectorDescription: 'Узнайте контейнер, кодеки, разрешение, длительность, частоту кадров и аудиодорожки.',
     converterTitle: 'Конвертер видео',
-    converterDescription: 'Преобразуйте видео в MP4 с H.264/AAC или WebM с VP9/Opus прямо в браузере.',
+    converterDescription: 'Конвертируйте MOV, MKV, WebM и другие поддерживаемые видео в MP4 (H.264/AAC) или WebM (VP9/Opus) прямо в браузере.',
     converterFileLabel: 'Выберите видеофайл для конвертации',
     converterFileHint: 'MP4, MOV, MKV, WebM, TS · до 8 ГБ · файл остаётся на вашем устройстве',
     converterOutputLabel: 'Формат результата',
@@ -110,7 +112,7 @@ const copy = {
     inspectorTitle: 'Video inspector',
     inspectorDescription: 'Inspect the container, codecs, resolution, duration, frame rate and audio tracks.',
     converterTitle: 'Video converter',
-    converterDescription: 'Convert videos to MP4 with H.264/AAC or WebM with VP9/Opus right in your browser.',
+    converterDescription: 'Convert MOV, MKV, WebM and other supported video files to MP4 (H.264/AAC) or WebM (VP9/Opus) in your browser.',
     converterFileLabel: 'Choose a video file to convert',
     converterFileHint: 'MP4, MOV, MKV, WebM, TS · up to 8 GB · the file stays on your device',
     converterOutputLabel: 'Output format',
@@ -201,6 +203,15 @@ const copy = {
   },
 } as const;
 
+function audioExtractionCard(lang: Lang) {
+  const tool = audioTools.find(item => item.id === 'audio-extract')!;
+  const data = tool[lang];
+  const href = directionOrigin('audio') + audioToolPath('extract', lang);
+  return '<a class="video-tool-card" data-related-tool="audio-extract" href="' + esc(href) + '">' +
+    '<span class="video-tool-card__icon">' + icon(tool.icon, 26) + '</span><span class="video-tool-card__body"><strong>' + esc(lang === 'ru' ? 'Извлечение аудио из видео — MP4 в MP3' : 'Extract audio from video — MP4 to MP3') + '</strong><span>' + esc(data[1]) + '</span><small>' + esc(data[2]) + ' · GOLDLEXX AUDIO</small></span>' +
+    '<span class="video-tool-card__arrow">' + icon('arrowRight', 20) + '</span></a>';
+}
+
 function catalogContent(lang: Lang, base: string) {
   const t = copy[lang];
   const cards = videoTools.map(tool => {
@@ -214,7 +225,7 @@ function catalogContent(lang: Lang, base: string) {
     '<section class="video-intro"><span class="video-eyebrow">GOLDLEXX VIDEO</span><h1 id="video-title">' + esc(t.heading) + '</h1><p>' + esc(t.intro) + '</p>' +
     '<div class="video-privacy-note">' + icon('shield', 20) + '<span>' + esc(t.privacy) + '</span></div></section>' +
     '<section class="video-tool-section" aria-labelledby="video-tools-heading"><h2 id="video-tools-heading">' + esc(lang === 'ru' ? 'Инструменты' : 'Tools') + '</h2>' +
-    '<div class="video-tool-grid">' + cards + '</div></section>' +
+    '<div class="video-tool-grid">' + cards + audioExtractionCard(lang) + '</div></section>' +
     '<section class="u-faq video-faq">' + faqBody(t.faqTitle, t.faq) + '</section></div></main>';
 }
 
@@ -385,7 +396,7 @@ function converterContent(lang: Lang, base: string, compress = false, trim = fal
     '<dl class="video-info-grid"><div><dt>' + esc(t.fileName) + '</dt><dd id="video-converter-result-name"></dd></div><div><dt>' + esc(t.fileSize) + '</dt><dd id="video-converter-result-size"></dd></div><div><dt>' + esc(t.videoCodec) + '</dt><dd id="video-converter-result-video-codec"></dd></div><div><dt>' + esc(t.audioTrack) + '</dt><dd id="video-converter-result-audio-codec"></dd></div>' + (compress ? '<div><dt>' + esc(c.originalSize) + '</dt><dd id="video-compression-original"></dd></div><div><dt>' + esc(c.difference) + '</dt><dd id="video-compression-difference"></dd></div>' : '') + '</dl>' +
     '<video id="video-converter-preview" controls playsinline preload="metadata" aria-label="' + esc(lang === 'ru' ? 'Предпросмотр результата' : 'Converted video preview') + '"></video>' +
     '<p class="video-muted">' + esc(t.converterResultHint) + '</p><a class="btn btn--primary video-converter-download" id="video-converter-download" hidden>' + esc(t.converterDownload) + '</a></section>' +
-    '</section><section class="u-faq video-faq">' + faqBody(t.faqTitle, mute ? [...mu.faq, t.converterFaq[1]] : rotate ? [...ro.faq, t.converterFaq[1]] : resize ? [...rz.faq, t.converterFaq[1]] : crop ? [...cr.faq, t.converterFaq[1]] : trim ? [...tr.faq, t.converterFaq[1]] : compress ? [...c.faq, t.converterFaq[1]] : t.converterFaq) + '</section></div></main>';
+    '</section>' + (!compress && !trim && !crop && !resize && !rotate && !mute ? '<section class="video-tool-section video-faq" aria-labelledby="video-related-audio-heading"><h2 id="video-related-audio-heading">' + esc(lang === 'ru' ? 'Нужен только звук?' : 'Only need the audio?') + '</h2><div class="video-tool-grid">' + audioExtractionCard(lang) + '</div></section>' : '') + '<section class="u-faq video-faq">' + faqBody(t.faqTitle, mute ? [...mu.faq, t.converterFaq[1]] : rotate ? [...ro.faq, t.converterFaq[1]] : resize ? [...rz.faq, t.converterFaq[1]] : crop ? [...cr.faq, t.converterFaq[1]] : trim ? [...tr.faq, t.converterFaq[1]] : compress ? [...c.faq, t.converterFaq[1]] : t.converterFaq) + '</section></div></main>';
 }
 
 const frameCopy = {

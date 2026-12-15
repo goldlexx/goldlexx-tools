@@ -1,4 +1,4 @@
-import type { SpeedOptions, MergeOptions, VideoConversionResult, VideoOutputFormatId, VideoProgress } from './contracts.ts';
+import type { SoundOptions, SpeedOptions, MergeOptions, VideoConversionResult, VideoOutputFormatId, VideoProgress } from './contracts.ts';
 import { VideoEngineError } from './engine.ts';
 
 export function mergeVideos(files: File[], formatId: VideoOutputFormatId, options: MergeOptions, signal: AbortSignal, progress: (value: VideoProgress) => void): Promise<VideoConversionResult> {
@@ -9,14 +9,21 @@ export function changeVideoSpeed(file: File, formatId: VideoOutputFormatId, opti
   return renderClips([file], formatId, { width: 0, height: 0, fit: 'contain' }, signal, progress, options);
 }
 
-async function renderClips(files: File[], formatId: VideoOutputFormatId, options: MergeOptions, signal: AbortSignal, progress: (value: VideoProgress) => void, speed?: SpeedOptions): Promise<VideoConversionResult> {
+export function addVideoSound(file: File, audio: File, formatId: VideoOutputFormatId, options: SoundOptions, signal: AbortSignal, progress: (value: VideoProgress) => void): Promise<VideoConversionResult> {
+  return renderClips([file], formatId, { width: 0, height: 0, fit: 'contain' }, signal, progress, undefined, { file: audio, options });
+}
+
+async function renderClips(files: File[], formatId: VideoOutputFormatId, options: MergeOptions, signal: AbortSignal, progress: (value: VideoProgress) => void, speed?: SpeedOptions, sound?: { file: File; options: SoundOptions }): Promise<VideoConversionResult> {
   const abort = () => { if (signal.aborted) throw new VideoEngineError('cancelled'); };
-  if (files.length < (speed ? 1 : 2) || files.length > (speed ? 1 : 10) || files.some(file => !file.size || file.size > 32 * 1024 ** 2) || files.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 ** 2) throw new VideoEngineError('limits');
+  const single = Boolean(speed || sound);
+  if (files.length < (single ? 1 : 2) || files.length > (single ? 1 : 10) || files.some(file => !file.size || file.size > 32 * 1024 ** 2) || files.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 ** 2) throw new VideoEngineError('limits');
   let { width, height } = options;
   const { fit } = options;
   const factor = speed?.factor ?? 1;
   if (speed && (![0.25, 0.5, 0.75, 1.25, 1.5, 2, 3, 4].includes(factor) || typeof speed.mute !== 'boolean')) throw new VideoEngineError('input-invalid');
-  if ((!speed && !['1280x720', '720x1280', '1080x1080', '1920x1080', '1080x1920'].includes(width + 'x' + height)) || !['contain', 'cover'].includes(fit) || !['mp4', 'webm'].includes(formatId)) throw new VideoEngineError('input-invalid');
+  if (sound && (!sound.file.size || sound.file.size > 32 * 1024 ** 2)) throw new VideoEngineError('limits');
+  if (sound && (!['replace', 'mix'].includes(sound.options.mode) || ![sound.options.volume, sound.options.originalVolume].every(n => Number.isFinite(n) && n >= 0 && n <= 1))) throw new VideoEngineError('input-invalid');
+  if ((!single && !['1280x720', '720x1280', '1080x1080', '1920x1080', '1080x1920'].includes(width + 'x' + height)) || !['contain', 'cover'].includes(fit) || !['mp4', 'webm'].includes(formatId)) throw new VideoEngineError('input-invalid');
   abort();
   progress({ phase: 'engine' });
   const media = await import('mediabunny').catch(() => { throw new VideoEngineError('engine-load'); });
@@ -40,11 +47,11 @@ async function renderClips(files: File[], formatId: VideoOutputFormatId, options
       if (!await input.canRead()) throw new VideoEngineError('input-invalid');
       const [videos, audios] = await Promise.all([input.getVideoTracks(), input.getAudioTracks()]);
       if (videos.length !== 1 || audios.length > 1) throw new VideoEngineError('tracks-unavailable');
-      const video = videos[0], audio = speed?.mute ? undefined : audios[0];
+      const video = videos[0], audio = speed?.mute || sound?.options.mode === 'replace' ? undefined : audios[0];
       const [w, h, first, end, decodable] = await Promise.all([video.getDisplayWidth(), video.getDisplayHeight(), video.getFirstTimestamp(), video.computeDuration(), video.canDecode()]);
       if (!decodable) throw new VideoEngineError('codec-unavailable');
       if (!w || !h || w > 8192 || h > 8192 || w * h > 4096 * 2160) throw new VideoEngineError('limits');
-      if (speed) {
+      if (single) {
         const scale = Math.min(1, 1920 / Math.max(w, h), Math.sqrt(1920 * 1080 / (w * h)));
         width = Math.max(2, Math.floor(w * scale / 2) * 2); height = Math.max(2, Math.floor(h * scale / 2) * 2);
       }
@@ -60,11 +67,23 @@ async function renderClips(files: File[], formatId: VideoOutputFormatId, options
       if (totalFrames > 120 * fps) throw new VideoEngineError('limits');
       clips.push({ video, audio, first, duration, count });
     }
+    let addedTrack: InstanceType<typeof media.InputAudioTrack> | undefined;
+    if (sound) {
+      const input = new media.Input({ source: new media.BlobSource(sound.file, { maxCacheSize: 2 * 1024 ** 2 }), formats: [media.MP3, media.WAVE, media.OGG, media.FLAC, media.ADTS, media.MP4, media.QTFF, media.WEBM, media.MATROSKA] });
+      inputs.push(input);
+      if (!await input.canRead()) throw new VideoEngineError('input-invalid');
+      const tracks = await input.getAudioTracks();
+      if (tracks.length !== 1) throw new VideoEngineError('tracks-unavailable');
+      addedTrack = tracks[0];
+      const n = await addedTrack.getNumberOfChannels();
+      if (n < 1 || n > 2) throw new VideoEngineError('tracks-unavailable');
+      if (!await addedTrack.canDecode()) throw new VideoEngineError('codec-unavailable');
+    }
     progress({ phase: 'capabilities' });
     const videoCandidates: ('avc' | 'vp9' | 'vp8')[] = formatId === 'mp4' ? ['avc'] : ['vp9', 'vp8'];
     const audioCandidates: ('aac' | 'opus' | 'vorbis')[] = formatId === 'mp4' ? ['aac'] : ['opus', 'vorbis'];
     const codec = (await media.getEncodableVideoCodecs(videoCandidates, { width, height, frameRate: fps }))[0];
-    const hasAudio = clips.some(clip => clip.audio);
+    const hasAudio = Boolean(addedTrack) || clips.some(clip => clip.audio);
     const audioCodec = hasAudio ? (await media.getEncodableAudioCodecs(audioCandidates, { numberOfChannels: channels, sampleRate: rate }))[0] : null;
     if (!codec || (hasAudio && !audioCodec)) throw new VideoEngineError('codec-unavailable');
     check();
@@ -79,10 +98,47 @@ async function renderClips(files: File[], formatId: VideoOutputFormatId, options
     output.addVideoTrack(videoSource);
     if (audioSource) output.addAudioTrack(audioSource);
     target.on('write', ({ end }) => { if (end > 64 * 1024 ** 2 && !overLimit) { overLimit = true; cancel(); } });
+    // Decode at most the output duration, into a single bounded stereo PCM buffer
+    // (46.08 MB at 120 s). The original audio is streamed in small chunks.
+    let addedPcm: Float32Array | undefined;
+    if (addedTrack && sound) {
+      const frames = totalFrames * (rate / fps);
+      addedPcm = new Float32Array(frames * channels);
+      const first = await addedTrack.getFirstTimestamp();
+      let decoded = false;
+      for await (const sample of new media.AudioSampleSink(addedTrack).samples(first, first + frames / rate)) {
+        try {
+          check();
+          if (sample.numberOfChannels < 1 || sample.numberOfChannels > 2 || !Number.isFinite(sample.sampleRate) || sample.sampleRate <= 0 || sample.numberOfFrames > 480000) throw new VideoEngineError('tracks-unavailable');
+          if (!sample.numberOfFrames) continue;
+          decoded = true;
+          const from = Math.max(0, Math.round((sample.timestamp - first) * rate));
+          const to = Math.min(frames, Math.round((sample.timestamp + sample.duration - first) * rate));
+          const raw = new Float32Array(sample.numberOfFrames * sample.numberOfChannels);
+          sample.copyTo(raw, { planeIndex: 0, format: 'f32' });
+          for (let i = from; i < to; i++) {
+            const x = Math.max(0, Math.min(sample.numberOfFrames - 1, (i / rate + first - sample.timestamp) * sample.sampleRate));
+            const lo = Math.floor(x), hi = Math.min(lo + 1, sample.numberOfFrames - 1), frac = x - lo;
+            for (let c = 0; c < channels; c++) {
+              const ch = Math.min(c, sample.numberOfChannels - 1);
+              const a = raw[lo * sample.numberOfChannels + ch], b = raw[hi * sample.numberOfChannels + ch];
+              addedPcm[i * channels + c] = (a + (b - a) * frac) * sound.options.volume;
+            }
+          }
+        } finally { sample.close(); }
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+      }
+      if (!decoded) throw new VideoEngineError('input-invalid');
+    }
+    check();
     await output.start();
     let offset = 0, written = 0;
     const audioChunk = async (data: Float32Array, frameOffset: number) => {
       check();
+      if (sound && addedPcm) {
+        const gain = sound.options.mode === 'mix' ? sound.options.originalVolume : 0;
+        for (let i = 0; i < data.length; i++) data[i] = Math.max(-1, Math.min(1, data[i] * gain + (addedPcm[frameOffset * channels + i] ?? 0)));
+      }
       const sample = new media.AudioSample({ data, format: 'f32', numberOfChannels: channels, sampleRate: rate, timestamp: frameOffset / rate });
       try { await audioSource!.add(sample); } finally { sample.close(); }
     };
@@ -158,7 +214,7 @@ async function renderClips(files: File[], formatId: VideoOutputFormatId, options
     if (!target.buffer?.byteLength) throw new VideoEngineError('conversion-failed');
     if (target.buffer.byteLength > 64 * 1024 ** 2) throw new VideoEngineError('output-limit');
     const stem = files[0].name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'video';
-    const name = (speed ? stem + '-speed-' + factor + 'x' : 'merged') + format.fileExtension, result = new File([target.buffer], name, { type: format.mimeType });
+    const name = (sound ? stem + '-audio' : speed ? stem + '-speed-' + factor + 'x' : 'merged') + format.fileExtension, result = new File([target.buffer], name, { type: format.mimeType });
     success = true;
     return { file: result, fileName: name, format: formatId, mimeType: format.mimeType, videoCodec: codec, audioCodec: audioCodec ?? null, size: result.size };
   } catch (error) {

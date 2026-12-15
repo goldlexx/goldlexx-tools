@@ -770,6 +770,39 @@ try {
   assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /No track/i);
   console.log('VIDEO speed checks passed: decoded slow-motion frames, accelerated duration, audio track and mute mode.');
 
+  const wav = Buffer.alloc(44 + 48000 * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(48000, 24);
+  wav.writeUInt32LE(96000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(wav.length - 44, 40);
+  for (let i = 0; i < 48000; i++) wav.writeInt16LE(Math.round(10000 * Math.sin(2 * Math.PI * 880 * i / 48000)), 44 + i * 2);
+  await page.goto(origin + '/add-audio/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Добавление звука к видео/);
+  await page.goto(origin + '/en/add-audio/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Add audio to video/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'colors.webm', mimeType: 'video/webm', buffer: colorVideo });
+  assert.equal(await page.locator('#video-converter-start').isDisabled(), true);
+  await page.locator('#video-sound-file').setInputFiles({ name: 'tone.wav', mimeType: 'audio/wav', buffer: wav });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => { const v = document.querySelector('#video-converter-preview'); return v && v.readyState >= 2 && Number.isFinite(v.duration); });
+  assert.ok(Math.abs(await page.locator('#video-converter-preview').evaluate(v => v.duration) - 1) < 0.15);
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  const [soundDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.equal(await soundDownload.failure(), null);
+  assert.match(soundDownload.suggestedFilename(), /-audio\.webm$/);
+  await inspector.locator('#video-file').setInputFiles({ name: 'audio.webm', mimeType: 'video/webm', buffer: await readFile(await soundDownload.path()) });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-info-track-count').textContent(), /2/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'sound.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-sound-mode').selectOption('mix');
+  await page.locator('#video-sound-volume').fill('40');
+  await page.locator('#video-sound-original').fill('60');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  console.log('VIDEO sound checks passed: WAV input, replace and mix, duration, audio track and download.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

@@ -300,4 +300,16 @@ await test('speed sends rate and audio choice to the worker', async () => {
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
   assert.equal((await pending).audioCodec, null);
 });
+await test('sound edit sends both files and mix controls', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const audio = new File(['sound'], 'music.wav');
+  const options = { mode: 'mix', volume: 0.6, originalVolume: 0.4 };
+  const pending = dispatcher.sound(inputFile, audio, 'webm', options);
+  assert.equal(worker.messages[0].type, 'sound-video');
+  assert.equal(worker.messages[0].audio, audio);
+  assert.deepEqual(worker.messages[0].options, options);
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  assert.equal(await pending, result);
+});
 console.log('VIDEO V1 converter unit checks passed:', checks);

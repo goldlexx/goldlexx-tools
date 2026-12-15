@@ -129,6 +129,14 @@ export const videoTools = [
     ru: ['Изменение скорости видео', 'Ускорьте или замедлите видео с синхронным звуком или без него.', 'MP4 · WebM · 0,25×–4×'],
     en: ['Change video speed', 'Speed up or slow down a video with synchronized audio or without sound.', 'MP4 · WebM · 0.25×–4×'],
   },
+  {
+    id: 'video-sound',
+    route: 'add-audio',
+    icon: 'video',
+    category: 'edit',
+    ru: ['Добавление звука к видео', 'Замените исходный звук или добавьте музыку, настройте громкость дорожек.', 'MP4 · WebM · Замена и микширование'],
+    en: ['Add audio to video', 'Replace the original sound or mix in music with adjustable track volumes.', 'MP4 · WebM · Replace or mix'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

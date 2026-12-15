@@ -1,6 +1,6 @@
 import type {
   VideoConversionResult, VideoConversionOptions, VideoErrorCode, VideoInputProfile, VideoOutputFormatId,
-  VideoProgress, VideoWorkerRequest, VideoWorkerResponse, FrameOptions, FrameResult,
+  VideoProgress, VideoWorkerRequest, VideoWorkerResponse, FrameOptions, FrameResult, GifOptions, GifResult,
 } from './contracts.ts';
 import { videoLimits } from './limits.ts';
 import { releaseVideoOutput } from './output-storage.ts';
@@ -137,6 +137,16 @@ export class VideoDispatcher {
       message => message.type === 'frame-extracted' ? message.result : undefined,
       signal,
       onProgress,
+    );
+  }
+
+  createGif(file: File, options: GifOptions, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<GifResult> {
+    return this.run(
+      jobId => ({ type: 'video-to-gif', jobId, file, options }),
+      message => message.type === 'gif-created' ? message.result : undefined,
+      signal,
+      onProgress,
+      videoLimits.conversionTimeoutMs,
     );
   }
 

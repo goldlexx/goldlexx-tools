@@ -23,6 +23,8 @@ const pages = [
   ['en/mute/index.html', 'en', 'https://video.goldlexx.ru/en/mute/'],
   ['frames/index.html', 'ru', 'https://video.goldlexx.ru/frames/'],
   ['en/frames/index.html', 'en', 'https://video.goldlexx.ru/en/frames/'],
+  ['video-to-gif/index.html', 'ru', 'https://video.goldlexx.ru/video-to-gif/'],
+  ['en/video-to-gif/index.html', 'en', 'https://video.goldlexx.ru/en/video-to-gif/'],
 ];
 
 for (const [path, lang, canonical] of pages) {
@@ -79,3 +81,6 @@ assert.ok((await readFile(new URL('404.html', root), 'utf8')).includes('noindex,
 assert.equal(await (async () => { try { await stat(new URL('video.html', root)); return true; } catch { return false; } })(), false);
 
 console.log('VIDEO V0 build checks passed: RU/EN routes, SEO, CSP, notices, provenance and offline shell.');
+
+assert.match(notices, /gifenc v1\.0\.3/);
+assert.match(notices, /Copyright \(c\) 2017 Matt DesLauriers/);

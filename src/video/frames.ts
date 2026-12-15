@@ -11,6 +11,9 @@ export function bindVideoFrames(lang: 'ru' | 'en') {
   const current = required<HTMLButtonElement>('video-frame-current');
   const time = required<HTMLInputElement>('video-frame-time');
   const format = required<HTMLSelectElement>('video-frame-format');
+  const gifDuration = document.getElementById('video-gif-duration') as HTMLInputElement | null;
+  const gifFps = document.getElementById('video-gif-fps') as HTMLSelectElement | null;
+  const gif = Boolean(gifDuration && gifFps);
   const start = required<HTMLButtonElement>('video-frame-start');
   const cancel = required<HTMLButtonElement>('video-frame-cancel');
   const status = required('video-frame-status');
@@ -46,13 +49,14 @@ export function bindVideoFrames(lang: 'ru' | 'en') {
   });
   current.addEventListener('click', () => { time.value = source.currentTime.toFixed(3); invalidate(); });
   time.addEventListener('input', invalidate); format.addEventListener('change', invalidate);
+  gifDuration?.addEventListener('input', invalidate); gifFps?.addEventListener('change', invalidate);
   input.addEventListener('change', () => {
     if (active) return;
     selected = input.files?.[0];
     clearSource(); clearResult();
     required('video-frame-file-name').textContent = selected?.name ?? '';
     if (selected) {
-      time.value = '0'; sourceUrl = URL.createObjectURL(selected); source.src = sourceUrl; sourcePanel.hidden = false; source.load(); invalidate();
+      time.value = '0'; if (gifDuration) gifDuration.value = ''; sourceUrl = URL.createObjectURL(selected); source.src = sourceUrl; sourcePanel.hidden = false; source.load(); invalidate();
     } else setStatus('', 'idle');
     ready();
   });
@@ -66,27 +70,35 @@ export function bindVideoFrames(lang: 'ru' | 'en') {
     const rangeError = ru ? 'Укажите время внутри видео.' : 'Enter a time within the video.';
     clearResult();
     if (!Number.isFinite(seconds) || seconds < 0) { setStatus(rangeError, 'error'); return; }
+    const duration = gifDuration?.value === '' ? undefined : gifDuration?.valueAsNumber;
+    if (gif && (gifDuration?.validity.badInput || (duration !== undefined && (!Number.isFinite(duration) || duration < 0.1 || duration > 10)))) {
+      setStatus(ru ? 'Укажите длительность от 0,1 до 10 секунд.' : 'Enter a duration between 0.1 and 10 seconds.', 'error'); return;
+    }
     const controller = new AbortController(); active = controller;
     input.disabled = time.disabled = format.disabled = true; source.pause(); ready(); cancel.hidden = false;
-    setStatus(ru ? 'Извлекаем кадр…' : 'Extracting frame…', 'working');
+    if (gifDuration) gifDuration.disabled = true; if (gifFps) gifFps.disabled = true;
+    setStatus(gif ? (ru ? 'Создаём GIF…' : 'Creating GIF…') : ru ? 'Извлекаем кадр…' : 'Extracting frame…', 'working');
     try {
-      const frame = await dispatcher.extractFrame(selected, { time: seconds, format: format.value as FrameFormat }, controller.signal);
+      const frame = gif && gifFps ? await dispatcher.createGif(selected, { time: seconds, duration, fps: Number(gifFps.value), maxSide: Number(format.value) }, controller.signal, progress => {
+        if (progress.value !== undefined) setStatus((ru ? 'Создаём GIF: ' : 'Creating GIF: ') + Math.round(progress.value * 100) + '%', 'working');
+      }) : await dispatcher.extractFrame(selected, { time: seconds, format: format.value as FrameFormat }, controller.signal);
       if (controller.signal.aborted) return;
       resultUrl = URL.createObjectURL(frame.file); image.src = resultUrl; download.href = resultUrl; download.download = frame.file.name;
-      required('video-frame-details').textContent = frame.width + ' × ' + frame.height + ' px · ' + frame.timestamp.toFixed(3) + (ru ? ' сек.' : ' sec.');
-      result.hidden = false; setStatus(ru ? 'Кадр готов.' : 'Frame ready.', 'ready');
+      required('video-frame-details').textContent = frame.width + ' × ' + frame.height + ' px · ' + ('timestamp' in frame ? frame.timestamp : frame.duration).toFixed(3) + (ru ? ' сек.' : ' sec.');
+      result.hidden = false; setStatus(gif ? (ru ? 'GIF готов.' : 'GIF ready.') : ru ? 'Кадр готов.' : 'Frame ready.', 'ready');
     } catch (error) {
       const code = error instanceof VideoError ? error.code : '';
       const messages: Record<string, string> = {
+        'gif-range': ru ? 'Проверьте начало и длительность фрагмента (до 10 секунд).' : 'Check the clip start and duration (up to 10 seconds).',
         'frame-range': rangeError, 'cancelled': ru ? 'Отменено.' : 'Cancelled.',
         'codec-unavailable': ru ? 'Браузер не поддерживает видеокодек.' : 'The browser cannot decode this video codec.',
-        'output-limit': ru ? 'Разрешение превышает безопасный лимит.' : 'Frame resolution exceeds the safe limit.',
+        'output-limit': ru ? 'Результат или разрешение превышает безопасный лимит.' : 'The output or resolution exceeds the safe limit.',
         'limits': ru ? 'Файл превышает лимит 8 ГБ.' : 'File exceeds the 8 GB limit.',
         'timeout': ru ? 'Обработка заняла слишком много времени.' : 'Processing timed out.',
       };
       setStatus(messages[code] ?? (ru ? 'Не удалось извлечь кадр. Проверьте файл или попробуйте другой браузер.' : 'Could not extract frame. Check the file or try another browser.'), code === 'cancelled' ? 'idle' : 'error');
     } finally {
-      active = undefined; input.disabled = time.disabled = format.disabled = false; cancel.hidden = true; ready();
+      active = undefined; input.disabled = time.disabled = format.disabled = false; if (gifDuration) gifDuration.disabled = false; if (gifFps) gifFps.disabled = false; cancel.hidden = true; ready();
     }
   });
   cancel.addEventListener('click', () => active?.abort());

@@ -61,13 +61,14 @@ for (const name of await readdir(dist)) {
 }
 
 const fontLicense = await readFile(new URL('fonts/manrope-LICENSE.txt', dist), 'utf8');
+const gifLicense = await readFile(new URL('../src/video/vendor/gifenc/LICENSE.md', import.meta.url), 'utf8');
 await writeFile(new URL('THIRD-PARTY-NOTICES.txt', dist),
   'GOLDLEXX VIDEO TOOLS\n\n' +
   'Mediabunny 1.66.7 — Mozilla Public License 2.0 (MPL-2.0).\n' +
   'Source: https://github.com/Vanilagy/mediabunny/tree/v1.66.7\n' +
   'License: https://github.com/Vanilagy/mediabunny/blob/v1.66.7/LICENSE\n' +
   'Mediabunny is used for local media container and track inspection. No server-side media processing is used.\n\n' +
-  'Manrope font license\n' + fontLicense);
+  'gifenc v1.0.3 — MIT\nSource: https://github.com/mattdesl/gifenc/tree/v1.0.3\n' + gifLicense + '\nManrope font license\n' + fontLicense);
 
 const buildInfo = {
   direction: 'video',

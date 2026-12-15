@@ -73,6 +73,14 @@ export const videoTools = [
     ru: ['Извлечение кадров из видео', 'Сохраните отдельный кадр видео как изображение PNG или JPEG.', 'PNG · JPEG · По времени'],
     en: ['Extract frames from video', 'Save an individual video frame as a PNG or JPEG image.', 'PNG · JPEG · Timestamp'],
   },
+  {
+    id: 'video-gif',
+    route: 'video-to-gif',
+    icon: 'video',
+    category: 'convert',
+    ru: ['Видео в GIF', 'Создайте анимированный GIF из фрагмента видео, выбрав размер и частоту кадров.', 'GIF · До 10 секунд'],
+    en: ['Video to GIF', 'Create an animated GIF from a video clip with adjustable size and frame rate.', 'GIF · Up to 10 seconds'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

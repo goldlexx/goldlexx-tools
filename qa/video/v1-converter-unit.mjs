@@ -226,4 +226,16 @@ await test('frame extraction forwards the requested timestamp and image format',
   assert.equal(worker.terminated, true);
 });
 
+await test('GIF worker receives clip options and returns the encoded animation', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const options = { time: 0.1, duration: 1, fps: 10, maxSide: 320 };
+  const pending = dispatcher.createGif(inputFile, options);
+  assert.equal(worker.messages[0].type, 'video-to-gif');
+  assert.deepEqual(worker.messages[0].options, options);
+  const gif = { file: new File(['GIF89a'], 'clip.gif', { type: 'image/gif' }), width: 320, height: 180, duration: 1, frameCount: 10 };
+  worker.emit({ type: 'gif-created', jobId: worker.messages[0].jobId, result: gif });
+  assert.equal(await pending, gif);
+});
+
 console.log('VIDEO V1 converter unit checks passed:', checks);

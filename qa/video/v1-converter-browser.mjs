@@ -512,6 +512,43 @@ try {
   assert.equal(await page.locator('#video-frame-result').isVisible(), false);
   console.log('VIDEO frame extraction checks passed: timestamp bounds, PNG/JPEG, decoded pixels, downloads and result invalidation.');
 
+  await page.goto(origin + '/video-to-gif/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Видео в GIF/);
+  await page.goto(origin + '/en/video-to-gif/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Video to GIF/);
+  await page.locator('#video-frame-file').setInputFiles({ name: 'animation.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-gif-duration').fill('11');
+  await page.locator('#video-frame-start').click();
+  await page.locator('#video-frame-status[data-state="error"]').waitFor();
+  await page.locator('#video-gif-duration').fill('0.8');
+  await page.locator('#video-frame-time').fill('0.2');
+  await page.locator('#video-frame-format').selectOption('320');
+  await page.locator('#video-gif-fps').selectOption('10');
+  await page.locator('#video-frame-start').click();
+  await page.locator('#video-frame-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => {
+    const img = document.querySelector('#video-frame-image');
+    return img.complete && img.naturalWidth === 320 && img.naturalHeight === 180;
+  });
+  const [gifDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-frame-download').click()]);
+  assert.equal(await gifDownload.failure(), null);
+  const gifBytes = await readFile(await gifDownload.path());
+  assert.equal(gifBytes.subarray(0, 6).toString(), 'GIF89a');
+  assert.equal(gifBytes[gifBytes.length - 1], 0x3b);
+  assert.equal(gifBytes.readUInt16LE(6), 320);
+  assert.equal(gifBytes.readUInt16LE(8), 180);
+  assert.ok(gifBytes.includes(Buffer.from('NETSCAPE2.0')));
+  const decodedGif = await page.locator('#video-frame-image').evaluate(async img => {
+    const decoder = new ImageDecoder({ data: await (await fetch(img.src)).arrayBuffer(), type: 'image/gif' });
+    await decoder.tracks.ready;
+    const track = decoder.tracks.selectedTrack;
+    const result = await decoder.decode({ frameIndex: 7 });
+    const info = { frames: track.frameCount, width: result.image.displayWidth, height: result.image.displayHeight };
+    result.image.close(); decoder.close(); return info;
+  });
+  assert.deepEqual(decodedGif, { frames: 8, width: 320, height: 180 });
+  console.log('VIDEO GIF checks passed: duration validation, animation decoding, dimensions, frame count and download.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

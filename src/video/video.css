@@ -114,3 +114,12 @@
 .video-split-list a { overflow-wrap: anywhere; }
 #video-split-progress { width: 100%; margin-top: 16px; }
 #video-split-count-fields:not([hidden]), #video-split-interval-fields:not([hidden]), #video-split-marks-fields:not([hidden]) { display: grid; gap: 8px; }
+
+/* Prevent intrinsic select/file-input widths from expanding the mobile workspace. */
+.video-converter-settings { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.video-converter-settings > * { min-width: 0; max-width: 100%; }
+.video-converter-settings select, .video-converter-settings input:not([type="hidden"]) { box-sizing: border-box; min-width: 0; width: 100%; max-width: 100%; }
+.video-converter-settings input[type="file"] { font: inherit; overflow: hidden; }
+.video-converter-settings input[type="text"] { min-height: 46px; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--ink-primary); font: inherit; }
+.video-work-actions .btn, .video-split-list .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.video-split-list, .video-split-list li { grid-template-columns: minmax(0, 1fr); }

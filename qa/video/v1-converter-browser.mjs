@@ -841,6 +841,21 @@ try {
     assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow at ' + width + 'px: ' + JSON.stringify(dimensions));
   }
 
+  // Exercise each newer workspace in both languages, not only the last opened page.
+  for (const width of [320, 375, 640]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const prefix of ['', '/en']) {
+      for (const route of ['video-to-gif', 'gif-to-video', 'reverse', 'photo-to-video', 'loop', 'merge', 'speed', 'add-audio', 'split']) {
+        await page.goto(origin + prefix + '/' + route + '/', { waitUntil: 'domcontentloaded' });
+        const dimensions = await page.evaluate(() => ({
+          width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
+          overflowing: Array.from(document.querySelectorAll('main *')).filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(0, 8).map(el => el.id || el.className || el.tagName),
+        }));
+        assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow on ' + prefix + '/' + route + ' at ' + width + 'px: ' + JSON.stringify(dimensions));
+      }
+    }
+  }
+
   assert.deepEqual(uploads, [], 'Unexpected non-GET network requests: ' + uploads.join(', '));
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join(' | '));
   await context.close();

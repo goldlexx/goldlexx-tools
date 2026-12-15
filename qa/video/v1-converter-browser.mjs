@@ -538,14 +538,14 @@ try {
   assert.equal(gifBytes.readUInt16LE(6), 320);
   assert.equal(gifBytes.readUInt16LE(8), 180);
   assert.ok(gifBytes.includes(Buffer.from('NETSCAPE2.0')));
-  const decodedGif = await page.locator('#video-frame-image').evaluate(async img => {
-    const decoder = new ImageDecoder({ data: await (await fetch(img.src)).arrayBuffer(), type: 'image/gif' });
+  const decodedGif = await page.evaluate(async bytes => {
+    const decoder = new ImageDecoder({ data: new Uint8Array(bytes), type: 'image/gif' });
     await decoder.tracks.ready;
     const track = decoder.tracks.selectedTrack;
     const result = await decoder.decode({ frameIndex: 7 });
     const info = { frames: track.frameCount, width: result.image.displayWidth, height: result.image.displayHeight };
     result.image.close(); decoder.close(); return info;
-  });
+  }, Array.from(gifBytes));
   assert.deepEqual(decodedGif, { frames: 8, width: 320, height: 180 });
   console.log('VIDEO GIF checks passed: duration validation, animation decoding, dimensions, frame count and download.');
 

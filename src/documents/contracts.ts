@@ -2,6 +2,25 @@ import type { PlannedDocumentId } from './registry.ts';
 export const MiB = 1024 * 1024;
 // Conservative P1 envelope; individual operations may choose lower limits.
 export const documentLimits = { files: 8, totalBytes: 32 * MiB, pages: 100, resultBytes: 64 * MiB, timeoutMs: 45000 } as const;
+// Candidate limits: keep the original diagnostic defaults and enforce each operation separately.
+export const documentInputMB = {
+  inspect:32, 'pdf-info':128, 'pdf-merge':128, 'pdf-split':128, 'pdf-rotate':128,
+  'pdf-organize':64, 'pdf-protect':64, 'pdf-unlock':64, 'pdf-compress':64,
+  'pdf-compress-target':64, 'pdf-watermark':64, 'pdf-signature':64,
+  'pdf-number':64, 'pdf-to-images':32, 'pdf-text':64,
+} as const satisfies Record<DocumentOperation,number>;
+export function documentInputLimit(operation:DocumentOperation):number { return documentInputMB[operation]*MiB; }
+// Keep ZIP's existing 128 MB input cap and all verification/pixel/time budgets.
+export function documentResultLimit(operation:DocumentOperation):number {
+  switch(operation){
+    case 'pdf-merge': case 'pdf-split': case 'pdf-rotate': return 128*MiB;
+    // Encryption verification retains a 96 MB cumulative base64 stream budget.
+    // Limit input to 64 MB and allow modest output overhead without weakening that check.
+    case 'pdf-protect': case 'pdf-unlock': return 80*MiB;
+    case 'pdf-organize': case 'pdf-watermark': case 'pdf-signature': case 'pdf-number': return 80*MiB;
+    default: return documentLimits.resultBytes;
+  }
+}
 export const errorCodes = ['invalid-pdf','input-limit','page-limit','result-limit','password-required','signed-pdf','unsupported','engine-unavailable','worker-error','timeout','cancelled','busy','failed','invalid-range','acknowledgement-required','unsafe-structure','verification-failed','recovery-required','render-limit','no-text','copy-failed','password-invalid','password-mismatch','not-encrypted','invalid-target','overlay-invalid','overlay-image','overlay-fit'] as const;
 export type DocumentErrorCode = typeof errorCodes[number];
 export class DocumentError extends Error {
@@ -45,9 +64,9 @@ export type DocumentCommand = { type: 'run'; job: DocumentRequest };
 export type DocumentEvent = { id: string } & (
   { type: 'progress'; progress: DocumentProgress } | { type: 'complete'; result: DocumentResult } | { type: 'error'; code: DocumentErrorCode }
 );
-export async function validatePdfInputs(files: readonly File[]) {
+export async function validatePdfInputs(files: readonly File[], maxBytes:number = documentLimits.totalBytes) {
   if (!Array.isArray(files) || !files.length || files.length > documentLimits.files ||
-    files.some(file => !(file instanceof File) || !file.size) || files.reduce((total, file) => total + file.size, 0) > documentLimits.totalBytes) {
+    files.some(file => !(file instanceof File) || !file.size) || files.reduce((total, file) => total + file.size, 0) > maxBytes) {
     throw new DocumentError('input-limit');
   }
   for (const file of files) {

@@ -156,4 +156,14 @@ await test('trim range is forwarded through the existing conversion worker', asy
   await pending;
 });
 
+await test('crop rectangle is forwarded through the existing conversion worker', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const crop = { left: 20, top: 10, width: 160, height: 100 };
+  const pending = dispatcher.convert(inputFile, 'webm', undefined, undefined, { crop });
+  assert.deepEqual(worker.messages[0].options, { crop });
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  await pending;
+});
+
 console.log('VIDEO V1 converter unit checks passed:', checks);

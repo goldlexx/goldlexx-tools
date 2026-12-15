@@ -317,6 +317,43 @@ try {
   assert.match(await inspector.locator('#video-info-resolution').textContent(), /320\s*×\s*180/);
   console.log('VIDEO trim browser checks passed: invalid ranges, actual clip duration, audio, download and RU/EN.');
 
+  await page.goto(origin + '/cropper/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Кадрирование видео/);
+  await page.goto(origin + '/en/cropper/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Video cropper/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'crop-source.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.waitForFunction(() => document.querySelector('#video-crop-source')?.readyState >= 2);
+  assert.equal(await page.locator('#video-crop-width').inputValue(), '320');
+  assert.equal(await page.locator('#video-crop-height').inputValue(), '180');
+  await page.locator('#video-crop-left').fill('20');
+  await page.locator('#video-crop-top').fill('10');
+  await page.locator('#video-crop-width').fill('321');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="error"]').waitFor();
+  assert.match(await page.locator('#video-converter-status').textContent(), /within the frame/i);
+  await page.locator('#video-crop-width').fill('160');
+  await page.locator('#video-crop-height').fill('100');
+  await page.locator('#video-crop-area').waitFor({state:'visible'});
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => {
+    const v = document.querySelector('#video-converter-preview');
+    return v && v.readyState >= 2 && v.videoWidth === 160 && v.videoHeight === 100;
+  }, null, { timeout: 15_000 });
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  const [cropDownload] = await Promise.all([
+    page.waitForEvent('download'), page.locator('#video-converter-download').click(),
+  ]);
+  assert.match(cropDownload.suggestedFilename(), /-cropped\.webm$/);
+  assert.equal(await cropDownload.failure(), null);
+  const cropped = await readFile(await cropDownload.path());
+  await inspector.locator('#video-file').setInputFiles({ name: 'cropped.webm', mimeType: 'video/webm', buffer: cropped });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-info-resolution').textContent(), /160\s*×\s*100/);
+  assert.match(await inspector.locator('#video-track-list').textContent(), /Opus/i);
+  console.log('VIDEO crop browser checks passed: bounds, preview, output dimensions, audio and download.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

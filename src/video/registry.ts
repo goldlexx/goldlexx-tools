@@ -33,6 +33,14 @@ export const videoTools = [
     ru: ['Обрезка видео', 'Оставьте нужный фрагмент видео по времени начала и конца.', 'MP4 · WebM · По времени'],
     en: ['Video trimmer', 'Keep the desired section of a video by selecting start and end times.', 'MP4 · WebM · Time range'],
   },
+  {
+    id: 'video-cropper',
+    route: 'cropper',
+    icon: 'compress',
+    category: 'edit',
+    ru: ['Кадрирование видео', 'Выберите область кадра и удалите лишнее по краям.', 'MP4 · WebM · По пикселям'],
+    en: ['Video cropper', 'Keep a selected image area and remove unwanted edges.', 'MP4 · WebM · Pixel crop'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

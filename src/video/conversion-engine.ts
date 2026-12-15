@@ -126,6 +126,8 @@ export async function convertVideo(
 ): Promise<VideoConversionResult> {
   const compression = options.compression;
   const trim = options.trim;
+  const crop = options.crop;
+  if (crop && (![crop.left, crop.top, crop.width, crop.height].every(Number.isSafeInteger) || crop.left < 0 || crop.top < 0 || crop.width < 2 || crop.height < 2 || crop.width % 2 !== 0 || crop.height % 2 !== 0)) throw new VideoEngineError('crop-range');
   if (trim && (!Number.isFinite(trim.start) || trim.start < 0 || (trim.end !== undefined && (!Number.isFinite(trim.end) || trim.end <= trim.start)))) throw new VideoEngineError('trim-range');
   if (compression !== undefined && !['low', 'medium', 'high'].includes(compression)) throw new VideoEngineError('input-invalid');
   const sizeError = checkVideoInput(file);
@@ -174,6 +176,12 @@ export async function convertVideo(
       input.getAudioTracks(),
     ]) as [VideoTrackLike[], AudioTrackLike[]];
     if (!videoTracks.length) throw new VideoEngineError('input-invalid');
+    if (crop) {
+      for (const track of videoTracks) {
+        const [width, height] = await Promise.all([track.getDisplayWidth(), track.getDisplayHeight()]);
+        if (crop.left + crop.width > width || crop.top + crop.height > height) throw new VideoEngineError('crop-range');
+      }
+    }
 
     let trimTimestamps: { start: number; end: number } | undefined;
     if (trim) {
@@ -197,7 +205,7 @@ export async function convertVideo(
 
     progress({ phase: 'capabilities' });
     const [videoCodec, audioCodec] = await Promise.all([
-      chooseVideoCodec(media, videoTracks, profile.videoCandidates, Boolean(compression || trim)),
+      chooseVideoCodec(media, videoTracks, profile.videoCandidates, Boolean(compression || trim || crop)),
       chooseAudioCodec(media, audioTracks, profile.audioCandidates, Boolean(trim)),
     ]);
     throwIfAborted(signal);
@@ -246,7 +254,8 @@ export async function convertVideo(
       ...(trimTimestamps ? { trim: trimTimestamps } : {}),
       video: {
         codec: videoCodec,
-        ...(trim ? { forceTranscode: true } : {}),
+        ...(trim || crop ? { forceTranscode: true } : {}),
+        ...(crop ? { crop } : {}),
         ...(compression ? { forceTranscode: true, quality: compression === 'low' ? media.QUALITY_LOW : compression === 'medium' ? media.QUALITY_MEDIUM : media.QUALITY_HIGH } : {}),
       },
       ...(audioCodec ? { audio: { codec: audioCodec, ...(trim ? { forceTranscode: true } : {}) } } : {}),
@@ -277,7 +286,7 @@ export async function convertVideo(
     throwIfAborted(signal);
 
     progress({ phase: 'finalize', value: 1 });
-    const name = outputName(file.name, (trim ? '-trimmed' : compression ? '-compressed' : '') + profile.format.fileExtension);
+    const name = outputName(file.name, (crop ? '-cropped' : trim ? '-trimmed' : compression ? '-compressed' : '') + profile.format.fileExtension);
     let resultFile: File;
     if (fileHandle) {
       const storedFile = await fileHandle.getFile();

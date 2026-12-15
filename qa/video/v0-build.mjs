@@ -13,6 +13,8 @@ const pages = [
   ['en/compressor/index.html', 'en', 'https://video.goldlexx.ru/en/compressor/'],
   ['trimmer/index.html', 'ru', 'https://video.goldlexx.ru/trimmer/'],
   ['en/trimmer/index.html', 'en', 'https://video.goldlexx.ru/en/trimmer/'],
+  ['cropper/index.html', 'ru', 'https://video.goldlexx.ru/cropper/'],
+  ['en/cropper/index.html', 'en', 'https://video.goldlexx.ru/en/cropper/'],
 ];
 
 for (const [path, lang, canonical] of pages) {

@@ -28,7 +28,7 @@ export function bindSlideshow(lang: 'ru' | 'en') {
   let active: AbortController | undefined, resultUrl: string | undefined;
   const setStatus = (message: string, state: 'idle' | 'working' | 'error' | 'ready') => { status.textContent = message; status.dataset.state = state; };
   const release = () => { preview.pause(); preview.removeAttribute('src'); preview.load(); if (resultUrl) URL.revokeObjectURL(resultUrl); resultUrl = undefined; download.removeAttribute('href'); download.removeAttribute('download'); resultPanel.hidden = true; };
-  const options = (): SlideshowOptions => { const [width, height] = size.value.split('x').map(Number); return { secondsPerPhoto: seconds.valueAsNumber, width, height, fit: fit.value as SlideshowOptions['fit'] }; };
+  const options = (): SlideshowOptions => { const [width, height] = size.value.split('x').map(Number); return { secondsPerPhoto: merge ? 1 : seconds.valueAsNumber, width, height, fit: fit.value as SlideshowOptions['fit'] }; };
   const refresh = () => {
     const opts = options(); const total = photos.length * opts.secondsPerPhoto;
     duration.textContent = merge ? (ru ? 'Клипов: ' : 'Clips: ') + photos.length : Number.isFinite(total) ? (ru ? 'Длительность: ' : 'Duration: ') + total + (ru ? ' сек.' : ' sec.') : '';

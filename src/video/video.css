@@ -91,3 +91,5 @@
 .video-crop-settings > div { display: grid; gap: 6px; min-width: 0; }
 #video-crop-area { display: block; max-width: 100%; height: auto; margin: 12px auto; border-radius: 8px; }
 #video-crop-area[hidden] { display: none; }
+
+#video-frame-image { display: block; max-width: 100%; max-height: 480px; width: auto; height: auto; object-fit: contain; margin: 12px auto; border-radius: 8px; }

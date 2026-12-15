@@ -1,6 +1,6 @@
 import type {
   VideoConversionResult, VideoConversionOptions, VideoErrorCode, VideoInputProfile, VideoOutputFormatId,
-  VideoProgress, VideoWorkerRequest, VideoWorkerResponse,
+  VideoProgress, VideoWorkerRequest, VideoWorkerResponse, FrameOptions, FrameResult,
 } from './contracts.ts';
 import { videoLimits } from './limits.ts';
 import { releaseVideoOutput } from './output-storage.ts';
@@ -128,6 +128,15 @@ export class VideoDispatcher {
       signal,
       onProgress,
       videoLimits.conversionTimeoutMs,
+    );
+  }
+
+  extractFrame(file: File, options: FrameOptions, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<FrameResult> {
+    return this.run(
+      jobId => ({ type: 'extract-frame', jobId, file, options }),
+      message => message.type === 'frame-extracted' ? message.result : undefined,
+      signal,
+      onProgress,
     );
   }
 

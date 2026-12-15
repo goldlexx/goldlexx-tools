@@ -65,6 +65,14 @@ export const videoTools = [
     ru: ['Удаление звука из видео', 'Удалите все аудиодорожки из видео, сохранив изображение.', 'MP4 · WebM · Без звука'],
     en: ['Remove audio from video', 'Remove all audio tracks from a video while keeping the picture.', 'MP4 · WebM · No audio'],
   },
+  {
+    id: 'video-frames',
+    route: 'frames',
+    icon: 'video',
+    category: 'edit',
+    ru: ['Извлечение кадров из видео', 'Сохраните отдельный кадр видео как изображение PNG или JPEG.', 'PNG · JPEG · По времени'],
+    en: ['Extract frames from video', 'Save an individual video frame as a PNG or JPEG image.', 'PNG · JPEG · Timestamp'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

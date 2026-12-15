@@ -478,6 +478,40 @@ try {
   }
   console.log('VIDEO audio removal browser checks passed: actual audio-track removal, silent input, preserved dimensions and downloadable video.');
 
+  await page.goto(origin + '/frames/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Извлечение кадров из видео/);
+  await page.goto(origin + '/en/frames/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Extract frames from video/);
+  await page.locator('#video-frame-file').setInputFiles({ name: 'frame-source.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-frame-time').fill('9999');
+  await page.locator('#video-frame-start').click();
+  await page.locator('#video-frame-status[data-state="error"]').waitFor({ timeout: 30_000 });
+  await page.locator('#video-frame-time').fill('0.6');
+  for (const format of ['png', 'jpeg']) {
+    await page.locator('#video-frame-format').selectOption(format);
+    await page.locator('#video-frame-start').click();
+    await page.locator('#video-frame-status[data-state="ready"]').waitFor({ timeout: 60_000 });
+    await page.waitForFunction(() => {
+      const img = document.querySelector('#video-frame-image');
+      return img.complete && img.naturalWidth === 320 && img.naturalHeight === 180;
+    });
+    const pixels = await page.locator('#video-frame-image').evaluate(img => {
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+      return Array.from(ctx.getImageData(20, 20, 1, 1).data);
+    });
+    assert.ok(pixels[0] > 170 && pixels[1] < 85 && pixels[2] < 85, 'Extracted frame has incorrect pixels: ' + pixels);
+    const [frameDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-frame-download').click()]);
+    assert.equal(await frameDownload.failure(), null);
+    const frameBytes = await readFile(await frameDownload.path());
+    assert.ok(frameBytes.length > 100);
+    if (format === 'png') assert.equal(frameBytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    else assert.equal(frameBytes.subarray(0, 2).toString('hex'), 'ffd8');
+  }
+  await page.locator('#video-frame-time').fill('0.8');
+  assert.equal(await page.locator('#video-frame-result').isVisible(), false);
+  console.log('VIDEO frame extraction checks passed: timestamp bounds, PNG/JPEG, decoded pixels, downloads and result invalidation.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

@@ -21,6 +21,8 @@ const pages = [
   ['en/rotator/index.html', 'en', 'https://video.goldlexx.ru/en/rotator/'],
   ['mute/index.html', 'ru', 'https://video.goldlexx.ru/mute/'],
   ['en/mute/index.html', 'en', 'https://video.goldlexx.ru/en/mute/'],
+  ['frames/index.html', 'ru', 'https://video.goldlexx.ru/frames/'],
+  ['en/frames/index.html', 'en', 'https://video.goldlexx.ru/en/frames/'],
 ];
 
 for (const [path, lang, canonical] of pages) {

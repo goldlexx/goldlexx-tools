@@ -1,4 +1,5 @@
 export type VideoErrorCode =
+  | 'frame-range'
   | 'transform-invalid'
   | 'resize-range'
   | 'crop-range'
@@ -77,13 +78,18 @@ export type VideoInputProfile = {
   outputAudioCodecs: string[];
 };
 
+export type FrameFormat = 'png' | 'jpeg';
+export type FrameOptions = { time: number; format: FrameFormat };
+export type FrameResult = { file: File; width: number; height: number; timestamp: number };
 export type VideoWorkerRequest =
   | { type: 'probe'; jobId: string; file: File }
   | { type: 'convert'; jobId: string; file: File; format: VideoOutputFormatId; options?: VideoConversionOptions }
+  | { type: 'extract-frame'; jobId: string; file: File; options: FrameOptions }
   | { type: 'cancel'; jobId: string };
 
 export type VideoWorkerResponse =
   | { type: 'progress'; jobId: string; progress: VideoProgress }
   | { type: 'complete'; jobId: string; profile: VideoInputProfile }
   | { type: 'converted'; jobId: string; result: VideoConversionResult }
+  | { type: 'frame-extracted'; jobId: string; result: FrameResult }
   | { type: 'failed'; jobId: string; code: VideoErrorCode };

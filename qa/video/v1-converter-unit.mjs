@@ -213,4 +213,17 @@ await test('audio removal is forwarded through the worker', async () => {
   assert.equal((await pending).audioCodec, null);
 });
 
+await test('frame extraction forwards the requested timestamp and image format', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const options = { time: 0.6, format: 'png' };
+  const pending = dispatcher.extractFrame(inputFile, options);
+  assert.equal(worker.messages[0].type, 'extract-frame');
+  assert.deepEqual(worker.messages[0].options, options);
+  const frame = { file: new File(['image'], 'frame.png', { type: 'image/png' }), width: 320, height: 180, timestamp: 0.6 };
+  worker.emit({ type: 'frame-extracted', jobId: worker.messages[0].jobId, result: frame });
+  assert.equal(await pending, frame);
+  assert.equal(worker.terminated, true);
+});
+
 console.log('VIDEO V1 converter unit checks passed:', checks);

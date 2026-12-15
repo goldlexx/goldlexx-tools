@@ -15,7 +15,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 95
     permissions:
       contents: read
       pages: read
@@ -28,9 +28,11 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          # One shared 75-minute budget for both checks; reserve 20 minutes for the build.
+          deadline=$((SECONDS + 4500))
           for workflow in ci.yml fast-feedback.yml; do
             ready=false
-            for attempt in $(seq 1 180); do
+            while (( SECONDS < deadline )); do
               state=$(gh api --method GET "repos/$REPOSITORY/actions/workflows/$workflow/runs" \
                 -f branch=main -f event=push -f head_sha="$RELEASE_SHA" -F per_page=1 \
                 --jq '.workflow_runs[0].conclusion // .workflow_runs[0].status // "missing"')
@@ -45,8 +47,8 @@ jobs:
                   exit 1
                   ;;
               esac
-              echo "Waiting for $workflow for $RELEASE_SHA (state: $state, attempt: $attempt/180)."
-              sleep 10
+              echo "Waiting for $workflow for $RELEASE_SHA (state: $state, remaining: $((deadline - SECONDS))s)."
+              sleep 20
             done
             if [ "$ready" != true ]; then
               echo "::error::Timed out waiting for $workflow for $RELEASE_SHA."

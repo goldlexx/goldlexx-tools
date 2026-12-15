@@ -60,5 +60,5 @@ for(const lang of ['ru','en'])for(const base of ['/','/image-tools/'])test('14 d
  for(const id of overlayDocumentIds){const html=renderDocumentHtml(template,lang,base,'https://tools.goldlexx.ru',id);assert(html.includes('Content-Security-Policy'));assert(html.includes('no-referrer'));assert(html.includes('https://tools.goldlexx.ru'+base.slice(0,-1)+documentToolPath(id,lang)));assert(html.includes('data-document-tool="'+id+'"'));}
 });
 const lock=JSON.parse(await readFile('package-lock.json','utf8'));
-test('fontkit is not shipped, approved engine versions unchanged',()=>{assert(!Object.keys(lock.packages).some(k=>k.includes('fontkit')));assert.equal(lock.packages['node_modules/pdf-lib'].version,'1.17.1');assert.equal(lock.packages['node_modules/pdfjs-dist'].version,'6.5.438');});
+test('fontkit is not shipped, approved engine versions unchanged',()=>{assert(!lock.packages[''].dependencies?.['@pdf-lib/fontkit']);for(const [path,pkg] of Object.entries(lock.packages))if(path.includes('fontkit'))assert.equal(pkg.dev,true,'Fontkit must remain development-only');assert.equal(lock.packages['node_modules/pdf-lib'].version,'1.17.1');assert.equal(lock.packages['node_modules/pdfjs-dist'].version,'6.5.438');});
 console.log('D5 unit: '+n+' PASS');

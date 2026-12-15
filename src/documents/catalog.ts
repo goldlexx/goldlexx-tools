@@ -58,7 +58,7 @@ const documentDetails = {
 // Google US monthly search estimates (OpenSEO, 2026-12-15); one representative query per tool.
 export const documentDemandOrder = [
   'word-counter','photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress','text-compare','pdf-split',
-  'pdf-organize','pdf-signature','pdf-unlock','pdf-rotate','pdf-text',
+  'pdf-organize','pdf-signature','pdf-unlock','markdown-to-pdf','pdf-rotate','pdf-text','txt-to-pdf',
   'pdf-protect','pdf-number','pdf-watermark','pdf-compress-target',
 ] as const;
 export const documentFeaturedIds = ['word-counter','photo-to-pdf','pdf-merge','pdf-to-images'] as const;

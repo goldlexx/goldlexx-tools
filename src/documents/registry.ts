@@ -34,7 +34,12 @@ export const activeDocumentTools = activeDocumentIds.map(id=>documentTools.find(
 export const plannedDocumentTools = documentTools.filter(tool => !isActiveDocumentId(tool.id));
 export const documentsPath = (lang: 'ru' | 'en') => lang === 'en' ? '/en/documents/' : '/documents/';
 // Text tools are not PDF engine operations. Keep their registry and runtime separate.
-export const textDocumentIds = ['word-counter','text-compare'] as const;
+export const printDocumentIds = ['markdown-to-pdf','txt-to-pdf'] as const;
+export type PrintDocumentId = typeof printDocumentIds[number];
+export function isPrintDocumentId(id:string):id is PrintDocumentId {
+  return (printDocumentIds as readonly string[]).includes(id);
+}
+export const textDocumentIds = ['word-counter','text-compare',...printDocumentIds] as const;
 export type TextDocumentId = typeof textDocumentIds[number];
 export function isTextDocumentId(id:string):id is TextDocumentId {
   return (textDocumentIds as readonly string[]).includes(id);

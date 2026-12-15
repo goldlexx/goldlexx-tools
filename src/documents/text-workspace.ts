@@ -1,7 +1,9 @@
 import type { Lang } from '../i18n.ts';
-import type { TextDocumentId } from './registry.ts';
+import { isPrintDocumentId, type TextDocumentId } from './registry.ts';
+import { mountPrintWorkspace } from './print-workspace.ts';
 import { countText, compareText, MAX_TEXT_LENGTH, MAX_TEXT_FILE_BYTES } from './text-core.ts';
 export function mountTextWorkspace(root:HTMLElement,lang:Lang,id:TextDocumentId){
+  if(isPrintDocumentId(id)){mountPrintWorkspace(root,lang,id);return;}
   const ru=lang==='ru',counter=id==='word-counter';
   const before=root.querySelector<HTMLTextAreaElement>('#text-before')!;
   const after=root.querySelector<HTMLTextAreaElement>('#text-after');

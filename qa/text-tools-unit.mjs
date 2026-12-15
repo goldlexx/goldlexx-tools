@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import {countText,compareText,MAX_TEXT_LENGTH,MAX_DIFF_LINES} from '../src/documents/text-core.ts';
 import {documentCatalogItems,renderDocumentHtml} from '../src/documents/catalog.ts';
 import {readFile} from 'node:fs/promises';
+import {printBlocks,inlineParts,MAX_PRINT_LENGTH,MAX_PRINT_LINES} from '../src/documents/print-core.ts';
+assert.deepEqual(printBlocks('Привет\r\nWorld',false),[{kind:'plain',text:'Привет\nWorld'}]);
+assert.deepEqual(printBlocks('# Title\n\n- A\n- B\n\n> quote',true),[{kind:'heading',text:'Title',level:1},{kind:'ul',text:'',items:['A','B']},{kind:'quote',text:'quote'}]);
+assert.deepEqual(inlineParts('**bold** and *italic*'),[{kind:'strong',text:'bold'},{kind:'text',text:' and '},{kind:'em',text:'italic'}]);
+assert.deepEqual(printBlocks('<img src="https://invalid.example/a">',true),[{kind:'paragraph',text:'<img src="https://invalid.example/a">'}]);
+assert.throws(()=>printBlocks('x'.repeat(MAX_PRINT_LENGTH+1),true),RangeError);
+assert.throws(()=>printBlocks('x\n'.repeat(MAX_PRINT_LINES),true),RangeError);
 assert.deepEqual(countText('','ru'),{words:0,characters:0,withoutSpaces:0,lines:0});
 assert.deepEqual(countText('Привет мир!\r\n😀','ru'),{words:2,characters:13,withoutSpaces:11,lines:2});
 assert.deepEqual(countText('one two','en'),{words:2,characters:7,withoutSpaces:6,lines:1});
@@ -15,7 +22,7 @@ assert.equal(compareText(large,large).length,MAX_DIFF_LINES);
 const template=await readFile(new URL('../documents.html',import.meta.url),'utf8');
 for(const lang of ['ru','en']){
  const docs=documentCatalogItems(lang,'/');assert.equal(docs[0].id,'word-counter');assert.equal(docs[5].id,'text-compare');
- for(const id of ['word-counter','text-compare']){
+ for(const id of ['word-counter','text-compare','markdown-to-pdf','txt-to-pdf']){
   const html=renderDocumentHtml(template,lang,'/','https://docs.goldlexx.ru',id);
   assert.ok(html.includes('data-document-tool="'+id+'"'));
   assert.ok(html.includes('rel="canonical" href="https://docs.goldlexx.ru/'+(lang==='en'?'en/':'')+'documents/'+id+'/"'));

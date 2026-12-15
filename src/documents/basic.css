@@ -88,3 +88,18 @@
 .text-diff [data-kind=remove] { text-decoration:line-through; border-inline-start:4px solid #c64646; }
 .text-diff [data-kind=add] { border-inline-start:4px solid #258557; font-weight:600; }
 .text-diff:empty { display:none; }
+
+.print-preview { border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px; background:#fff; color:#161616; overflow-wrap:anywhere; }
+.print-preview :is(p,pre,blockquote,ul,ol) { margin:0 0 .65em; }
+.print-preview :is(h1,h2,h3,h4,h5,h6) { font-weight:700; line-height:1.3; margin:.8em 0 .4em; }
+.print-preview :is(pre,code) { font-family:monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.print-preview blockquote { border-inline-start:3px solid #777; margin-inline:0; padding-inline-start:12px; }
+.print-preview .print-plain { white-space:pre-wrap; font:inherit; }
+.print-export-sheet { display:none; }
+@media print {
+  html:has(body.print-export-ready),body.print-export-ready { display:block!important; min-height:0!important; height:auto!important; margin:0!important; background:white!important; color:black!important; }
+  body.print-export-ready > :not(.print-export-sheet) { display:none!important; }
+  body.print-export-ready > .print-export-sheet { display:block!important; width:auto!important; max-width:none!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:white!important; color:black!important; font-size:11pt; line-height:1.5; overflow:visible!important; }
+  .print-export-sheet :is(h1,h2,h3,h4,h5,h6) { break-after:avoid; }
+  .print-export-sheet :is(p,li,blockquote) { orphans:2; widows:2; }
+}

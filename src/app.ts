@@ -31,6 +31,7 @@ import { base, route } from './ui/routes.ts';
 declare const __GOLDLEXX_SITE_ORIGIN__: string;
 
 interface WorkspaceHandle {
+  readonly hasLocalWork: boolean;
   add(files: File[]): Promise<void>;
   dispose(): void;
 }
@@ -322,6 +323,8 @@ document.addEventListener('click', event => {
   const langLink = target.closest<HTMLAnchorElement>('a[data-lang-switch]');
   if (langLink && !event.defaultPrevented && !event.button && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
     event.preventDefault();
+    if (langLink.pathname !== location.pathname && current?.hasLocalWork &&
+        !window.confirm(getLocale(currentLang).confirmLanguageReset)) return;
     void navigate(langLink.pathname, true);
     return;
   }

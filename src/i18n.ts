@@ -63,6 +63,7 @@ export interface LocalePack {
   homeSeoTitle: string;
   homeSeoDescription: string;
   ogImageAlt: string;
+  confirmLanguageReset: string;
   homeH1: string;
   homeSub: string;
   quickActionsAria: string;
@@ -457,6 +458,7 @@ export const locales: Record<Lang, LocalePack> = {
     homeSeoTitle: 'IMAGE TOOLS — 12 бесплатных инструментов для фото в браузере',
     homeSeoDescription: 'Сжатие, обрезка, изменение размера, конвертация JPG, PNG, WebP, AVIF и HEIC, удаление EXIF и GPS, водяные знаки, PDF и коллажи — бесплатно и локально.',
     ogImageAlt: 'IMAGE TOOLS — 12 онлайн-инструментов для обработки фото в браузере без загрузки на сервер',
+    confirmLanguageReset: 'При смене языка список фото, настройки и результаты будут сброшены. Исходные файлы на устройстве не изменятся. Сменить язык?',
     homeH1: 'Инструменты для фото в браузере',
     homeSub: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
     quickActionsAria: 'Частые действия',
@@ -1144,6 +1146,7 @@ export const locales: Record<Lang, LocalePack> = {
     homeSeoTitle: 'IMAGE TOOLS — 12 Free Browser Photo Utilities',
     homeSeoDescription: 'Compress, crop, resize, convert JPG/PNG/WebP/AVIF/HEIC, strip EXIF/GPS metadata, add watermarks, build PDFs and collages — 100% local and offline-ready.',
     ogImageAlt: 'IMAGE TOOLS — 12 free client-side photo tools running locally in your browser',
+    confirmLanguageReset: 'Switching languages will clear the photo queue, settings and results. Original files on your device stay unchanged. Switch languages?',
     homeH1: 'Browser photo tools, zero uploads',
     homeSub: 'Free, no sign-up. Files stay on your device.',
     quickActionsAria: 'Frequent actions',
@@ -1290,8 +1293,8 @@ export const locales: Record<Lang, LocalePack> = {
         badge: 'KB / MB limit',
         formats: '100 KB · 500 KB · 2 MB',
         description: 'Find the highest quality that fits your file-size limit.',
-        seoTitle: 'Compress Image to Exact KB or MB Size Online · IMAGE TOOLS',
-        seoDescription: 'Optimize JPEG, WebP, and PNG files to stay strictly under 50 KB, 100 KB, 200 KB, 500 KB, or any custom byte target without silent resolution changes.',
+        seoTitle: 'Compress Images to a KB or MB Limit Online · IMAGE TOOLS',
+        seoDescription: 'Optimize JPEG, WebP, and PNG files to fit a 50 KB, 100 KB, 200 KB, 500 KB or custom size limit without silent resolution changes.',
         actionLabel: 'Fit & compress',
         downloadLabel: 'Download result',
         note: 'Finds the highest quality under your byte limit. Resolution is never reduced without your permission.',
@@ -1301,7 +1304,7 @@ export const locales: Record<Lang, LocalePack> = {
           'Click "Fit & compress". If the file is still too large at minimum quality, choose whether to allow proportional downscaling.',
         ],
         faq: [
-          ['How are KB and MB calculated?', 'Binary units are used (1 KB = 1024 bytes, 1 MB = 1024 × 1024 bytes) so your file stays strictly below portal limits.'],
+          ['How are KB and MB calculated?', 'Binary units are used (1 KB = 1024 bytes, 1 MB = 1024 × 1024 bytes) and the output may be smaller than or equal to the selected limit.'],
           ['What if the target is unreachable at full resolution?', 'The tool never downscales silently — it asks for your explicit permission to resize and retry.'],
           ['Why is it harder to shrink large PNG photos to a small KB target?', 'PNG compression is lossless, so high-megapixel PNG files typically require width downscaling or conversion to JPEG/WebP.'],
         ],

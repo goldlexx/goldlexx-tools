@@ -1,10 +1,10 @@
-import { documentInputMB, documentInputLimit, bindDrop } from '../ui/dom.ts';
+import { bindDrop } from '../ui/dom.ts';
 import type { Lang } from '../i18n.ts';
 import type { SecurityDocumentId } from './registry.ts';
 import { basicCopy, toolWarning } from './basic-copy.ts';
 import { DocumentArtifacts } from './artifacts.ts';
 import { DocumentDispatcher } from './dispatcher.ts';
-import { DocumentError, documentError, documentLimits, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
+import { documentInputMB, documentInputLimit, DocumentError, documentError, documentLimits, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
 import { beginDocumentCheck, documentErrors, renderDocumentResults, updateDocumentProgress } from './workspace.ts';
 import { generateOwnerPassword, targetBytes, validPassword, validateProtection } from './security-settings.ts';
 import { compressionProfileLabel, compressionSummary } from './compression-copy.ts';

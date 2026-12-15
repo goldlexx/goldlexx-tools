@@ -1,10 +1,10 @@
-import { documentInputMB, documentInputLimit, bindDrop } from '../ui/dom.ts';
+import { bindDrop } from '../ui/dom.ts';
 import type { Lang } from '../i18n.ts';
 import type { ExtendedDocumentId } from './registry.ts';
 import { basicCopy,toolWarning } from './basic-copy.ts';
 import { DocumentArtifacts } from './artifacts.ts';
 import { DocumentDispatcher } from './dispatcher.ts';
-import { DocumentError,documentError,documentLimits,validatePdfInputs,type DocumentProgress,type DocumentResult,type PdfInputInfo } from './contracts.ts';
+import { documentInputMB, documentInputLimit, DocumentError,documentError,documentLimits,validatePdfInputs,type DocumentProgress,type DocumentResult,type PdfInputInfo } from './contracts.ts';
 import { beginDocumentCheck, documentErrors,renderDocumentResults,updateDocumentProgress } from './workspace.ts';
 import { initialPagePlan,movePage,rotatePlan,removePlan,duplicatePlan,type EditablePage,type PageRotation } from './page-plan.ts';
 import { rasterDimensions,readLimits } from './read-layout.ts';

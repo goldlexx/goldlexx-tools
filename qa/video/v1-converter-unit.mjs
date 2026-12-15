@@ -268,4 +268,14 @@ await test('slideshow preserves photo order and output settings in worker reques
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
   assert.equal((await pending).audioCodec, null);
 });
+await test('loop worker receives repetition count and container', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.loop(inputFile, 'webm', 3);
+  assert.equal(worker.messages[0].type, 'loop-video');
+  assert.equal(worker.messages[0].repetitions, 3);
+  assert.equal(worker.messages[0].format, 'webm');
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  assert.equal(await pending, result);
+});
 console.log('VIDEO V1 converter unit checks passed:', checks);

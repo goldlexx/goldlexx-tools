@@ -144,6 +144,10 @@ export class VideoDispatcher {
     return this.run(jobId => ({ type: 'slideshow', jobId, files, format, options }), message => message.type === 'converted' ? message.result : undefined, signal, onProgress, videoLimits.conversionTimeoutMs);
   }
 
+  loop(file: File, format: VideoOutputFormatId, repetitions: number, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoConversionResult> {
+    return this.run(jobId => ({ type: 'loop-video', jobId, file, format, repetitions }), message => message.type === 'converted' ? message.result : undefined, signal, onProgress, videoLimits.conversionTimeoutMs);
+  }
+
   reverse(file: File, format: VideoOutputFormatId, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoConversionResult> {
     return this.run(jobId => ({ type: 'reverse-video', jobId, file, format }), message => message.type === 'converted' ? message.result : undefined, signal, onProgress, videoLimits.conversionTimeoutMs);
   }

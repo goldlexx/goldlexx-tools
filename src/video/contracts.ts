@@ -89,6 +89,7 @@ export type VideoWorkerRequest =
   | { type: 'probe'; jobId: string; file: File }
   | { type: 'convert'; jobId: string; file: File; format: VideoOutputFormatId; options?: VideoConversionOptions }
   | { type: 'slideshow'; jobId: string; files: File[]; format: VideoOutputFormatId; options: SlideshowOptions }
+  | { type: 'loop-video'; jobId: string; file: File; format: VideoOutputFormatId; repetitions: number }
   | { type: 'reverse-video'; jobId: string; file: File; format: VideoOutputFormatId }
   | { type: 'gif-to-video'; jobId: string; file: File; format: VideoOutputFormatId }
   | { type: 'video-to-gif'; jobId: string; file: File; options: GifOptions }

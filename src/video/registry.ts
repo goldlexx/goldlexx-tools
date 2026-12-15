@@ -105,6 +105,14 @@ export const videoTools = [
     ru: ['Видео из фотографий', 'Создайте слайд-шоу из фотографий, выберите порядок, длительность и формат кадра.', 'MP4 · WebM · 16:9 / 9:16 / 1:1'],
     en: ['Photo to video', 'Create a slideshow from photos with custom order, slide duration and aspect ratio.', 'MP4 · WebM · 16:9 / 9:16 / 1:1'],
   },
+  {
+    id: 'video-loop',
+    route: 'loop',
+    icon: 'video',
+    category: 'edit',
+    ru: ['Зацикливание видео', 'Повторите видео несколько раз и сохраните один файл со звуком.', 'MP4 · WebM · 2–10 повторов'],
+    en: ['Loop video', 'Repeat a video several times and save a single file with its audio.', 'MP4 · WebM · 2–10 repetitions'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

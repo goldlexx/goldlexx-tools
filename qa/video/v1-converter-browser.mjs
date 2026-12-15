@@ -653,6 +653,45 @@ try {
   assert.equal(await page.locator('#video-slideshow-start').isDisabled(), true);
   console.log('VIDEO slideshow checks passed: image ordering, real decoded frames, aspect fit, duration and download.');
 
+  await page.goto(origin + '/loop/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Зацикливание видео/);
+  await page.goto(origin + '/en/loop/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Loop video/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'colors.webm', mimeType: 'video/webm', buffer: colorVideo });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-loop-count').selectOption('3');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => { const v = document.querySelector('#video-converter-preview'); return v && v.readyState >= 2 && Number.isFinite(v.duration); });
+  const loopPixels = await page.locator('#video-converter-preview').evaluate(async v => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d'); const colors = [];
+    for (const time of [0.2, 0.8, 1.2, 1.8, 2.2, 2.8]) {
+      await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = time; });
+      ctx.drawImage(v, 0, 0); colors.push(Array.from(ctx.getImageData(32, 32, 1, 1).data));
+    }
+    return { colors, duration: v.duration };
+  });
+  assert.ok(Math.abs(loopPixels.duration - 3) < 0.15);
+  for (let i = 0; i < loopPixels.colors.length; i++) {
+    const color = loopPixels.colors[i];
+    assert.ok(i % 2 ? color[2] > 170 && color[0] < 85 : color[0] > 170 && color[2] < 85, 'Wrong loop frame ' + i + ': ' + color);
+  }
+  const [loopDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.equal(await loopDownload.failure(), null);
+  assert.match(loopDownload.suggestedFilename(), /-loop-3\.webm$/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'sound.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-loop-count').selectOption('2');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  const [loopSoundDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.equal(await loopSoundDownload.failure(), null);
+  await inspector.locator('#video-file').setInputFiles({ name: 'loop-sound.webm', mimeType: 'video/webm', buffer: await readFile(await loopSoundDownload.path()) });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-info-track-count').textContent(), /2/);
+  console.log('VIDEO loop checks passed: decoded repeated frame sequence, duration, audio track and download.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

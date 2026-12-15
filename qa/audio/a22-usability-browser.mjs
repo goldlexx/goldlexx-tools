@@ -10,7 +10,8 @@ import {chromium,firefox,webkit} from 'playwright';
 const socket=createServer();socket.listen(0,'127.0.0.1');await once(socket,'listening');const port=String(socket.address().port);await new Promise(r=>socket.close(r));
 const origin='http://127.0.0.1:'+port,server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:['ignore','pipe','pipe'],env:process.env});
 let log='';server.stdout.on('data',d=>log+=d);server.stderr.on('data',d=>log+=d);
-const tools=['convert','compress','extract','trim','ringtone','split','silence','denoise','equalizer','pitch','reverse','record','metadata','merge','volume','speed'];
+import {audioLandings} from '../../src/audio/landings.ts';
+const tools=['convert','compress','extract','trim','ringtone','split','silence','denoise','equalizer','pitch','reverse','record','metadata','merge','volume','speed',...audioLandings.map(item=>item.slug)];
 function wav(){const rate=48000,frames=rate*2,buf=Buffer.alloc(44+frames*2);buf.write('RIFF',0);buf.writeUInt32LE(buf.length-8,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*2,28);buf.writeUInt16LE(2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(frames*2,40);for(let i=0;i<frames;i++)buf.writeInt16LE(Math.round(8000*Math.sin(i*2*Math.PI*440/rate)),44+2*i);return buf;}
 let browser;
 try{
@@ -184,5 +185,5 @@ try{
  await page.screenshot({path:'qa-results/a22/'+name+'-merge-mobile.png',fullPage:true});
  await page.goto(origin+'/',{waitUntil:'networkidle'});await page.screenshot({path:'qa-results/a22/'+name+'-catalog-mobile.png',fullPage:true});
  assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
- console.log('A22 '+name+': 34 localized routes, 4 widths, single accessible upload button, theme and WCAG checks, seven result invalidation scenarios passed');
+ console.log('A22 '+name+': 46 localized routes, 4 widths, single accessible upload button, theme and WCAG checks, seven result invalidation scenarios passed');
 }finally{await browser?.close();server.kill('SIGTERM');}

@@ -3,13 +3,14 @@ import { catalogIntro, catalogTab, escapeCatalogText as esc, faqBody } from '../
 import { icon } from '../ui/icons.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { audioCategories, audioTools, audioToolPath, type AudioRoute } from './registry.ts';
+import { audioLandings, type AudioLanding } from './landings.ts';
 
 const copy = {
   ru: { title: 'Инструменты для аудио в браузере', description: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
     planned: 'В разработке', reset: 'Сбросить фильтры', tools: 'Аудиоинструменты', filters: 'Категории инструментов',
     empty: 'Инструменты не найдены.', skip: 'Перейти к инструментам',
     privacy: 'Аудиофайлы обрабатываются локально в браузере. Они не отправляются на сервер.', faq: 'Частые вопросы',
-    missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио',
+    missing: 'Страница не найдена', back: 'К инструментам', convertTitle: 'Конвертер аудио и MP3',
     convertDescription: 'Преобразуйте аудиозапись в MP3, WAV, FLAC, M4A или Ogg Opus.',
     fileLabel: 'Выберите аудиофайл', fileHint: 'До 128 МБ · MP3, WAV, FLAC, OGG, Opus, M4A — в зависимости от браузера',
     convert: 'Преобразовать', cancel: 'Отменить', output: 'Результат', download: 'Скачать аудио',
@@ -27,7 +28,7 @@ const copy = {
     planned: 'In development', reset: 'Reset filters', tools: 'Audio tools', filters: 'Tool categories',
     empty: 'No matching tools.', skip: 'Skip to tools',
     privacy: 'Audio files are processed locally in your browser. They are never uploaded to a server.', faq: 'Frequently asked questions',
-    missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio converter',
+    missing: 'Page not found', back: 'Back to tools', convertTitle: 'Audio and MP3 converter',
     convertDescription: 'Convert an audio recording to MP3, WAV, FLAC, M4A or Ogg Opus.',
     fileLabel: 'Choose an audio file', fileHint: 'Up to 128 MB · MP3, WAV, FLAC, OGG, Opus, M4A — depending on your browser',
     convert: 'Convert', cancel: 'Cancel', output: 'Result', download: 'Download audio',
@@ -60,6 +61,11 @@ export const audioDemandOrder = [
   'audio-split','audio-reverse','audio-compress','audio-merge','audio-pitch',
   'audio-speed','audio-equalizer','audio-metadata','audio-denoise','audio-volume','audio-silence',
 ] as const satisfies readonly (typeof audioTools[number]['id'])[];
+function audioLandingLinks(lang:Lang,base:string) {
+  const title=lang==='ru'?'Популярные конвертации':'Popular conversions';
+  const prefix=base+(lang==='en'?'en/':'');
+  return '<section class="u-section" aria-labelledby="audio-conversions-heading"><h2 class="u-section-title" id="audio-conversions-heading">'+esc(title)+'</h2><div class="audio-converter-actions">'+audioLandings.map(item=>'<a class="btn btn--secondary" href="'+esc(prefix+item.slug+'/')+'">'+esc(item[lang].title)+'</a>').join('')+'</div></section>';
+}
 export function audioCatalogContent(lang: Lang, base: string) {
   const t = copy[lang];
   const cards = [...audioTools].sort((a,b) => audioDemandOrder.indexOf(a.id) - audioDemandOrder.indexOf(b.id)).map(tool => {
@@ -78,6 +84,7 @@ export function audioCatalogContent(lang: Lang, base: string) {
     '<div class="directory-toolbar"><div class="cat-tabs" id="audio-categories" role="group" aria-label="'+esc(t.filters)+'">'+tabs+'</div></div>'+
     '<section class="u-section" aria-labelledby="audio-tools-heading"><h2 class="u-section-title" id="audio-tools-heading">'+esc(t.tools)+'</h2>'+
     '<div class="compact-grid audio-grid">'+cards+'</div><div id="audio-empty" class="u-empty" hidden aria-live="polite"><p>'+esc(t.empty)+'</p><button type="button" class="btn btn--secondary" id="audio-reset-filters">'+esc(t.reset)+'</button></div></section>'+
+    audioLandingLinks(lang,base)+
     '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div>'+
     '<section class="u-faq home-faq" aria-labelledby="home-faq-title">'+faqBody(t.faq,faq[lang],'home-faq-title')+'</section></div>';
 }
@@ -143,9 +150,10 @@ export function audioRecorderContent(lang:Lang,base:string){
 function reverseCopy(lang:Lang){
   return lang==='ru'?{title:'Обратное воспроизведение',description:'Разверните аудиозапись от конца к началу с сохранением каналов и длительности.',hint:'До 60 секунд · WAV · 44,1 или 48 кГц · Моно и стерео',run:'Развернуть аудио'}:{title:'Reverse audio',description:'Reverse the recording while preserving its channels and duration.',hint:'Up to 60 seconds · WAV · 44.1 or 48 kHz · Mono and stereo',run:'Reverse audio'};
 }
-export function audioConverterContent(lang: Lang, base: string, compress=false, silence=false, denoise=false, equalizer=false, pitch=false, extract=false, reverse=false) {
+export function audioConverterContent(lang: Lang, base: string, compress=false, silence=false, denoise=false, equalizer=false, pitch=false, extract=false, reverse=false, landing?:AudioLanding) {
   const t=copy[lang], s=compressionCopy(lang), q=silenceCopy(lang), d=denoiseCopy(lang), e=equalizerCopy(lang), p=pitchCopy(lang), x=extractCopy(lang), v=reverseCopy(lang);
-  return audioWorkspaceShell(lang,base,reverse?'reverse':extract?'extract':pitch?'pitch':equalizer?'equalizer':denoise?'denoise':silence?'silence':compress?'compress':'convert',reverse?v.title:extract?x.title:pitch?p.title:equalizer?e.title:denoise?d.title:silence?q.title:compress?s.title:t.convertTitle,reverse?v.description:extract?x.description:pitch?p.description:equalizer?e.description:denoise?d.description:silence?q.description:compress?s.description:t.convertDescription,
+  const output=landing?.output??(extract?'mp3':'wav');
+  return audioWorkspaceShell(lang,base,reverse?'reverse':extract?'extract':pitch?'pitch':equalizer?'equalizer':denoise?'denoise':silence?'silence':compress?'compress':'convert',landing?.[lang].title??(reverse?v.title:extract?x.title:pitch?p.title:equalizer?e.title:denoise?d.title:silence?q.title:compress?s.title:t.convertTitle),landing?.[lang].description??(reverse?v.description:extract?x.description:pitch?p.description:equalizer?e.description:denoise?d.description:silence?q.description:compress?s.description:t.convertDescription),
     '<h2 id="audio-file-heading">'+esc(extract?x.file:t.fileLabel)+'</h2>'+
     '<label class="audio-file-picker" for="audio-file"><span class="audio-file-picker__icon">'+icon('upload',24)+'</span>'+
     '<span>'+dropHint(lang)+'</span><small>'+esc(extract?x.hint:t.fileHint)+'</small>'+
@@ -156,7 +164,7 @@ export function audioConverterContent(lang: Lang, base: string, compress=false, 
     '<div><dt>'+esc(t.sampleRate)+'</dt><dd id="audio-info-rate"></dd></div>'+
     '<div><dt>'+esc(t.channels)+'</dt><dd id="audio-info-channels"></dd></div>'+
     '<div><dt>'+esc(t.codec)+'</dt><dd id="audio-info-codec"></dd></div></dl></div>'+
-    (reverse?'<p>'+esc(v.hint)+'</p>':pitch?'<div class="audio-trim-controls audio-trim-range"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls audio-trim-range"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="opus">OGG · Opus</option><option value="mp3">MP3</option></select><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="flac">FLAC</option><option value="m4a">M4A · AAC · 128 kbps</option><option value="mp3"'+(extract?' selected':'')+'>MP3</option><option value="opus">OGG · Opus · 96 kbps</option></select><div id="audio-mp3-quality"'+(extract?'':' hidden')+'><label for="audio-mp3-bitrate">'+esc(s.bitrate)+'</label><select class="select" id="audio-mp3-bitrate">'+[32,48,64,96,128,160,192,256,320].map(n=>'<option value="'+n+'"'+(n===128?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></div>')+
+    (reverse?'<p>'+esc(v.hint)+'</p>':pitch?'<div class="audio-trim-controls audio-trim-range"><label for="audio-pitch-value">'+esc(p.label)+'<input id="audio-pitch-value" type="number" min="-12" max="12" step="1" value="0"></label></div>':equalizer?'<div class="audio-trim-controls"><label for="audio-eq-preset">'+esc(e.preset)+'</label><select class="select" id="audio-eq-preset">'+(['flat','bass','voice','treble'] as const).map(p=>'<option value="'+p+'">'+esc(e[p])+'</option>').join('')+'<option value="custom">'+(lang==='ru'?'Свои настройки':'Custom')+'</option></select><div class="audio-trim-range">'+[80,250,1000,4000,12000].map((hz,i)=>'<label for="audio-eq-'+i+'">'+hz+' Hz (dB)<input id="audio-eq-'+i+'" data-eq-band type="number" min="-12" max="12" step="1" value="0"></label>').join('')+'</div></div>':denoise?'<div class="audio-trim-controls audio-trim-range"><label for="audio-denoise-strength">'+esc(d.strength)+'<input id="audio-denoise-strength" type="number" min="0" max="100" step="5" value="75"></label></div>':silence?'<div class="audio-trim-controls"><div class="audio-trim-range"><label for="audio-silence-threshold">'+esc(q.threshold)+'<input id="audio-silence-threshold" type="number" min="-80" max="-15" step="1" value="-40"></label><label for="audio-silence-duration">'+esc(q.duration)+'<input id="audio-silence-duration" type="number" min="0.2" max="5" step="0.1" value="0.5"></label></div></div>':compress?'<div class="audio-trim-controls"><label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="opus">OGG · Opus</option><option value="mp3">MP3</option></select><div class="audio-trim-range"><label for="audio-bitrate">'+esc(s.bitrate)+'<select class="select" id="audio-bitrate">'+[32,48,64,96,128,160,192].map(n=>'<option value="'+n+'"'+(n===96?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></label><label for="audio-target-size">'+esc(s.target)+'<input id="audio-target-size" type="number" min="1" max="131072" step="1" aria-describedby="audio-compression-hint"></label></div><p id="audio-compression-hint">'+esc(s.hint)+'</p></div>':'<label for="audio-output-format">'+(lang==='ru'?'Формат результата':'Output format')+'</label><select class="select" id="audio-output-format"><option value="wav">WAV · PCM16</option><option value="flac">FLAC</option><option value="m4a">M4A · AAC · 128 kbps</option><option value="mp3"'+(output==='mp3'?' selected':'')+'>MP3</option><option value="opus">OGG · Opus · 96 kbps</option></select><div id="audio-mp3-quality"'+(output==='mp3'?'':' hidden')+'><label for="audio-mp3-bitrate">'+esc(s.bitrate)+'</label><select class="select" id="audio-mp3-bitrate">'+[32,48,64,96,128,160,192,256,320].map(n=>'<option value="'+n+'"'+(n===128?' selected':'')+'>'+n+' kbps</option>').join('')+'</select></div>')+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-convert-run" disabled>'+esc(reverse?v.run:extract?x.run:pitch?p.run:equalizer?e.run:denoise?d.run:silence?q.run:compress?s.run:t.convert)+'</button>'+
     '<button type="button" class="btn btn--secondary" id="audio-convert-cancel" hidden>'+esc(t.cancel)+'</button></div>'+
     '<progress id="audio-progress" aria-label="'+(lang==='ru'?'Ход обработки':'Processing progress')+'" max="100" value="0" hidden></progress>'+
@@ -310,14 +318,16 @@ export function audioSpeedContent(lang: Lang, base: string) {
 }
 export function renderAudioHtml(
   template: string, lang: Lang, base: string, missing=false, tool?: AudioRoute,
-  production=false, siteOrigin?: string,
+  production=false, siteOrigin?: string, landing?:AudioLanding,
 ) {
   const t=copy[lang];
-  const title=missing?t.missing:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='silence'?silenceCopy(lang).title:tool==='denoise'?denoiseCopy(lang).title:tool==='equalizer'?equalizerCopy(lang).title:tool==='metadata'?metadataCopy(lang).title:tool==='record'?recordCopy(lang).title:tool==='reverse'?reverseCopy(lang).title:tool==='pitch'?pitchCopy(lang).title:tool==='extract'?extractCopy(lang).title:tool==='ringtone'?ringtoneCopy(lang).title:tool==='trim'?t.trimTitle:tool==='split'?splitCopy(lang).title:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
-  const description=missing?t.description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='silence'?silenceCopy(lang).description:tool==='denoise'?denoiseCopy(lang).description:tool==='equalizer'?equalizerCopy(lang).description:tool==='metadata'?metadataCopy(lang).description:tool==='record'?recordCopy(lang).description:tool==='reverse'?reverseCopy(lang).description:tool==='pitch'?pitchCopy(lang).description:tool==='extract'?extractCopy(lang).description:tool==='ringtone'?ringtoneCopy(lang).description:tool==='trim'?t.trimDescription:tool==='split'?splitCopy(lang).description:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
+  if(landing&&tool!==landing.tool)throw new Error('Audio landing must use its configured tool');
+  const slug=landing?.slug??tool;
+  const title=missing?t.missing:landing?landing[lang].title:tool==='convert'?t.convertTitle:tool==='compress'?compressionCopy(lang).title:tool==='silence'?silenceCopy(lang).title:tool==='denoise'?denoiseCopy(lang).title:tool==='equalizer'?equalizerCopy(lang).title:tool==='metadata'?metadataCopy(lang).title:tool==='record'?recordCopy(lang).title:tool==='reverse'?reverseCopy(lang).title:tool==='pitch'?pitchCopy(lang).title:tool==='extract'?extractCopy(lang).title:tool==='ringtone'?ringtoneCopy(lang).title:tool==='trim'?t.trimTitle:tool==='split'?splitCopy(lang).title:tool==='merge'?t.mergeTitle:tool==='volume'?t.volumeTitle:tool==='speed'?t.speedTitle:t.title;
+  const description=missing?t.description:landing?landing[lang].description:tool==='convert'?t.convertDescription:tool==='compress'?compressionCopy(lang).description:tool==='silence'?silenceCopy(lang).description:tool==='denoise'?denoiseCopy(lang).description:tool==='equalizer'?equalizerCopy(lang).description:tool==='metadata'?metadataCopy(lang).description:tool==='record'?recordCopy(lang).description:tool==='reverse'?reverseCopy(lang).description:tool==='pitch'?pitchCopy(lang).description:tool==='extract'?extractCopy(lang).description:tool==='ringtone'?ringtoneCopy(lang).description:tool==='trim'?t.trimDescription:tool==='split'?splitCopy(lang).description:tool==='merge'?t.mergeDescription:tool==='volume'?t.volumeDescription:tool==='speed'?t.speedDescription:t.description;
   if(production&&!siteOrigin)throw new Error('Production AUDIO pages require SITE_ORIGIN');
   const root=siteOrigin?.replace(/\/$/,'')??'';
-  const route=(lang==='en'?'/en/':'/')+(tool?tool+'/':'');
+  const route=(lang==='en'?'/en/':'/')+(slug?slug+'/':'');
   const canonical=root+base.slice(0,-1)+route;
   const robots=production&&!missing?'index,follow':'noindex,nofollow';
   const schema=production&&!missing?[
@@ -353,9 +363,9 @@ export function renderAudioHtml(
     '<meta name="description" content="'+esc(description)+'">'+
     (production&&!missing?
       '<link rel="canonical" href="'+esc(canonical)+'">'+
-      '<link rel="alternate" hreflang="ru" href="'+esc(root+base.slice(0,-1)+'/'+(tool?tool+'/':''))+'">'+
-      '<link rel="alternate" hreflang="en" href="'+esc(root+base.slice(0,-1)+'/en/'+(tool?tool+'/':''))+'">'+
-      '<link rel="alternate" hreflang="x-default" href="'+esc(root+base.slice(0,-1)+'/'+(tool?tool+'/':''))+'">'+
+      '<link rel="alternate" hreflang="ru" href="'+esc(root+base.slice(0,-1)+'/'+(slug?slug+'/':''))+'">'+
+      '<link rel="alternate" hreflang="en" href="'+esc(root+base.slice(0,-1)+'/en/'+(slug?slug+'/':''))+'">'+
+      '<link rel="alternate" hreflang="x-default" href="'+esc(root+base.slice(0,-1)+'/'+(slug?slug+'/':''))+'">'+
       '<meta property="og:type" content="website"><meta property="og:site_name" content="GOLDLEXX AUDIO TOOLS">'+
       '<meta property="og:locale" content="'+(lang==='ru'?'ru_RU':'en_US')+'">'+
       '<meta property="og:title" content="'+esc(title)+' — GOLDLEXX AUDIO">'+
@@ -366,11 +376,11 @@ export function renderAudioHtml(
       :'');
   const content = missing
     ? '<div class="container ws-body"><h1>'+esc(t.missing)+'</h1><a class="btn btn--primary" href="'+esc(base+(lang==='en'?'en/':''))+'">'+esc(t.back)+'</a></div>'
-    : tool==='convert' || tool==='compress' || tool==='silence' || tool==='denoise' || tool==='equalizer' || tool==='pitch' || tool==='extract' || tool==='reverse' ? audioConverterContent(lang,base,tool==='compress',tool==='silence',tool==='denoise',tool==='equalizer',tool==='pitch',tool==='extract',tool==='reverse') : (tool==='trim'||tool==='ringtone') ? audioTrimmerContent(lang,base,tool==='ringtone') : tool==='split' ? audioSplitterContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : tool==='record' ? audioRecorderContent(lang,base) : tool==='metadata' ? audioMetadataContent(lang,base) : audioCatalogContent(lang,base);
+    : tool==='convert' || tool==='compress' || tool==='silence' || tool==='denoise' || tool==='equalizer' || tool==='pitch' || tool==='extract' || tool==='reverse' ? audioConverterContent(lang,base,tool==='compress',tool==='silence',tool==='denoise',tool==='equalizer',tool==='pitch',tool==='extract',tool==='reverse',landing) : (tool==='trim'||tool==='ringtone') ? audioTrimmerContent(lang,base,tool==='ringtone') : tool==='split' ? audioSplitterContent(lang,base) : tool==='merge' ? audioMergerContent(lang,base) : tool==='volume' ? audioVolumeContent(lang,base) : tool==='speed' ? audioSpeedContent(lang,base) : tool==='record' ? audioRecorderContent(lang,base) : tool==='metadata' ? audioMetadataContent(lang,base) : audioCatalogContent(lang,base);
   return template.replace(/<html lang="[^"]*"/, '<html lang="'+lang+'"')
     .replace('<!--AUDIO_HEAD-->',()=>head)
     .replace('<!--AUDIO_SKIP-->',()=>esc(t.skip))
-    .replace('<div id="shared-header-slot"></div>',()=>renderHeader(lang,base,'audio',tool))
+    .replace('<div id="shared-header-slot"></div>',()=>renderHeader(lang,base,'audio',slug))
     .replace('<div id="shared-footer-slot"></div>',()=>renderFooter(lang,base,true,'audio'))
     .replace('<!--AUDIO_CONTENT-->',()=>content);
 }

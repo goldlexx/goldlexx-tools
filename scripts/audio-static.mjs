@@ -3,20 +3,23 @@ import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises';
 import { base, includeAudio, outDir, siteOrigin } from './base.mjs';
 import { renderAudioHtml } from '../src/audio/catalog.ts';
 import { audioTools } from '../src/audio/registry.ts';
+import { audioLandings } from '../src/audio/landings.ts';
 
 if (!includeAudio) throw new Error('Audio static build must run in audio mode');
 const dist = new URL('../'+outDir+'/',import.meta.url);
 const template=await readFile(new URL('audio.html',dist),'utf8');
 const production=process.env.AUDIO_PRODUCTION==='true';
-const routes=['',...audioTools.flatMap(tool=>tool.route?[tool.route+'/']:[])];
+const routes=['',...audioTools.flatMap(tool=>tool.route?[tool.route+'/']:[]),...audioLandings.map(item=>item.slug+'/')];
 const sitemapEntries=[];
 for(const lang of ['ru','en']){
   const prefix=lang==='en'?'en/':'';
   for(const route of routes){
     const rel=prefix+route;
     await mkdir(new URL(rel||'./',dist),{recursive:true});
-    const tool=route?route.slice(0,-1):undefined;
-    await writeFile(new URL(rel+'index.html',dist),renderAudioHtml(template,lang,base,false,tool,production,siteOrigin));
+    const slug=route?route.slice(0,-1):undefined;
+    const landing=audioLandings.find(item=>item.slug===slug);
+    const tool=landing?.tool??slug;
+    await writeFile(new URL(rel+'index.html',dist),renderAudioHtml(template,lang,base,false,tool,production,siteOrigin,landing));
     sitemapEntries.push({path:base.slice(0,-1)+'/'+rel,file:rel+'index.html'});
   }
 }

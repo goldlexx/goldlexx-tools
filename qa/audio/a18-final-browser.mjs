@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium,firefox,webkit} from 'playwright';
 import {audioTools} from '../../src/audio/registry.ts';
+import {audioLandings} from '../../src/audio/landings.ts';
 import {readMp3Metadata} from '../../src/audio/id3.ts';
 const engines={chromium,firefox,webkit};
 const name=process.env.AUDIO_BROWSER||'chromium',engine=engines[name];
@@ -20,8 +21,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
-const routes=['/',...audioTools.map(t=>'/'+t.route+'/')],all=[...routes,...routes.map(r=>'/en'+r)];
-assert.equal(audioTools.length,16);assert.equal(new Set(all).size,34);
+const routes=['/',...audioTools.map(t=>'/'+t.route+'/'),...audioLandings.map(item=>'/'+item.slug+'/')],all=[...routes,...routes.map(r=>'/en'+r)];
+assert.equal(audioTools.length,16);assert.equal(audioLandings.length,6);assert.equal(new Set(all).size,46);
 function wav(){
   const frames=48000,channels=2,rate=48000,buffer=Buffer.alloc(44+frames*4);
   buffer.write('RIFF',0);buffer.writeUInt32LE(buffer.length-8,4);buffer.write('WAVEfmt ',8);
@@ -46,6 +47,14 @@ try{
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://audio.goldlexx.ru'+route);
     if(route==='/'||route==='/en/')assert.equal(await page.locator('.audio-active-card').count(),16);
     else assert.equal(await page.locator('[data-audio-tool]').count(),1,route);
+    const lang=route.startsWith('/en/')?'en':'ru',landing=audioLandings.find(item=>route===(lang==='en'?'/en/':'/')+item.slug+'/');
+    if(landing){
+      assert.equal(await page.locator('[data-audio-tool]').getAttribute('data-audio-tool'),landing.tool);
+      assert.equal(await page.locator('#audio-output-format').inputValue(),landing.output);
+      assert.equal(await page.locator('h1').textContent(),landing[lang].title);
+      const alternate=(lang==='en'?'/':'/en/')+landing.slug+'/';
+      assert.equal(await page.locator('#lang-switch [data-lang-switch="'+(lang==='en'?'ru':'en')+'"]').getAttribute('href'),alternate);
+    }
     for(const width of [320,375,768,1280]){
       await page.setViewportSize({width,height:900});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' overflow at '+width);
@@ -89,5 +98,5 @@ try{
   assert.deepEqual(external,[],'no external network');
   assert.deepEqual(uploads,[],'no uploads');
   assert.deepEqual(errors,[],'no runtime errors');
-  console.log('AUDIO A18 '+name+': 34 RU/EN routes, 4 viewport widths, themes, full offline navigation, offline MP3 and ID3 editing passed');
+  console.log('AUDIO A18 '+name+': 46 RU/EN routes, 4 viewport widths, themes, full offline navigation, offline MP3 and ID3 editing passed');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

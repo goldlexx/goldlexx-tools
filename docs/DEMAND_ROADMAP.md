@@ -78,7 +78,7 @@ Sequencer and automatic chord/key detection must pass independent scope/accuracy
 ## Implementation stages (in dependency order, not grid order)
 
 - [x] S0: capture demand, inventory and existing AUDIO/DOCUMENTS ordering implementation; add order regression checks. CI acceptance is still required.
-- [ ] A1: audit input/output support for MP3, WAV, M4A, FLAC, OGG, MP4; add useful format-specific landing pages using the same engine, not duplicate processing code. Canonical/hreflang and sitemap tests; no unsupported format claims.
+- [ ] A1: implementation submitted: six format-pair landing pages (MP4/M4A/WAV/OGG/FLAC to MP3, MP3 to WAV) in RU/EN with preselected output, distinct format guidance, crawlable links in descending demand, shared engines, canonical/hreflang/sitemap and offline resource generation. Generic converter optimized for MP3 intent. Acceptance pending CI/browser checks and source-format fixture coverage. 16 functional tools, 6 additional landing routes, 46 localized pages total.
 - [ ] D1: word and character counter (1000000), text comparison (40500). Create a separate text workspace, local clipboard/file input, Unicode correctness and large-text limits.
 - [ ] D2: TXT to PDF (8100), Markdown to PDF (14800), PDF crop (8100), fill PDF form (1900). Use existing PDF components where appropriate; sanitize untrusted Markdown/HTML.
 - [ ] D3: OCR image to text (60500), OCR PDF (8100); one lazy-loaded local OCR engine, RU/EN recognition, worker cancel/progress, device-memory and offline tests. Link from PHOTO rather than duplicating engine.

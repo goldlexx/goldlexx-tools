@@ -7,7 +7,6 @@ import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { documentToolPath, isActiveDocumentId, isTextDocumentId, textDocumentIds, isExtraPdfId, type ActiveDocumentId, type PublicDocumentId } from './registry.ts';
 import { textToolCopy, textToolFaq, renderTextWorkspace } from './text-copy.ts';
 import { cropCopy,cropFaq,renderCropWorkspace } from './crop-copy.ts';
-import { formCopy,formFaq,renderFormWorkspace } from './form-copy.ts';
 import { basicCopy, toolWarning } from './basic-copy.ts';
 import { documentPrivacyHead } from './privacy.ts';
 
@@ -61,7 +60,7 @@ const documentDetails = {
 export const documentDemandOrder = [
   'word-counter','photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress','text-compare','pdf-split',
   'pdf-organize','pdf-signature','pdf-unlock','markdown-to-pdf','pdf-rotate','pdf-text','txt-to-pdf','pdf-crop',
-  'pdf-protect','pdf-number','pdf-fill-form','pdf-watermark','pdf-compress-target',
+  'pdf-protect','pdf-number','pdf-watermark','pdf-compress-target',
 ] as const;
 export const documentFeaturedIds = ['word-counter','photo-to-pdf','pdf-merge','pdf-to-images'] as const;
 const featuredIds:readonly string[]=documentFeaturedIds;
@@ -99,8 +98,6 @@ export function documentCatalogItems(lang: Lang, base: string) {
   }
   const crop=cropCopy[lang];
   items.push({id:'pdf-crop',direction:'documents',href:directionHref('documents',base,documentToolPath('pdf-crop',lang)),iconName:'pdf-crop',category:'pages',title:crop.title,description:crop.description,meta:crop.meta,searchText:[cropCopy.ru.title,cropCopy.en.title,crop.description].join(' '),featured:false});
-  const form=formCopy[lang];
-  items.push({id:'pdf-fill-form',direction:'documents',href:directionHref('documents',base,documentToolPath('pdf-fill-form',lang)),iconName:'pdf-fill-form',category:'annotate',title:form.title,description:form.description,meta:form.meta,searchText:[formCopy.ru.title,formCopy.en.title,form.description,'AcroForm'].join(' '),featured:false});
   const rank=(id:string)=>priority.includes(id)?priority.indexOf(id):priority.length;
   return items.sort((a,b)=>rank(a.id)-rank(b.id));
 }
@@ -141,7 +138,7 @@ export function renderDocumentHtml(template: string, lang: Lang, base: string, o
   const t = documentCopy[lang], prefix = base.slice(0, -1);
   const path = (l: Lang) => tool ? documentToolPath(tool,l) : directionPath('documents',l);
   const ru = origin + prefix + path('ru'), en = origin + prefix + path('en');
-  const copy = tool ? isTextDocumentId(tool)?textToolCopy[lang][tool]:isExtraPdfId(tool)?(tool==='pdf-crop'?cropCopy[lang]:formCopy[lang]):basicCopy[lang][tool] : t;
+  const copy = tool ? isTextDocumentId(tool)?textToolCopy[lang][tool]:isExtraPdfId(tool)?cropCopy[lang]:basicCopy[lang][tool] : t;
   const seoTitle = `${copy.title} — DOCUMENT TOOLS`;
   const seoDesc = copy.seoDescription;
   const canonical = lang === 'ru' ? ru : en;
@@ -151,7 +148,7 @@ export function renderDocumentHtml(template: string, lang: Lang, base: string, o
     google ? `<meta name="google-site-verification" content="${esc(google)}">` : '',
     yandex ? `<meta name="yandex-verification" content="${esc(yandex)}">` : '',
   ].join('');
-  const faqEntries = (tool&&isTextDocumentId(tool)?textToolFaq(tool,lang):tool&&isExtraPdfId(tool)?(tool==='pdf-crop'?cropFaq(lang):formFaq(lang)):documentFaq[lang]).map(([q, a]) => ({
+  const faqEntries = (tool&&isTextDocumentId(tool)?textToolFaq(tool,lang):tool&&isExtraPdfId(tool)?cropFaq(lang):documentFaq[lang]).map(([q, a]) => ({
     '@type': 'Question',
     name: q,
     acceptedAnswer: { '@type': 'Answer', text: a },
@@ -215,7 +212,7 @@ export function renderDocumentHtml(template: string, lang: Lang, base: string, o
     .replace('<!--DOCUMENT_PRIVACY-->', documentPrivacyHead)
     .replace('<!--DOCUMENT_SKIP-->', t.skip)
     .replace('<div id="shared-header-slot"></div>', renderHeader(lang,base,'documents',tool))
-    .replace('<!--DOCUMENT_CONTENT-->', tool ? isTextDocumentId(tool)?renderTextWorkspace(tool,lang,base):isExtraPdfId(tool)?(tool==='pdf-crop'?renderCropWorkspace(lang,base):renderFormWorkspace(lang,base)):toolContent(tool,lang,base) : catalogContent(lang,base))
+    .replace('<!--DOCUMENT_CONTENT-->', tool ? isTextDocumentId(tool)?renderTextWorkspace(tool,lang,base):isExtraPdfId(tool)?renderCropWorkspace(lang,base):toolContent(tool,lang,base) : catalogContent(lang,base))
     .replace('<div id="shared-footer-slot"></div>',renderFooter(lang,base,true));
 }
 

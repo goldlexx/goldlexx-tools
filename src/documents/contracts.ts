@@ -1,5 +1,4 @@
 import type { PlannedDocumentId } from './registry.ts';
-import type { FormField,FormEdit } from './form-prototype.ts';
 export const MiB = 1024 * 1024;
 // Conservative P1 envelope; individual operations may choose lower limits.
 export const documentLimits = { files: 8, totalBytes: 32 * MiB, pages: 100, resultBytes: 64 * MiB, timeoutMs: 45000 } as const;
@@ -35,16 +34,14 @@ export interface DocumentOptionsMap {
   'pdf-number': OverlayOptions;
   'pdf-text': { pages: readonly number[]; separatePages: boolean };
   'pdf-crop': {left:number;right:number;top:number;bottom:number;acknowledge:boolean};
-  'pdf-form-inspect': Record<string,never>;
-  'pdf-fill-form': {edits:readonly FormEdit[]};
 }
-export type DocumentOperation = PlannedDocumentId | 'inspect' | 'pdf-info' | 'pdf-crop' | 'pdf-form-inspect' | 'pdf-fill-form';
+export type DocumentOperation = PlannedDocumentId | 'inspect' | 'pdf-info' | 'pdf-crop';
 export type DocumentRequest = { [K in DocumentOperation]: { id: string; operation: K; files: readonly File[]; options: DocumentOptionsMap[K] } }[DocumentOperation];
 export interface PdfPageInfo { rotation: number; width: number; height: number }
 export interface PdfInputInfo { pages: readonly PdfPageInfo[] }
 export type CompressionProfile = 'original' | 'structural' | 'jpeg90' | 'jpeg75' | 'jpeg55';
 export interface CompressionResult { originalBytes: number; resultBytes: number; profile: CompressionProfile; status: 'smaller' | 'original' | 'already-fits' | 'met' | 'unreachable'; targetBytes?: number; imageGuards: readonly string[]; attempts: readonly {profile: CompressionProfile; size: number; accepted: boolean}[] }
-export interface DocumentResult { formFields?:readonly FormField[]; compression?: CompressionResult; artifacts: readonly DocumentArtifact[]; pageCount?: number; documents?: readonly PdfInputInfo[]; text?: string; emptyPages?: readonly number[] }
+export interface DocumentResult { compression?: CompressionResult; artifacts: readonly DocumentArtifact[]; pageCount?: number; documents?: readonly PdfInputInfo[]; text?: string; emptyPages?: readonly number[] }
 export type DocumentCommand = { type: 'run'; job: DocumentRequest };
 export type DocumentEvent = { id: string } & (
   { type: 'progress'; progress: DocumentProgress } | { type: 'complete'; result: DocumentResult } | { type: 'error'; code: DocumentErrorCode }

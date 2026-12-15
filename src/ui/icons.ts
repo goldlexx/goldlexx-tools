@@ -27,7 +27,6 @@ const paths: Record<string, string> = {
   'txt-to-pdf': '<path d="M4 3h10l4 4v14H4zM14 3v4h4M7 11h8m-8 4h8m-8 4h5"/>',
   'word-counter': '<path d="M4 5h16M4 9h12M4 13h8M4 17h12M18 13v8m-3-5h6"/>',
   'text-compare': '<path d="M3 4h7v16H3zM14 4h7v16h-7zM5 8h3m8 0h3m-14 4h3m8 4h3"/>',
-  'pdf-fill-form': '<path d="M4 3h10l4 4v14H4zM14 3v4h4M7 11h8m-8 4h3m2 1 2 2 4-5"/>',
   'pdf-crop': '<path d="M6 3v15h15M3 6h15v15M10 10h4v4"/>',
   'pdf-text': '<path d="M5 3h9l5 5v13H5zM14 3v5h5M8 12h8m-8 4h6"/>',
   'pdf-to-images': '<path d="M4 15V3h9l4 4v3m-4-7v4h4"/><rect x="8" y="11" width="13" height="10" rx="2"/><path d="m10 18 3-3 2 2 2-2 2 2"/>',

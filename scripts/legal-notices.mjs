@@ -77,7 +77,6 @@ export async function writeReleaseNotices(dist,origin,base,includeDocuments){
   append('Emscripten/LLVM/musl runtime / '+name,bytes.toString('utf8'));
  }
  if(includeDocuments){
-  for(const item of await collectPackageNotices('@pdf-lib/fontkit','1.1.1'))append(item.label,item.text);
   const files=Object.keys(approvedPdfAssets).filter(f=>/license|notice|copyright|readme/i.test(f));
   for(const path of files)append('PDF engine / '+path,await readFile(new URL('pdf-engines/'+path,dist),'utf8'));
  }

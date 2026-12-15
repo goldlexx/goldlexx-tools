@@ -218,6 +218,11 @@ try {
     const canvas = document.createElement('canvas');
     canvas.width = 320; canvas.height = 180;
     const ctx = canvas.getContext('2d');
+    // Paint the initial frame before captureStream: an unpainted canvas can yield a black first frame.
+    ctx.fillStyle = '#0f766e'; ctx.fillRect(0, 0, 320, 180);
+    for (const [x, y, color] of [[0, 0, '#ff0000'], [280, 0, '#00ff00'], [0, 140, '#0000ff'], [280, 140, '#ffff00']]) {
+      ctx.fillStyle = color; ctx.fillRect(x, y, 40, 40);
+    }
     const stream = canvas.captureStream(15);
     const audio = new AudioContext();
     const oscillator = audio.createOscillator();
@@ -404,6 +409,26 @@ try {
   await page.locator('#video-rotate-angle').selectOption('0');
   await page.locator('#video-converter-start').click();
   await page.locator('#video-converter-status[data-state="error"]').waitFor();
+  const readCorners = async locator => locator.evaluate(async video => {
+    if (video.readyState < 2) await new Promise(resolve => video.addEventListener('loadeddata', resolve, { once: true }));
+    // Sample a decoded interior frame rather than the MediaRecorder startup frame.
+    await new Promise(resolve => {
+      video.addEventListener('seeked', resolve, { once: true });
+      video.currentTime = 0.6;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    const w = canvas.width, h = canvas.height;
+    return [[20, 20], [w - 20, 20], [20, h - 20], [w - 20, h - 20]].map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data).slice(0, 3));
+  });
+  const assertCorners = (actual, expected, label) => {
+    for (let i = 0; i < 4; i++) {
+      for (let c = 0; c < 3; c++) assert.ok(Math.abs(actual[i][c] - expected[i][c]) < 70, label + ': ' + JSON.stringify(actual));
+    }
+  };
+  assertCorners(await readCorners(page.locator('#video-trim-source')), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]], 'Invalid source fixture corners');
   await page.locator('#video-rotate-angle').selectOption('90');
   await page.locator('#video-rotate-mirror').selectOption('vertical');
   await page.locator('#video-converter-start').click();
@@ -413,17 +438,8 @@ try {
     return v && v.readyState >= 2 && v.videoWidth === 180 && v.videoHeight === 320;
   }, null, { timeout: 15_000 });
   assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
-  const corners = await page.locator('#video-converter-preview').evaluate(video => {
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0);
-    return [[20, 20], [160, 20], [20, 300], [160, 300]].map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data).slice(0, 3));
-  });
-  const expectedCorners = [[255, 255, 0], [0, 255, 0], [0, 0, 255], [255, 0, 0]];
-  for (let i = 0; i < 4; i++) {
-    for (let c = 0; c < 3; c++) assert.ok(Math.abs(corners[i][c] - expectedCorners[i][c]) < 70, 'Unexpected transformed corner: ' + JSON.stringify(corners));
-  }
+  const corners = await readCorners(page.locator('#video-converter-preview'));
+  assertCorners(corners, [[255, 255, 0], [0, 255, 0], [0, 0, 255], [255, 0, 0]], 'Unexpected transformed corner');
   const [rotateDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
   assert.match(rotateDownload.suggestedFilename(), /-transformed\.webm$/);
   assert.equal(await rotateDownload.failure(), null);

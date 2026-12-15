@@ -158,6 +158,15 @@ try {
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   assert.match(await page.locator('h1').first().textContent(), /Информация о видео/);
+  const offlineRoutes = ['', 'inspector/', 'converter/', 'compressor/', 'trimmer/', 'cropper/', 'resizer/', 'rotator/', 'mute/', 'frames/', 'video-to-gif/', 'gif-to-video/', 'reverse/', 'photo-to-video/', 'loop/', 'merge/', 'speed/', 'add-audio/', 'split/'];
+  for (const prefix of ['', 'en/']) for (const route of offlineRoutes) {
+    const response = await page.goto(origin + '/' + prefix + route, { waitUntil: 'domcontentloaded' });
+    assert.ok(response?.ok(), 'Offline route unavailable: ' + prefix + route);
+    assert.equal(await page.locator('html').getAttribute('lang'), prefix ? 'en' : 'ru');
+    assert.equal(await page.locator('h1').count(), 1);
+    assert.ok(await page.locator('h1').first().textContent());
+  }
+  console.log('VIDEO offline shell: all 38 RU/EN pages opened without network.');
   await context.setOffline(false);
 
   assert.deepEqual(uploads, [], 'Unexpected non-GET network requests: ' + uploads.join(', '));

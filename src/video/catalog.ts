@@ -214,7 +214,10 @@ function audioExtractionCard(lang: Lang) {
 
 function catalogContent(lang: Lang, base: string) {
   const t = copy[lang];
-  const cards = videoTools.map(tool => {
+  // OpenSEO US monthly search volume, Dec 2026; strongest relevant phrase per
+  // tool, not a sum of overlapping synonyms. Inspector has no measured volume.
+  const demandOrder = ['converter', 'video-to-gif', 'compressor', 'trimmer', 'cropper', 'gif-to-video', 'reverse', 'photo-to-video', 'loop', 'merge', 'speed', 'add-audio', 'mute', 'resizer', 'frames', 'rotator', 'split', 'inspector'];
+  const cards = [...videoTools].sort((a, b) => demandOrder.indexOf(a.route) - demandOrder.indexOf(b.route)).map(tool => {
     const data = tool[lang];
     const href = base.slice(0, -1) + videoToolPath(tool.route, lang);
     return '<a class="video-tool-card" href="' + esc(href) + '">' +
@@ -225,7 +228,7 @@ function catalogContent(lang: Lang, base: string) {
     '<section class="video-intro"><span class="video-eyebrow">GOLDLEXX VIDEO</span><h1 id="video-title">' + esc(t.heading) + '</h1><p>' + esc(t.intro) + '</p>' +
     '<div class="video-privacy-note">' + icon('shield', 20) + '<span>' + esc(t.privacy) + '</span></div></section>' +
     '<section class="video-tool-section" aria-labelledby="video-tools-heading"><h2 id="video-tools-heading">' + esc(lang === 'ru' ? 'Инструменты' : 'Tools') + '</h2>' +
-    '<div class="video-tool-grid">' + cards + audioExtractionCard(lang) + '</div></section>' +
+    '<div class="video-tool-grid">' + audioExtractionCard(lang) + cards + '</div></section>' +
     '<section class="u-faq video-faq">' + faqBody(t.faqTitle, t.faq) + '</section></div></main>';
 }
 

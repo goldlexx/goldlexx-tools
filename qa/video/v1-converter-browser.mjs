@@ -212,6 +212,11 @@ try {
   await fallbackContext.close();
 
   // Real video + audio compression, including the same-codec path when VP9 recording is available.
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await context.setOffline(true);
+  console.log('VIDEO functional tools: network disabled after precache installation.');
   await page.goto(origin + '/en/compressor/', { waitUntil: 'networkidle' });
   assert.match(await page.locator('h1').first().textContent(), /Video compressor/);
   const withAudio = await page.evaluate(async () => {
@@ -830,41 +835,7 @@ try {
     assert.ok(i === 0 ? pixels.pixel[0] > 170 && pixels.pixel[2] < 85 : pixels.pixel[2] > 170 && pixels.pixel[0] < 85);
     const [download] = await Promise.all([page.waitForEvent('download'), item.locator('a').click()]);
     assert.equal(await download.failure(), null);
-    assert.match(download.suggestedFilename(), new RegExp('-part-0' + (i + 1) + '\\.webm
-
-  for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    const dimensions = await page.evaluate(() => ({
-      width: document.documentElement.clientWidth,
-      scroll: document.documentElement.scrollWidth,
-    }));
-    assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow at ' + width + 'px: ' + JSON.stringify(dimensions));
-  }
-
-  // Exercise each newer workspace in both languages, not only the last opened page.
-  for (const width of [320, 375, 640]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const prefix of ['', '/en']) {
-      for (const route of ['video-to-gif', 'gif-to-video', 'reverse', 'photo-to-video', 'loop', 'merge', 'speed', 'add-audio', 'split']) {
-        await page.goto(origin + prefix + '/' + route + '/', { waitUntil: 'domcontentloaded' });
-        const dimensions = await page.evaluate(() => ({
-          width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
-          overflowing: Array.from(document.querySelectorAll('main *')).filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(0, 8).map(el => el.id || el.className || el.tagName),
-        }));
-        assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow on ' + prefix + '/' + route + ' at ' + width + 'px: ' + JSON.stringify(dimensions));
-      }
-    }
-  }
-
-  assert.deepEqual(uploads, [], 'Unexpected non-GET network requests: ' + uploads.join(', '));
-  assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join(' | '));
-  await context.close();
-  console.log('VIDEO V1 converter browser checks passed: WebM conversion, downloaded-file reinspection, optional MP4 transcode, storage cleanup and responsive layout.');
-} finally {
-  if (browser) await browser.close();
-  server.kill('SIGTERM');
-}
-));
+    assert.ok(download.suggestedFilename().endsWith('-part-0' + (i + 1) + '.webm'));
   }
   await page.locator('#video-split-mode').selectOption('count');
   assert.equal(await page.locator('#video-split-result').isVisible(), false);
@@ -879,8 +850,25 @@ try {
     assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow at ' + width + 'px: ' + JSON.stringify(dimensions));
   }
 
+  // Check all workspace widths in both languages and both narrow and desktop layouts.
+  for (const width of [320, 375, 640, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const prefix of ['', '/en']) {
+      for (const route of ['inspector', 'converter', 'compressor', 'trimmer', 'cropper', 'resizer', 'rotator', 'mute', 'frames', 'video-to-gif', 'gif-to-video', 'reverse', 'photo-to-video', 'loop', 'merge', 'speed', 'add-audio', 'split']) {
+        await page.goto(origin + prefix + '/' + route + '/', { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => document.fonts.ready);
+        const dimensions = await page.evaluate(() => ({
+          width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
+          overflowing: Array.from(document.querySelectorAll('main *')).filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(0, 8).map(el => el.id || el.className || el.tagName),
+        }));
+        assert.ok(dimensions.scroll <= dimensions.width + 1, 'Horizontal overflow on ' + prefix + '/' + route + ' at ' + width + 'px: ' + JSON.stringify(dimensions));
+      }
+    }
+  }
+
   assert.deepEqual(uploads, [], 'Unexpected non-GET network requests: ' + uploads.join(', '));
   assert.deepEqual(pageErrors, [], 'Browser runtime errors: ' + pageErrors.join(' | '));
+  await context.setOffline(false);
   await context.close();
   console.log('VIDEO V1 converter browser checks passed: WebM conversion, downloaded-file reinspection, optional MP4 transcode, storage cleanup and responsive layout.');
 } finally {

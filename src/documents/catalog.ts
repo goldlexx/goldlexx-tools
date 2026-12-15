@@ -5,7 +5,7 @@ import { icon } from '../ui/icons.ts';
 import { catalogIntro, catalogTabs, catalogSections, documentCatalogIds, faqBody, relatedLinks, escapeCatalogText as esc, type CatalogItem } from '../ui/catalog-components.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { documentToolPath, isActiveDocumentId, isTextDocumentId, textDocumentIds, type ActiveDocumentId, type PublicDocumentId } from './registry.ts';
-import { textToolCopy, renderTextWorkspace } from './text-copy.ts';
+import { textToolCopy, textToolFaq, renderTextWorkspace } from './text-copy.ts';
 import { basicCopy, toolWarning } from './basic-copy.ts';
 import { documentPrivacyHead } from './privacy.ts';
 
@@ -145,7 +145,7 @@ export function renderDocumentHtml(template: string, lang: Lang, base: string, o
     google ? `<meta name="google-site-verification" content="${esc(google)}">` : '',
     yandex ? `<meta name="yandex-verification" content="${esc(yandex)}">` : '',
   ].join('');
-  const faqEntries = documentFaq[lang].map(([q, a]) => ({
+  const faqEntries = (tool&&isTextDocumentId(tool)?textToolFaq(tool,lang):documentFaq[lang]).map(([q, a]) => ({
     '@type': 'Question',
     name: q,
     acceptedAnswer: { '@type': 'Answer', text: a },

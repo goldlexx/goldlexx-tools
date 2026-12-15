@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { audioLandings } from '../../src/audio/landings.ts';
 const dir=new URL('../../dist-audio/',import.meta.url);
 const origin='https://audio.goldlexx.ru';
-const routes=['','convert/','compress/','extract/','trim/','ringtone/','split/','silence/','denoise/','equalizer/','pitch/','reverse/','record/','metadata/','merge/','volume/','speed/'];
+const routes=['','convert/','compress/','extract/','trim/','ringtone/','split/','silence/','denoise/','equalizer/','pitch/','reverse/','record/','metadata/','merge/','volume/','speed/',...audioLandings.map(item=>item.slug+'/')];
 const urls=[];
 for(const lang of ['ru','en']){
   const prefix=lang==='en'?'en/':'';
@@ -39,6 +40,7 @@ assert.ok(robots.includes('User-agent: *'));
 assert.ok(robots.includes('Allow: /'));
 assert.ok(robots.includes('Sitemap: '+origin+'/sitemap.xml'));
 const sitemap=await readFile(new URL('sitemap.xml',dir),'utf8');
+assert.equal(urls.length,46);
 assert.equal((sitemap.match(/<url>/g)||[]).length,urls.length);
 for(const url of urls)assert.ok(sitemap.includes('<loc>'+url+'</loc>'),'sitemap missing '+url);
 assert.ok(sitemap.includes('hreflang="x-default"'));
@@ -48,6 +50,7 @@ const worker=await readFile(new URL('sw.js',dir),'utf8');
 assert.ok(worker.includes('goldlexx-audio-'));
 assert.ok(worker.includes('crypto.subtle.digest'));
 for(const path of ['/','/en/','/convert/','/en/convert/','/compress/','/en/compress/','/extract/','/en/extract/','/trim/','/en/trim/','/ringtone/','/en/ringtone/','/split/','/en/split/','/silence/','/en/silence/','/denoise/','/en/denoise/','/equalizer/','/en/equalizer/','/pitch/','/en/pitch/','/reverse/','/en/reverse/','/record/','/en/record/','/metadata/','/en/metadata/','/merge/','/en/merge/','/volume/','/en/volume/','/speed/','/en/speed/'])assert.ok(worker.includes('"'+path+'"'),'offline cache missing '+path);
+for(const item of audioLandings)for(const prefix of ['/','/en/'])assert.ok(worker.includes('"'+prefix+item.slug+'/"'),'offline cache missing '+prefix+item.slug);
 assert.ok(worker.includes('skipWaiting'));
 assert.ok(worker.includes('clients.claim'));
 const app=await readFile(new URL('../../src/audio/app.ts',import.meta.url),'utf8');

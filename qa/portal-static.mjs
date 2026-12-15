@@ -47,7 +47,7 @@ async function serve(directory, cors = false) {
 function build(staticHost = '') {
   const env = {
     ...process.env, IMAGE_TOOLS_BASE: '/', IMAGE_TOOLS_DIRECTION: 'portal',
-    IMAGE_TOOLS_READY_DIRECTIONS: 'photo,documents,audio', IMAGE_TOOLS_PORTAL_STATIC_ORIGIN: staticHost,
+    IMAGE_TOOLS_READY_DIRECTIONS: 'photo,documents,audio,video', IMAGE_TOOLS_PORTAL_STATIC_ORIGIN: staticHost,
   };
   for (const args of [['node_modules/vite/bin/vite.js', 'build'], ['scripts/static.mjs']]) {
     execFileSync(process.execPath, args, { env, stdio: 'inherit' });

@@ -1107,3 +1107,10 @@ a.direction-card:hover { border-color: var(--direction-ink); }
 
 .workspace-help { color: var(--ink-secondary); }
 .workspace-help > h2 { color: var(--ink-primary); }
+
+@media (min-width:768px) and (max-width:1024px) {
+  .ecosystem-header .site-header__inner { gap: 10px; }
+  .ecosystem-header .quick-header-nav { gap: 2px; min-width: 0; }
+  .ecosystem-header .qnav-btn { padding-inline: 8px; white-space: nowrap; }
+  .ecosystem-header .header-right, .ecosystem-header .desktop-settings { gap: 4px; }
+}

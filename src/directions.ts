@@ -5,7 +5,7 @@ export const directions = [
   {id:'portal', ru:'GOLDLEXX TOOLS', en:'GOLDLEXX TOOLS', host:'tools.goldlexx.ru', state:'available', palette:'neutral'},
   {id:'images', ru:'Фото', en:'Images', host:'photo.goldlexx.ru', state:'available', palette:'blue'},
   {id:'documents', ru:'Документы', en:'Documents', host:'docs.goldlexx.ru', state:'available', palette:'violet'},
-  {id:'video', ru:'Видео', en:'Video', host:'video.goldlexx.ru', state:'planned', palette:'orange'},
+  {id:'video', ru:'Видео', en:'Video', host:'video.goldlexx.ru', state:'available', palette:'orange'},
   {id:'audio', ru:'Аудио', en:'Audio', host:'audio.goldlexx.ru', state:'available', palette:'teal'},
 ] as const;
 

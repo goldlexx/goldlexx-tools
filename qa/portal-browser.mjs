@@ -5,19 +5,31 @@ export const waitForPortalWorker = page => page.waitForFunction(() => Boolean(na
 export async function verifyPortalInteraction(page) {
   await page.locator('#portal-title').waitFor();
   assert.equal(await page.locator('.portal-directions .direction-card').count(),4);
-  const planned = page.locator('.portal-directions .direction-card--planned');
-  assert.equal(await planned.count(),1);
-  assert.equal(await page.locator('.portal-directions a.direction-card--planned').count(),0);
+  assert.equal(await page.locator('.portal-directions .direction-card--planned').count(),0);
   const lang = await page.locator('html').getAttribute('lang');
-  assert.equal((await planned.locator('h3').innerText()).trim(),lang==='en'?'Video':'Видео');
-  assert.equal((await planned.locator('p').innerText()).trim(),lang==='en'?'Convert, compress and edit video.':'Конвертация, сжатие и редактирование видео.');
-  assert.equal(await planned.getAttribute('data-palette'),'orange');
+  const videoHome = 'https://video.goldlexx.ru' + (lang==='en'?'/en/':'/');
+  const video = page.locator('.portal-directions a.direction-card[data-palette="orange"]');
+  assert.equal(await video.getAttribute('href'),videoHome);
+  assert.equal((await video.locator('h3').innerText()).trim(),lang==='en'?'Video':'Видео');
+  assert.match(await video.innerText(),lang==='en'?/19 tools/:/19 инструментов/);
+  assert.match(await page.locator('#portal-title').innerText(),lang==='en'?/audio and video/:/аудио и видео/);
+  assert.equal(await page.locator('#section-video').getAttribute('href'),videoHome);
+  assert.equal(await page.locator('#mobile-section-video').getAttribute('href'),videoHome);
+  assert.equal(await page.locator('.footer-directions a[href="'+videoHome+'"]').count(),1);
+  assert.ok(await page.locator('.portal-popular a[href*="video.goldlexx.ru"]').count()>=2);
+  assert.ok(await page.locator('.portal-popular a[href*="audio.goldlexx.ru"]').count()>=2);
   const viewport=page.viewportSize();
   const columns=()=>page.locator('.portal-directions').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(await columns(),1,'mobile direction grid');
   await page.setViewportSize({width:1440,height:900});
   assert.equal(await columns(),2,'desktop direction grid');
+  for(const width of [768,820,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Header/page overflow '+width);
+  }
   await page.setViewportSize(viewport);
+  await page.locator('#portal-tool-search').fill(lang==='ru'?'сжатие видео':'video compressor');
+  await page.locator('#portal-search-results a[href="'+videoHome+'compressor/"]').waitFor();
   await page.locator('#portal-tool-search').fill('HEIC');
   await page.locator('#portal-search-results a[href*="heic-to-jpg"]').first().waitFor();
   const theme = await page.locator('html').getAttribute('data-theme');

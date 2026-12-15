@@ -46,7 +46,19 @@ const keywords: Record<string,string> = {
   'video-resizer':'изменить разрешение видео размер кадра ширина высота 720p 1080p 4k video resize resolution scale',
   'video-cropper':'кадрирование видео обрезать края область кадра crop video cropper',
   'video-trimmer':'обрезка видео обрезать вырезать фрагмент начало конец video trim cut clip',
-  'video-converter':'видео конвертер конвертировать преобразовать mp4 webm h264 avc aac vp9 opus video converter convert',
+  'video-converter':'видео конвертер конвертировать преобразовать mp4 mov mkv webm h264 avc aac vp9 opus video converter convert',
+  'video-rotator':'повернуть перевернуть отразить видео rotate flip mirror',
+  'video-muter':'убрать удалить отключить звук видео mute remove sound',
+  'video-frames':'кадр скриншот видео картинка png jpg screenshot frame extract',
+  'video-gif':'mp4 в gif видео в гиф video to gif animation',
+  'gif-video':'gif в mp4 гиф в видео gif to mp4',
+  'video-reverse':'видео задом наперед обратное воспроизведение reverse',
+  'video-slideshow':'слайд шоу видео из фото slideshow photo to video',
+  'video-loop':'повторить зациклить видео repeat loop',
+  'video-merge':'склеить соединить объединить видео merge join concatenate',
+  'video-speed':'ускорить замедлить видео slow motion speed up',
+  'video-sound':'музыка звук наложить заменить добавить аудио add music audio',
+  'video-split':'разбить разделить видео на части split video',
 };
 
 export function searchTools(lang:Lang,base:string,query:string,preferred:Direction='portal') {
@@ -67,7 +79,7 @@ export function searchTools(lang:Lang,base:string,query:string,preferred:Directi
   const words=catalogSearchText(query,lang).split(/\s+/).filter(Boolean);
   return ordered.filter((item,index)=>ordered.findIndex(candidate=>candidate.id===item.id)===index&&
     words.every(word=>catalogSearchText(item.searchText+' '+item.id+' '+(keywords[item.id]??'')+
-      (item.direction==='documents'?' pdf пдф':item.direction==='video'?' видео video':' изображения photo image'),lang).includes(word)));
+      (item.direction==='documents'?' pdf пдф':item.direction==='video'?' видео video':item.direction==='audio'?' аудио audio звук sound':' изображения photo image'),lang).includes(word)));
 }
 
 type Result = ReturnType<typeof searchTools>[number];

@@ -52,8 +52,9 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
       const photoHome = (mode === 'photo' ? '' : photo) + path;
       const docsHome = (mode === 'documents' ? '' : docs) + path;
       const audioHome = 'https://audio.goldlexx.ru' + path;
+      const videoHome = 'https://video.goldlexx.ru' + path;
       const header = renderHeader(lang, base, headerDirection);
-      for (const [id, href] of [['images', photoHome], ['documents', docsHome], ['audio', audioHome]]) {
+      for (const [id, href] of [['images', photoHome], ['documents', docsHome], ['audio', audioHome], ['video', videoHome]]) {
         assert.ok(header.includes('id="section-' + id + '" href="' + href + '"'), mode + ' header ' + lang + ' ' + id);
         assert.ok(header.includes('id="mobile-section-' + id + '" href="' + href + '"'), mode + ' mobile ' + lang + ' ' + id);
         assert.ok(renderFooter(lang, base, true).includes('class="footer-link" href="' + href + '"'), mode + ' footer ' + lang + ' ' + id);
@@ -70,7 +71,10 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
         assert.ok(html.includes('class="direction-card" data-palette="blue" href="' + photoHome + '"'));
         assert.ok(html.includes('class="direction-card" data-palette="violet" href="' + docsHome + '"'));
         assert.ok(html.includes('class="direction-card" data-palette="teal" href="' + audioHome + '"'));
-        assert.ok(html.includes('class="direction-card direction-card--planned" data-palette="orange"'));
+        assert.ok(html.includes('class="direction-card" data-palette="orange" href="' + videoHome + '"'));
+        assert.ok(!html.includes('direction-card--planned'));
+        assert.ok(html.includes(lang==='ru'?'19 инструментов':'19 tools'));
+        assert.equal(results.find(item => item.id === 'video-converter').href, videoHome + 'converter/');
         assert.ok(html.includes(lang==='ru'?'16 инструментов':'16 tools'));
         assert.equal((html.match(/class="direction-card(?: direction-card--planned)?"/g)||[]).length,4);
         assert.ok(html.includes('rel="canonical" href="' + portal + path + '"'));
@@ -83,7 +87,7 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
         assert.ok(html.includes('href="/en/documents/pdf-merge/" data-lang-switch="en"'));
       }
     }
-  `], { stdio: 'inherit', env: { ...process.env, IMAGE_TOOLS_DIRECTION: mode, IMAGE_TOOLS_READY_DIRECTIONS: 'photo,documents,audio' } });
+  `], { stdio: 'inherit', env: { ...process.env, IMAGE_TOOLS_DIRECTION: mode, IMAGE_TOOLS_READY_DIRECTIONS: 'photo,documents,audio,video' } });
 }
 
 console.log('D7.8.3 cross-domain navigation and tool links passed in RU/EN');
@@ -172,10 +176,13 @@ if (process.argv.includes('--artifacts')) {
         assert.ok(html.includes(`class="direction-card" data-palette="violet" href="${docs}"`), mode + ' DOCUMENTS card');
         if (ready.includes('audio')) {
           assert.ok(html.includes(`class="direction-card" data-palette="teal" href="${audio}"`), mode + ' AUDIO card');
-          assert.ok(html.includes(prefix?'16 tools planned':'16 инструментов в плане'));
+          assert.ok(html.includes(prefix?'16 tools':'16 инструментов'));
           assert.equal((html.match(/class="direction-card(?: direction-card--planned)?"/g)||[]).length,4);
         }
-        assert.ok(html.includes('class="direction-card direction-card--planned" data-palette="orange"'));
+        if (ready.includes('video')) {
+          assert.ok(html.includes('class="direction-card" data-palette="orange" href="https://video.goldlexx.ru/' + prefix + '"'));
+          assert.ok(!html.includes('direction-card--planned'));
+        } else assert.ok(html.includes('class="direction-card direction-card--planned" data-palette="orange"'));
       }
     }
     const sw = await read('sw.js');

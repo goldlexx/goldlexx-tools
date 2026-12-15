@@ -74,9 +74,9 @@ async function canEncodeVideo(media: Media, track: VideoTrackLike, codec: VideoC
   return (encodable as unknown as string[]).includes(codec);
 }
 
-async function canEncodeAudio(media: Media, track: AudioTrackLike, codec: AudioCodec) {
+async function canEncodeAudio(media: Media, track: AudioTrackLike, codec: AudioCodec, forceTranscode = false) {
   const sourceCodec = await track.getCodec();
-  if (sourceCodec === codec) return true;
+  if (!forceTranscode && sourceCodec === codec) return true;
   if (!await track.canDecode().catch(() => false)) return false;
   const [channels, sampleRate] = await Promise.all([
     track.getNumberOfChannels().catch(() => 2),
@@ -97,10 +97,10 @@ async function chooseVideoCodec(media: Media, tracks: VideoTrackLike[], candidat
   throw new VideoEngineError('codec-unavailable');
 }
 
-async function chooseAudioCodec(media: Media, tracks: AudioTrackLike[], candidates: AudioCodec[]) {
+async function chooseAudioCodec(media: Media, tracks: AudioTrackLike[], candidates: AudioCodec[], forceTranscode = false) {
   if (!tracks.length) return null;
   for (const codec of candidates) {
-    const checks = await Promise.all(tracks.map(track => canEncodeAudio(media, track, codec)));
+    const checks = await Promise.all(tracks.map(track => canEncodeAudio(media, track, codec, forceTranscode)));
     if (checks.every(Boolean)) return codec;
   }
   throw new VideoEngineError('codec-unavailable');
@@ -125,6 +125,8 @@ export async function convertVideo(
   options: VideoConversionOptions = {},
 ): Promise<VideoConversionResult> {
   const compression = options.compression;
+  const trim = options.trim;
+  if (trim && (!Number.isFinite(trim.start) || trim.start < 0 || (trim.end !== undefined && (!Number.isFinite(trim.end) || trim.end <= trim.start)))) throw new VideoEngineError('trim-range');
   if (compression !== undefined && !['low', 'medium', 'high'].includes(compression)) throw new VideoEngineError('input-invalid');
   const sizeError = checkVideoInput(file);
   if (sizeError) throw new VideoEngineError(sizeError);
@@ -173,6 +175,18 @@ export async function convertVideo(
     ]) as [VideoTrackLike[], AudioTrackLike[]];
     if (!videoTracks.length) throw new VideoEngineError('input-invalid');
 
+    let trimTimestamps: { start: number; end: number } | undefined;
+    if (trim) {
+      progress({ phase: 'duration' });
+      const tracks = [...await input.getVideoTracks(), ...await input.getAudioTracks()];
+      const [first, end] = await Promise.all([input.getFirstTimestamp(tracks), input.computeDuration(tracks)]);
+      throwIfAborted(signal);
+      const duration = end - first;
+      const requestedEnd = trim.end ?? duration;
+      // Permit only a tiny rounding tolerance for decimal time entry.
+      if (!Number.isFinite(duration) || duration <= 0 || trim.start >= duration || requestedEnd > duration + 0.001) throw new VideoEngineError('trim-range');
+      trimTimestamps = { start: first + trim.start, end: first + Math.min(duration, requestedEnd) };
+    }
     const profile = getOutputProfile(media, formatId);
     if (!profile.format.getSupportedVideoCodecs().some(codec => profile.videoCandidates.includes(codec as VideoCodec))) {
       throw new VideoEngineError('codec-unavailable');
@@ -183,8 +197,8 @@ export async function convertVideo(
 
     progress({ phase: 'capabilities' });
     const [videoCodec, audioCodec] = await Promise.all([
-      chooseVideoCodec(media, videoTracks, profile.videoCandidates, Boolean(compression)),
-      chooseAudioCodec(media, audioTracks, profile.audioCandidates),
+      chooseVideoCodec(media, videoTracks, profile.videoCandidates, Boolean(compression || trim)),
+      chooseAudioCodec(media, audioTracks, profile.audioCandidates, Boolean(trim)),
     ]);
     throwIfAborted(signal);
 
@@ -229,11 +243,13 @@ export async function convertVideo(
       input,
       output,
       tracks: 'all',
+      ...(trimTimestamps ? { trim: trimTimestamps } : {}),
       video: {
         codec: videoCodec,
+        ...(trim ? { forceTranscode: true } : {}),
         ...(compression ? { forceTranscode: true, quality: compression === 'low' ? media.QUALITY_LOW : compression === 'medium' ? media.QUALITY_MEDIUM : media.QUALITY_HIGH } : {}),
       },
-      ...(audioCodec ? { audio: { codec: audioCodec } } : {}),
+      ...(audioCodec ? { audio: { codec: audioCodec, ...(trim ? { forceTranscode: true } : {}) } } : {}),
       showWarnings: false,
     });
     if (conversion.discardedTracks.length > 0) throw new VideoEngineError('tracks-unavailable');
@@ -261,7 +277,7 @@ export async function convertVideo(
     throwIfAborted(signal);
 
     progress({ phase: 'finalize', value: 1 });
-    const name = outputName(file.name, compression ? '-compressed' + profile.format.fileExtension : profile.format.fileExtension);
+    const name = outputName(file.name, (trim ? '-trimmed' : compression ? '-compressed' : '') + profile.format.fileExtension);
     let resultFile: File;
     if (fileHandle) {
       const storedFile = await fileHandle.getFile();

@@ -51,10 +51,10 @@ export default defineConfig({
           } catch(error) { next(error); }
           return;
         }
-        if(includeVideo && [base,base+'en/',base+'inspector/',base+'en/inspector/',base+'converter/',base+'en/converter/',base+'compressor/',base+'en/compressor/'].includes(path)) {
+        if(includeVideo && [base,base+'en/',base+'inspector/',base+'en/inspector/',base+'converter/',base+'en/converter/',base+'compressor/',base+'en/compressor/',base+'trimmer/',base+'en/trimmer/'].includes(path)) {
           try {
             const template=await readFile(resolve(import.meta.dirname,'video.html'),'utf8');
-            const tool=path.endsWith('/inspector/')?'inspector':path.endsWith('/converter/')?'converter':path.endsWith('/compressor/')?'compressor':undefined;
+            const tool=path.endsWith('/inspector/')?'inspector':path.endsWith('/converter/')?'converter':path.endsWith('/compressor/')?'compressor':path.endsWith('/trimmer/')?'trimmer':undefined;
             const html=renderVideoHtml(template,lang,base,false,tool,false,'http://'+(req.headers.host??'localhost'));
             res.setHeader('Content-Type','text/html; charset=utf-8');
             res.end(await server.transformIndexHtml(path,html));

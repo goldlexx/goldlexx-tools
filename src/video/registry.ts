@@ -25,6 +25,14 @@ export const videoTools = [
     ru: ['Сжатие видео', 'Уменьшайте размер видео, выбирая качество, и сравнивайте объём до и после.', 'MP4 · WebM · 3 уровня качества'],
     en: ['Video compressor', 'Reduce video size with quality presets and compare input and output sizes.', 'MP4 · WebM · 3 quality levels'],
   },
+  {
+    id: 'video-trimmer',
+    route: 'trimmer',
+    icon: 'audio-trim',
+    category: 'edit',
+    ru: ['Обрезка видео', 'Оставьте нужный фрагмент видео по времени начала и конца.', 'MP4 · WebM · По времени'],
+    en: ['Video trimmer', 'Keep the desired section of a video by selecting start and end times.', 'MP4 · WebM · Time range'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

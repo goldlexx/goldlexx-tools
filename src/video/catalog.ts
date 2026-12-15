@@ -290,28 +290,72 @@ const compressionCopy = {
   },
 } as const;
 
-function converterContent(lang: Lang, base: string, compress = false) {
+const trimCopy = {
+  ru: {
+    title: 'Обрезка видео',
+    description: 'Вырежьте нужный фрагмент видео по времени и сохраните его в MP4 или WebM.',
+    fileLabel: 'Выберите видеофайл для обрезки',
+    start: 'Обрезать видео',
+    cancel: 'Отменить обрезку',
+    startLabel: 'Начало, сек.',
+    endLabel: 'Конец, сек.',
+    endPlaceholder: 'До конца видео',
+    hint: 'Укажите время в секундах от начала видео. Можно вводить дробные значения. Если конец не указан, сохраняется остаток видео.',
+    preview: 'Исходное видео',
+    atStart: 'Начало по текущему кадру',
+    atEnd: 'Конец по текущему кадру',
+    faq: [
+      ['Как вырезать фрагмент?', 'Введите начало и конец в секундах или выберите их по текущему времени предпросмотра.'],
+      ['Сохраняется ли звук?', 'Видео и звук перекодируются для обрезки. Если сохранить дорожки в выбранном формате невозможно, инструмент сообщит об этом.'],
+      ['Насколько точна обрезка?', 'Границы задаются в секундах. Фактическая длительность зависит от кадров видео, аудиосэмплов и кодека.'],
+    ],
+  },
+  en: {
+    title: 'Video trimmer',
+    description: 'Keep a selected time range and save the clip as MP4 or WebM.',
+    fileLabel: 'Choose a video to trim',
+    start: 'Trim video',
+    cancel: 'Cancel trimming',
+    startLabel: 'Start, sec.',
+    endLabel: 'End, sec.',
+    endPlaceholder: 'End of video',
+    hint: 'Enter seconds from the beginning of the video. Decimal values are supported. Leave the end empty to keep the remainder.',
+    preview: 'Source video',
+    atStart: 'Set start to current time',
+    atEnd: 'Set end to current time',
+    faq: [
+      ['How do I trim a clip?', 'Enter the start and end in seconds or set them from the current preview time.'],
+      ['Is audio preserved?', 'Video and audio are re-encoded for trimming. The tool reports an error if tracks cannot be retained in the chosen format.'],
+      ['How accurate is trimming?', 'Times are entered in seconds. Actual duration depends on video frames, audio samples and the codec.'],
+    ],
+  },
+} as const;
+
+function converterContent(lang: Lang, base: string, compress = false, trim = false) {
   const t = copy[lang];
   const c = compressionCopy[lang];
+  const tr = trimCopy[lang];
   const home = base.slice(0, -1) + (lang === 'en' ? '/en/' : '/');
-  return '<main id="main-content" class="video-tool-page" tabindex="-1">' + workspaceHeading(compress ? c.title : t.converterTitle, t.back, home, { description: compress ? c.description : t.converterDescription }) +
+  return '<main id="main-content" class="video-tool-page" tabindex="-1">' + workspaceHeading(trim ? tr.title : compress ? c.title : t.converterTitle, t.back, home, { description: trim ? tr.description : compress ? c.description : t.converterDescription }) +
     '<div class="container video-workspace"><section class="video-panel" aria-labelledby="video-converter-heading">' +
-    '<h2 id="video-converter-heading">' + esc(compress ? c.fileLabel : t.converterFileLabel) + '</h2>' +
-    '<label class="video-file-picker" id="video-converter-picker" for="video-converter-file"><span class="video-file-picker__icon">' + icon('upload', 26) + '</span><strong>' + esc(compress ? c.fileLabel : t.converterFileLabel) + '</strong><small>' + esc(t.converterFileHint) + '</small><span class="video-file-picker__button">' + esc(t.choose) + '</span>' +
+    '<h2 id="video-converter-heading">' + esc(trim ? tr.fileLabel : compress ? c.fileLabel : t.converterFileLabel) + '</h2>' +
+    '<label class="video-file-picker" id="video-converter-picker" for="video-converter-file"><span class="video-file-picker__icon">' + icon('upload', 26) + '</span><strong>' + esc(trim ? tr.fileLabel : compress ? c.fileLabel : t.converterFileLabel) + '</strong><small>' + esc(t.converterFileHint) + '</small><span class="video-file-picker__button">' + esc(t.choose) + '</span>' +
     '<input id="video-converter-file" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/mp2t,.mp4,.m4v,.mov,.mkv,.webm,.ts,.m4s"></label>' +
     '<div class="video-converter-file-details" id="video-converter-file-details" hidden><strong id="video-converter-file-name"></strong><span id="video-converter-file-size"></span></div>' +
+    (trim ? '<section class="video-preview-panel" id="video-trim-source-panel" hidden><h3>' + esc(tr.preview) + '</h3><video id="video-trim-source" controls playsinline preload="metadata" aria-label="' + esc(tr.preview) + '"></video><div class="video-work-actions"><button type="button" class="btn btn--secondary" id="video-trim-use-start" disabled>' + esc(tr.atStart) + '</button><button type="button" class="btn btn--secondary" id="video-trim-use-end" disabled>' + esc(tr.atEnd) + '</button></div><p class="video-muted" id="video-trim-duration"></p></section>' : '') +
     '<div class="video-converter-settings"><label for="video-converter-format">' + esc(t.converterOutputLabel) + '</label>' +
     '<select id="video-converter-format" aria-describedby="video-converter-output-hint"><option value="mp4">MP4 · H.264 / AAC</option><option value="webm">WebM · VP9 / Opus</option></select>' +
     '<p class="video-muted" id="video-converter-output-hint">' + esc(t.converterOutputHint) + '</p>' +
-    (compress ? '<label for="video-compression-quality">' + esc(c.quality) + '</label><select id="video-compression-quality" aria-describedby="video-compression-hint"><option value="high">' + esc(c.high) + '</option><option value="medium" selected>' + esc(c.medium) + '</option><option value="low">' + esc(c.low) + '</option></select><p class="video-muted" id="video-compression-hint">' + esc(c.hint) + '</p>' : '') + '</div>' +
-    '<div class="video-work-actions"><button type="button" class="btn btn--primary" id="video-converter-start" disabled>' + esc(compress ? c.start : t.converterStart) + '</button><button type="button" class="btn btn--secondary" id="video-converter-cancel" hidden>' + esc(compress ? c.cancel : t.converterCancel) + '</button></div>' +
-    '<progress id="video-converter-progress" max="100" aria-label="' + esc(compress ? (lang === 'ru' ? 'Ход сжатия' : 'Compression progress') : (lang === 'ru' ? 'Ход конвертации' : 'Conversion progress')) + '" hidden></progress>' +
+    (compress ? '<label for="video-compression-quality">' + esc(c.quality) + '</label><select id="video-compression-quality" aria-describedby="video-compression-hint"><option value="high">' + esc(c.high) + '</option><option value="medium" selected>' + esc(c.medium) + '</option><option value="low">' + esc(c.low) + '</option></select><p class="video-muted" id="video-compression-hint">' + esc(c.hint) + '</p>' : '') +
+    (trim ? '<label for="video-trim-start">' + esc(tr.startLabel) + '</label><input id="video-trim-start" type="number" min="0" step="0.001" value="0" inputmode="decimal" aria-describedby="video-trim-hint"><label for="video-trim-end">' + esc(tr.endLabel) + '</label><input id="video-trim-end" type="number" min="0" step="0.001" inputmode="decimal" placeholder="' + esc(tr.endPlaceholder) + '" aria-describedby="video-trim-hint"><p class="video-muted" id="video-trim-hint">' + esc(tr.hint) + '</p>' : '') + '</div>' +
+    '<div class="video-work-actions"><button type="button" class="btn btn--primary" id="video-converter-start" disabled>' + esc(trim ? tr.start : compress ? c.start : t.converterStart) + '</button><button type="button" class="btn btn--secondary" id="video-converter-cancel" hidden>' + esc(trim ? tr.cancel : compress ? c.cancel : t.converterCancel) + '</button></div>' +
+    '<progress id="video-converter-progress" max="100" aria-label="' + esc(trim ? (lang === 'ru' ? 'Ход обрезки' : 'Trimming progress') : compress ? (lang === 'ru' ? 'Ход сжатия' : 'Compression progress') : (lang === 'ru' ? 'Ход конвертации' : 'Conversion progress')) + '" hidden></progress>' +
     '<p class="video-status" id="video-converter-status" role="status" aria-live="polite"></p>' +
     '<section class="video-converter-result" id="video-converter-result" hidden aria-labelledby="video-converter-result-heading"><h3 id="video-converter-result-heading">' + esc(t.converterResult) + '</h3>' +
     '<dl class="video-info-grid"><div><dt>' + esc(t.fileName) + '</dt><dd id="video-converter-result-name"></dd></div><div><dt>' + esc(t.fileSize) + '</dt><dd id="video-converter-result-size"></dd></div><div><dt>' + esc(t.videoCodec) + '</dt><dd id="video-converter-result-video-codec"></dd></div><div><dt>' + esc(t.audioTrack) + '</dt><dd id="video-converter-result-audio-codec"></dd></div>' + (compress ? '<div><dt>' + esc(c.originalSize) + '</dt><dd id="video-compression-original"></dd></div><div><dt>' + esc(c.difference) + '</dt><dd id="video-compression-difference"></dd></div>' : '') + '</dl>' +
     '<video id="video-converter-preview" controls playsinline preload="metadata" aria-label="' + esc(lang === 'ru' ? 'Предпросмотр результата' : 'Converted video preview') + '"></video>' +
     '<p class="video-muted">' + esc(t.converterResultHint) + '</p><a class="btn btn--primary video-converter-download" id="video-converter-download" hidden>' + esc(t.converterDownload) + '</a></section>' +
-    '</section><section class="u-faq video-faq">' + faqBody(t.faqTitle, compress ? [...c.faq, t.converterFaq[1]] : t.converterFaq) + '</section></div></main>';
+    '</section><section class="u-faq video-faq">' + faqBody(t.faqTitle, trim ? [...tr.faq, t.converterFaq[1]] : compress ? [...c.faq, t.converterFaq[1]] : t.converterFaq) + '</section></div></main>';
 }
 
 export function renderVideoHtml(
@@ -331,8 +375,8 @@ export function renderVideoHtml(
   const ruUrl = root + base.slice(0, -1) + (tool ? videoToolPath(tool, 'ru') : '/');
   const enUrl = root + base.slice(0, -1) + (tool ? videoToolPath(tool, 'en') : '/en/');
   const robots = production && !missing ? 'index,follow' : 'noindex,nofollow';
-  const toolTitle = tool === 'compressor' ? compressionCopy[lang].title : tool === 'converter' ? t.converterTitle : t.inspectorTitle;
-  const toolDescription = tool === 'compressor' ? compressionCopy[lang].description : tool === 'converter' ? t.converterDescription : t.inspectorDescription;
+  const toolTitle = tool === 'trimmer' ? trimCopy[lang].title : tool === 'compressor' ? compressionCopy[lang].title : tool === 'converter' ? t.converterTitle : t.inspectorTitle;
+  const toolDescription = tool === 'trimmer' ? trimCopy[lang].description : tool === 'compressor' ? compressionCopy[lang].description : tool === 'converter' ? t.converterDescription : t.inspectorDescription;
   const title = missing ? t.missing : tool ? toolTitle + ' — GOLDLEXX VIDEO' : t.title + ' — GOLDLEXX';
   const description = missing ? t.description : tool ? toolDescription : t.description;
   const schema = production && !missing ? [
@@ -375,7 +419,7 @@ export function renderVideoHtml(
     (schema.length ? '<script type="application/ld+json">' + JSON.stringify(schema).replaceAll('<', '\\u003c') + '</script>' : '');
   const content = missing
     ? '<main id="main-content" class="video-workspace" tabindex="-1"><h1 id="video-title">' + esc(t.missing) + '</h1><a class="btn btn--primary" href="' + esc(base + (lang === 'en' ? 'en/' : '')) + '">' + esc(t.back) + '</a></main>'
-    : tool === 'compressor' ? converterContent(lang, base, true) : tool === 'converter' ? converterContent(lang, base) : tool === 'inspector' ? inspectorContent(lang, base) : catalogContent(lang, base);
+    : tool === 'trimmer' ? converterContent(lang, base, false, true) : tool === 'compressor' ? converterContent(lang, base, true) : tool === 'converter' ? converterContent(lang, base) : tool === 'inspector' ? inspectorContent(lang, base) : catalogContent(lang, base);
 
   return template.replace(/<html lang="[^"]*"/i, '<html lang="' + lang + '"')
     .replace('<!--VIDEO_HEAD-->', () => head)

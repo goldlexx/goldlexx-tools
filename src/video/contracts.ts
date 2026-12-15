@@ -1,4 +1,5 @@
 export type VideoErrorCode =
+  | 'trim-range'
   | 'input-invalid'
   | 'codec-unavailable'
   | 'engine-load'
@@ -14,7 +15,8 @@ export type VideoErrorCode =
 
 export type VideoOutputFormatId = 'mp4' | 'webm';
 export type VideoCompressionLevel = 'high' | 'medium' | 'low';
-export type VideoConversionOptions = { compression?: VideoCompressionLevel };
+export type VideoTrimRange = { start: number; end?: number };
+export type VideoConversionOptions = { compression?: VideoCompressionLevel; trim?: VideoTrimRange };
 export type VideoProgressPhase = 'engine' | 'probe' | 'tracks' | 'duration' | 'capabilities' | 'convert' | 'finalize';
 export type VideoProgress = { phase: VideoProgressPhase; value?: number; processedSeconds?: number };
 

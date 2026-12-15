@@ -280,6 +280,43 @@ try {
   assert.equal(await page.locator('#video-compression-quality').inputValue(), 'medium');
   console.log('VIDEO compression browser checks passed: real audio/video, download, size comparison and RU/EN.');
 
+  await page.goto(origin + '/trimmer/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Обрезка видео/);
+  await page.goto(origin + '/en/trimmer/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Video trimmer/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'trim-source.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-trim-start').fill('0.3');
+  await page.locator('#video-trim-end').fill('0.2');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="error"]').waitFor();
+  assert.match(await page.locator('#video-converter-status').textContent(), /range/i);
+  await page.locator('#video-trim-end').fill('999');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="error"]').waitFor({ timeout: 30_000 });
+  assert.match(await page.locator('#video-converter-status').textContent(), /range/i);
+  await page.locator('#video-trim-end').fill('1.1');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => {
+    const v = document.querySelector('#video-converter-preview');
+    return v && v.readyState >= 2 && Number.isFinite(v.duration);
+  }, null, { timeout: 15_000 });
+  const duration = await page.locator('#video-converter-preview').evaluate(v => v.duration);
+  assert.ok(Math.abs(duration - 0.8) < 0.2, 'Unexpected trimmed duration: ' + duration);
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  const [trimDownload] = await Promise.all([
+    page.waitForEvent('download'), page.locator('#video-converter-download').click(),
+  ]);
+  assert.match(trimDownload.suggestedFilename(), /-trimmed\.webm$/);
+  assert.equal(await trimDownload.failure(), null);
+  const trimmed = await readFile(await trimDownload.path());
+  await inspector.locator('#video-file').setInputFiles({ name: 'trimmed.webm', mimeType: 'video/webm', buffer: trimmed });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-track-list').textContent(), /Opus/i);
+  assert.match(await inspector.locator('#video-info-resolution').textContent(), /320\s*×\s*180/);
+  console.log('VIDEO trim browser checks passed: invalid ranges, actual clip duration, audio, download and RU/EN.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

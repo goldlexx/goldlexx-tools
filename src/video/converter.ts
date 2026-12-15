@@ -1,7 +1,7 @@
 import { bindDrop, required } from '../ui/dom.ts';
 import { VideoDispatcher, VideoError } from './dispatcher.ts';
 import { releaseVideoOutput } from './output-storage.ts';
-import type { VideoCompressionLevel, VideoOutputFormatId, VideoProgress } from './contracts.ts';
+import type { VideoCompressionLevel, VideoOutputFormatId, VideoProgress, VideoTrimRange } from './contracts.ts';
 
 type Copy = {
   converterNoFile: string;
@@ -124,7 +124,13 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
   if (!input) return;
 
   const quality = document.getElementById('video-compression-quality') as HTMLSelectElement | null;
-  const t = quality ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите качество и формат.', converterWorking: 'Подготавливаем сжатие…', converterProgress: (n: number) => 'Сжатие: ' + n + '%', converterCancelled: 'Сжатие отменено.', converterFailed: 'Не удалось сжать видео. Попробуйте другое качество или формат.' } : { converterSelected: 'File selected. Choose quality and format.', converterWorking: 'Preparing compression…', converterProgress: (n: number) => 'Compressing: ' + n + '%', converterCancelled: 'Compression cancelled.', converterFailed: 'Could not compress video. Try another quality level or format.' }) } : copy[lang];
+  const trimStart = document.getElementById('video-trim-start') as HTMLInputElement | null;
+  const trimEnd = document.getElementById('video-trim-end') as HTMLInputElement | null;
+  const source = document.getElementById('video-trim-source') as HTMLVideoElement | null;
+  const useStart = document.getElementById('video-trim-use-start') as HTMLButtonElement | null;
+  const useEnd = document.getElementById('video-trim-use-end') as HTMLButtonElement | null;
+  const trimInvalid = lang === 'ru' ? 'Проверьте начало и конец: диапазон должен находиться внутри видео, а конец — быть позже начала.' : 'Check start and end: the range must be within the video and the end must be after the start.';
+  const t = trimStart ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите начало и конец.', converterWorking: 'Подготавливаем обрезку…', converterProgress: (n: number) => 'Обрезка: ' + n + '%', converterCancelled: 'Обрезка отменена.', converterFailed: 'Не удалось обрезать видео. Попробуйте другой формат.' } : { converterSelected: 'File selected. Set start and end times.', converterWorking: 'Preparing trimming…', converterProgress: (n: number) => 'Trimming: ' + n + '%', converterCancelled: 'Trimming cancelled.', converterFailed: 'Could not trim the video. Try another format.' }) } : quality ? { ...copy[lang], ...(lang === 'ru' ? { converterSelected: 'Файл выбран. Укажите качество и формат.', converterWorking: 'Подготавливаем сжатие…', converterProgress: (n: number) => 'Сжатие: ' + n + '%', converterCancelled: 'Сжатие отменено.', converterFailed: 'Не удалось сжать видео. Попробуйте другое качество или формат.' } : { converterSelected: 'File selected. Choose quality and format.', converterWorking: 'Preparing compression…', converterProgress: (n: number) => 'Compressing: ' + n + '%', converterCancelled: 'Compression cancelled.', converterFailed: 'Could not compress video. Try another quality level or format.' }) } : copy[lang];
   const dispatcher = new VideoDispatcher();
   const picker = required('video-converter-picker');
   const format = required<HTMLSelectElement>('video-converter-format');
@@ -142,6 +148,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
   let resultUrl: string | undefined;
   let temporaryEntry: string | undefined;
   let downloadRequested = false;
+  let sourceUrl: string | undefined;
 
   const setStatus = (message: string, state: 'working' | 'ready' | 'error' | 'idle') => {
     status.textContent = message;
@@ -163,13 +170,50 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     resultPanel.hidden = true;
   };
   const refreshStart = () => { start.disabled = !selectedFile || Boolean(active); };
+  const clearSource = () => {
+    if (!source) return;
+    source.pause();
+    source.removeAttribute('src');
+    source.load();
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    sourceUrl = undefined;
+    required('video-trim-source-panel').hidden = true;
+    if (useStart) useStart.disabled = true;
+    if (useEnd) useEnd.disabled = true;
+    setText('video-trim-duration', '');
+  };
+  const refreshSourceButtons = () => {
+    const disabled = Boolean(active) || !source || source.readyState < 1;
+    if (useStart) useStart.disabled = disabled;
+    if (useEnd) useEnd.disabled = disabled;
+  };
+  source?.addEventListener('loadedmetadata', () => {
+    if (Number.isFinite(source.duration)) setText('video-trim-duration', (lang === 'ru' ? 'Длительность: ' : 'Duration: ') + source.duration.toFixed(3) + (lang === 'ru' ? ' сек.' : ' sec.'));
+    refreshSourceButtons();
+  });
+  source?.addEventListener('error', () => {
+    setText('video-trim-duration', lang === 'ru' ? 'Предпросмотр недоступен. Можно задать время вручную.' : 'Preview unavailable. Enter times manually.');
+    refreshSourceButtons();
+  });
+  useStart?.addEventListener('click', () => { if (source && trimStart) trimStart.value = source.currentTime.toFixed(3); });
+  useEnd?.addEventListener('click', () => { if (source && trimEnd) trimEnd.value = source.currentTime.toFixed(3); });
 
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    if (active) return;
     selectedFile = file;
     releaseResult();
+    if (source && trimStart && trimEnd) {
+      clearSource();
+      trimStart.value = '0';
+      trimEnd.value = '';
+      sourceUrl = URL.createObjectURL(file);
+      source.src = sourceUrl;
+      required('video-trim-source-panel').hidden = false;
+      source.load();
+    }
     setText('video-converter-file-name', file.name);
     setText('video-converter-file-size', formatBytes(file.size, lang));
     details.hidden = false;
@@ -193,12 +237,26 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       return;
     }
 
+    let trim: VideoTrimRange | undefined;
+    if (trimStart && trimEnd) {
+      const from = trimStart.valueAsNumber;
+      const to = trimEnd.value === '' && !trimEnd.validity.badInput ? undefined : trimEnd.valueAsNumber;
+      if (!Number.isFinite(from) || from < 0 || (to !== undefined && (!Number.isFinite(to) || to <= from))) {
+        setStatus(trimInvalid, 'error');
+        return;
+      }
+      trim = { start: from, ...(to === undefined ? {} : { end: to }) };
+    }
     releaseResult();
     const controller = new AbortController();
     active = controller;
     input.disabled = true;
     format.disabled = true;
     if (quality) quality.disabled = true;
+    if (trimStart) trimStart.disabled = true;
+    if (trimEnd) trimEnd.disabled = true;
+    source?.pause();
+    refreshSourceButtons();
     start.disabled = true;
     cancel.hidden = false;
     progress.hidden = false;
@@ -214,7 +272,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
           progress.value = value.value === undefined ? progress.value : Math.round(value.value * 100);
           setStatus(phaseLabel(value, t), 'working');
         },
-        quality ? { compression: quality.value as VideoCompressionLevel } : undefined,
+        trim ? { trim } : quality ? { compression: quality.value as VideoCompressionLevel } : undefined,
       );
       if (controller.signal.aborted) {
         void releaseVideoOutput(result.temporaryEntry);
@@ -245,12 +303,15 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       setStatus(t.converterReady, 'ready');
     } catch (error) {
       releaseResult();
-      setStatus(errorMessage(error, t), error instanceof VideoError && error.code === 'cancelled' ? 'idle' : 'error');
+      setStatus(error instanceof VideoError && error.code === 'trim-range' ? trimInvalid : errorMessage(error, t), error instanceof VideoError && error.code === 'cancelled' ? 'idle' : 'error');
     } finally {
       if (active === controller) active = undefined;
       input.disabled = false;
       format.disabled = false;
       if (quality) quality.disabled = false;
+      if (trimStart) trimStart.disabled = false;
+      if (trimEnd) trimEnd.disabled = false;
+      refreshSourceButtons();
       cancel.hidden = true;
       progress.hidden = true;
       refreshStart();
@@ -263,6 +324,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     if (event.persisted) return;
     active?.abort();
     dispatcher.dispose();
+    clearSource();
     releaseResult();
   }, { once: true });
 }

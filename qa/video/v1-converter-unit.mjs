@@ -147,4 +147,13 @@ await test('compression preset is forwarded to the worker without changing ordin
   await pending;
 });
 
+await test('trim range is forwarded through the existing conversion worker', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const pending = dispatcher.convert(inputFile, 'webm', undefined, undefined, { trim: { start: 0.3, end: 1.1 } });
+  assert.deepEqual(worker.messages[0].options, { trim: { start: 0.3, end: 1.1 } });
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
+  await pending;
+});
+
 console.log('VIDEO V1 converter unit checks passed:', checks);

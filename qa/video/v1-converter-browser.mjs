@@ -726,6 +726,50 @@ try {
   assert.match(await inspector.locator('#video-info-track-count').textContent(), /2/);
   console.log('VIDEO merge checks passed: reordered mixed dimensions, decoded clip sequence, duration and retained audio track.');
 
+  await page.goto(origin + '/speed/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Изменение скорости видео/);
+  await page.goto(origin + '/en/speed/', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('h1').first().textContent(), /Change video speed/);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'colors.webm', mimeType: 'video/webm', buffer: colorVideo });
+  await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-speed-factor').selectOption('0.5');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => { const v = document.querySelector('#video-converter-preview'); return v && v.readyState >= 2 && Number.isFinite(v.duration); });
+  const slower = await page.locator('#video-converter-preview').evaluate(async v => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d'); const colors = [];
+    for (const time of [0.5, 1.5]) {
+      await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = time; });
+      ctx.drawImage(v, 0, 0); colors.push(Array.from(ctx.getImageData(32, 32, 1, 1).data));
+    }
+    return { colors, duration: v.duration, width: v.videoWidth, height: v.videoHeight };
+  });
+  assert.ok(Math.abs(slower.duration - 2) < 0.15);
+  assert.equal(slower.width, 64); assert.equal(slower.height, 64);
+  assert.ok(slower.colors[0][0] > 170 && slower.colors[0][2] < 85);
+  assert.ok(slower.colors[1][2] > 170 && slower.colors[1][0] < 85);
+  await page.locator('#video-converter-file').setInputFiles({ name: 'sound.webm', mimeType: 'video/webm', buffer: sourceWithAudio });
+  await page.locator('#video-speed-factor').selectOption('2');
+  await page.locator('#video-speed-audio').selectOption('keep');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  await page.waitForFunction(() => { const v = document.querySelector('#video-converter-preview'); return v && v.readyState >= 2 && Number.isFinite(v.duration); });
+  const fasterDuration = await page.locator('#video-converter-preview').evaluate(v => v.duration);
+  assert.ok(fasterDuration > 0.65 && fasterDuration < 1.2);
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /Opus/i);
+  const [speedDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#video-converter-download').click()]);
+  assert.equal(await speedDownload.failure(), null);
+  assert.match(speedDownload.suggestedFilename(), /-speed-2x\.webm$/);
+  await inspector.locator('#video-file').setInputFiles({ name: 'speed.webm', mimeType: 'video/webm', buffer: await readFile(await speedDownload.path()) });
+  await inspector.locator('#video-status[data-state="ready"]').waitFor({ timeout: 30_000 });
+  assert.match(await inspector.locator('#video-info-track-count').textContent(), /2/);
+  await page.locator('#video-speed-audio').selectOption('mute');
+  await page.locator('#video-converter-start').click();
+  await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
+  assert.match(await page.locator('#video-converter-result-audio-codec').textContent(), /No track/i);
+  console.log('VIDEO speed checks passed: decoded slow-motion frames, accelerated duration, audio track and mute mode.');
+
   for (const width of [320, 375, 640, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({

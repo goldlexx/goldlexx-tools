@@ -79,6 +79,7 @@ export type VideoInputProfile = {
   outputAudioCodecs: string[];
 };
 
+export type SpeedOptions = { factor: number; mute: boolean };
 export type MergeOptions = { width: number; height: number; fit: 'contain' | 'cover' };
 export type SlideshowOptions = { secondsPerPhoto: number; width: number; height: number; fit: 'contain' | 'cover' };
 export type GifOptions = { time: number; duration?: number; fps: number; maxSide: number };
@@ -89,6 +90,7 @@ export type FrameResult = { file: File; width: number; height: number; timestamp
 export type VideoWorkerRequest =
   | { type: 'probe'; jobId: string; file: File }
   | { type: 'convert'; jobId: string; file: File; format: VideoOutputFormatId; options?: VideoConversionOptions }
+  | { type: 'speed-video'; jobId: string; file: File; format: VideoOutputFormatId; options: SpeedOptions }
   | { type: 'merge-video'; jobId: string; files: File[]; format: VideoOutputFormatId; options: MergeOptions }
   | { type: 'slideshow'; jobId: string; files: File[]; format: VideoOutputFormatId; options: SlideshowOptions }
   | { type: 'loop-video'; jobId: string; file: File; format: VideoOutputFormatId; repetitions: number }

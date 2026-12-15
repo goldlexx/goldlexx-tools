@@ -1,6 +1,6 @@
 import type {
   VideoConversionResult, VideoConversionOptions, VideoErrorCode, VideoInputProfile, VideoOutputFormatId,
-  VideoProgress, VideoWorkerRequest, VideoWorkerResponse, FrameOptions, FrameResult, GifOptions, GifResult, SlideshowOptions, MergeOptions,
+  VideoProgress, VideoWorkerRequest, VideoWorkerResponse, FrameOptions, FrameResult, GifOptions, GifResult, SlideshowOptions, MergeOptions, SpeedOptions,
 } from './contracts.ts';
 import { videoLimits } from './limits.ts';
 import { releaseVideoOutput } from './output-storage.ts';
@@ -138,6 +138,10 @@ export class VideoDispatcher {
       signal,
       onProgress,
     );
+  }
+
+  speed(file: File, format: VideoOutputFormatId, options: SpeedOptions, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoConversionResult> {
+    return this.run(jobId => ({ type: 'speed-video', jobId, file, format, options }), message => message.type === 'converted' ? message.result : undefined, signal, onProgress, videoLimits.conversionTimeoutMs);
   }
 
   merge(files: File[], format: VideoOutputFormatId, options: MergeOptions, signal?: AbortSignal, onProgress?: (progress: VideoProgress) => void): Promise<VideoConversionResult> {

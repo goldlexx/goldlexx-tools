@@ -1,11 +1,22 @@
-import type { MergeOptions, VideoConversionResult, VideoOutputFormatId, VideoProgress } from './contracts.ts';
+import type { SpeedOptions, MergeOptions, VideoConversionResult, VideoOutputFormatId, VideoProgress } from './contracts.ts';
 import { VideoEngineError } from './engine.ts';
 
-export async function mergeVideos(files: File[], formatId: VideoOutputFormatId, options: MergeOptions, signal: AbortSignal, progress: (value: VideoProgress) => void): Promise<VideoConversionResult> {
+export function mergeVideos(files: File[], formatId: VideoOutputFormatId, options: MergeOptions, signal: AbortSignal, progress: (value: VideoProgress) => void): Promise<VideoConversionResult> {
+  return renderClips(files, formatId, options, signal, progress);
+}
+
+export function changeVideoSpeed(file: File, formatId: VideoOutputFormatId, options: SpeedOptions, signal: AbortSignal, progress: (value: VideoProgress) => void): Promise<VideoConversionResult> {
+  return renderClips([file], formatId, { width: 0, height: 0, fit: 'contain' }, signal, progress, options);
+}
+
+async function renderClips(files: File[], formatId: VideoOutputFormatId, options: MergeOptions, signal: AbortSignal, progress: (value: VideoProgress) => void, speed?: SpeedOptions): Promise<VideoConversionResult> {
   const abort = () => { if (signal.aborted) throw new VideoEngineError('cancelled'); };
-  if (files.length < 2 || files.length > 10 || files.some(file => !file.size || file.size > 32 * 1024 ** 2) || files.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 ** 2) throw new VideoEngineError('limits');
-  const { width, height, fit } = options;
-  if (!['1280x720', '720x1280', '1080x1080', '1920x1080', '1080x1920'].includes(width + 'x' + height) || !['contain', 'cover'].includes(fit) || !['mp4', 'webm'].includes(formatId)) throw new VideoEngineError('input-invalid');
+  if (files.length < (speed ? 1 : 2) || files.length > (speed ? 1 : 10) || files.some(file => !file.size || file.size > 32 * 1024 ** 2) || files.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 ** 2) throw new VideoEngineError('limits');
+  let { width, height } = options;
+  const { fit } = options;
+  const factor = speed?.factor ?? 1;
+  if (speed && (![0.25, 0.5, 0.75, 1.25, 1.5, 2, 3, 4].includes(factor) || typeof speed.mute !== 'boolean')) throw new VideoEngineError('input-invalid');
+  if ((!speed && !['1280x720', '720x1280', '1080x1080', '1920x1080', '1080x1920'].includes(width + 'x' + height)) || !['contain', 'cover'].includes(fit) || !['mp4', 'webm'].includes(formatId)) throw new VideoEngineError('input-invalid');
   abort();
   progress({ phase: 'engine' });
   const media = await import('mediabunny').catch(() => { throw new VideoEngineError('engine-load'); });
@@ -29,10 +40,14 @@ export async function mergeVideos(files: File[], formatId: VideoOutputFormatId, 
       if (!await input.canRead()) throw new VideoEngineError('input-invalid');
       const [videos, audios] = await Promise.all([input.getVideoTracks(), input.getAudioTracks()]);
       if (videos.length !== 1 || audios.length > 1) throw new VideoEngineError('tracks-unavailable');
-      const video = videos[0], audio = audios[0];
+      const video = videos[0], audio = speed?.mute ? undefined : audios[0];
       const [w, h, first, end, decodable] = await Promise.all([video.getDisplayWidth(), video.getDisplayHeight(), video.getFirstTimestamp(), video.computeDuration(), video.canDecode()]);
       if (!decodable) throw new VideoEngineError('codec-unavailable');
       if (!w || !h || w > 8192 || h > 8192 || w * h > 4096 * 2160) throw new VideoEngineError('limits');
+      if (speed) {
+        const scale = Math.min(1, 1920 / Math.max(w, h), Math.sqrt(1920 * 1080 / (w * h)));
+        width = Math.max(2, Math.floor(w * scale / 2) * 2); height = Math.max(2, Math.floor(h * scale / 2) * 2);
+      }
       if (audio) {
         const n = await audio.getNumberOfChannels();
         if (n < 1 || n > 2) throw new VideoEngineError('tracks-unavailable');
@@ -40,7 +55,7 @@ export async function mergeVideos(files: File[], formatId: VideoOutputFormatId, 
       }
       const duration = end - first;
       if (!Number.isFinite(duration) || duration <= 0) throw new VideoEngineError('input-invalid');
-      const count = Math.max(1, Math.ceil(duration * fps - 1e-8));
+      const count = Math.max(1, Math.ceil(duration / factor * fps - 1e-8));
       totalFrames += count;
       if (totalFrames > 120 * fps) throw new VideoEngineError('limits');
       clips.push({ video, audio, first, duration, count });
@@ -86,8 +101,8 @@ export async function mergeVideos(files: File[], formatId: VideoOutputFormatId, 
             try {
               check();
               if (sample.numberOfChannels < 1 || sample.numberOfChannels > 2 || !Number.isFinite(sample.sampleRate) || sample.sampleRate <= 0 || sample.numberOfFrames > 480000) throw new VideoEngineError('tracks-unavailable');
-              const from = Math.round((sample.timestamp - clip.first) * rate);
-              const to = Math.min(length, Math.round((sample.timestamp + sample.duration - clip.first) * rate));
+              const from = Math.round((sample.timestamp - clip.first) * rate / factor);
+              const to = Math.min(length, Math.round((sample.timestamp + sample.duration - clip.first) * rate / factor));
               if (to <= cursor || to <= 0) continue;
               await silenceTo(Math.max(0, from));
               const begin = Math.max(cursor, from, 0);
@@ -96,7 +111,7 @@ export async function mergeVideos(files: File[], formatId: VideoOutputFormatId, 
               for (let position = begin; position < to;) {
                 const n = Math.min(4096, to - position), data = new Float32Array(n * channels);
                 for (let i = 0; i < n; i++) {
-                  const x = Math.max(0, Math.min(sample.numberOfFrames - 1, ((position + i) / rate + clip.first - sample.timestamp) * sample.sampleRate));
+                  const x = Math.max(0, Math.min(sample.numberOfFrames - 1, ((position + i) / rate * factor + clip.first - sample.timestamp) * sample.sampleRate));
                   const lo = Math.floor(x), hi = Math.min(lo + 1, sample.numberOfFrames - 1), frac = x - lo;
                   for (let c = 0; c < channels; c++) {
                     const ch = Math.min(c, sample.numberOfChannels - 1);
@@ -114,7 +129,7 @@ export async function mergeVideos(files: File[], formatId: VideoOutputFormatId, 
         await silenceTo(length);
       };
       const copyVideo = async () => {
-        const timestamps = Array.from({ length: clip.count }, (_, i) => clip.first + Math.min(clip.duration - Math.min(0.000001, clip.duration / 2), i / fps));
+        const timestamps = Array.from({ length: clip.count }, (_, i) => clip.first + Math.min(clip.duration - Math.min(0.000001, clip.duration / 2), i / fps * factor));
         const sink = new media.CanvasSink(clip.video, { width, height, fit, poolSize: 1 });
         let index = 0;
         for await (const frame of sink.canvasesAtTimestamps(timestamps)) {
@@ -142,7 +157,8 @@ export async function mergeVideos(files: File[], formatId: VideoOutputFormatId, 
     check();
     if (!target.buffer?.byteLength) throw new VideoEngineError('conversion-failed');
     if (target.buffer.byteLength > 64 * 1024 ** 2) throw new VideoEngineError('output-limit');
-    const name = 'merged' + format.fileExtension, result = new File([target.buffer], name, { type: format.mimeType });
+    const stem = files[0].name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'video';
+    const name = (speed ? stem + '-speed-' + factor + 'x' : 'merged') + format.fileExtension, result = new File([target.buffer], name, { type: format.mimeType });
     success = true;
     return { file: result, fileName: name, format: formatId, mimeType: format.mimeType, videoCodec: codec, audioCodec: audioCodec ?? null, size: result.size };
   } catch (error) {

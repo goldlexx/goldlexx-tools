@@ -121,6 +121,14 @@ export const videoTools = [
     ru: ['Объединение видео', 'Соедините несколько видео в один файл, измените порядок клипов и сохраните звук.', 'MP4 · WebM · До 10 клипов'],
     en: ['Merge videos', 'Join multiple videos into one file, reorder clips and preserve audio.', 'MP4 · WebM · Up to 10 clips'],
   },
+  {
+    id: 'video-speed',
+    route: 'speed',
+    icon: 'video',
+    category: 'edit',
+    ru: ['Изменение скорости видео', 'Ускорьте или замедлите видео с синхронным звуком или без него.', 'MP4 · WebM · 0,25×–4×'],
+    en: ['Change video speed', 'Speed up or slow down a video with synchronized audio or without sound.', 'MP4 · WebM · 0.25×–4×'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

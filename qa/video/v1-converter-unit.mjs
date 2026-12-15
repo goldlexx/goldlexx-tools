@@ -290,4 +290,14 @@ await test('merge forwards ordered clips and common dimensions', async () => {
   worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result });
   assert.equal(await pending, result);
 });
+await test('speed sends rate and audio choice to the worker', async () => {
+  const worker = new FakeWorker();
+  const dispatcher = new VideoDispatcher(() => worker);
+  const options = { factor: 0.5, mute: true };
+  const pending = dispatcher.speed(inputFile, 'webm', options);
+  assert.equal(worker.messages[0].type, 'speed-video');
+  assert.deepEqual(worker.messages[0].options, options);
+  worker.emit({ type: 'converted', jobId: worker.messages[0].jobId, result: { ...result, audioCodec: null } });
+  assert.equal((await pending).audioCodec, null);
+});
 console.log('VIDEO V1 converter unit checks passed:', checks);

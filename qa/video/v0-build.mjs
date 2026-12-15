@@ -35,6 +35,8 @@ const pages = [
   ['en/loop/index.html', 'en', 'https://video.goldlexx.ru/en/loop/'],
   ['merge/index.html', 'ru', 'https://video.goldlexx.ru/merge/'],
   ['en/merge/index.html', 'en', 'https://video.goldlexx.ru/en/merge/'],
+  ['speed/index.html', 'ru', 'https://video.goldlexx.ru/speed/'],
+  ['en/speed/index.html', 'en', 'https://video.goldlexx.ru/en/speed/'],
 ];
 
 for (const [path, lang, canonical] of pages) {

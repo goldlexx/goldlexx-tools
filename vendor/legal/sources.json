@@ -8,7 +8,8 @@
       "build-emscripten.sh",
       "post.js",
       "CMakeLists.txt"
-    ]
+    ],
+    "sha256": "e08529036ec998e6f27ab5c88a487f2ba3fb6a8eb9bb3b51b1d69563e0f9450c"
   },
   {
     "name": "libde265-1.0.15.tar.gz",
@@ -29,7 +30,8 @@
       ".github/workflows/emscripten.yml",
       "dist-prep.sh",
       ".gitmodules"
-    ]
+    ],
+    "sha256": "bae3f4e3980f58ac4cd12f10036b636fabd3445cc00c8344321dee655163b054"
   },
   {
     "name": "libheif-js-1.23.7-58e8260.tar.gz",
@@ -39,7 +41,8 @@
       "package.json",
       "scripts/install.js",
       "LICENSE"
-    ]
+    ],
+    "sha256": "861c50b222f0adc1bd7beb396a02a4fbfdd340100870d9a97050dc5619d3a347"
   },
   {
     "name": "emscripten-3.1.61-67fa4c1.tar.gz",
@@ -49,7 +52,8 @@
       "LICENSE",
       "emcc.py",
       "system/lib/libc/musl/COPYRIGHT"
-    ]
+    ],
+    "sha256": "88232dd77f0efe45327c29091c39e260d69469d2128b752c61e4c8c98d47a6ef"
   },
   {
     "name": "fonts-liberation_1.07.4.orig.tar.gz",
@@ -62,6 +66,50 @@
       "License.txt",
       "Makefile"
     ],
-    "requiresSfd": true
+    "requiresSfd": true,
+    "sha256": "ad98b7498dc2992f7f0868f79b65ce4a720a3acdb63ab3f1f1cb6881117a5406"
+  },
+  {
+    "name": "libaom-3.15.3.tar.gz",
+    "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+    "revision": "3.15.3",
+    "sha256": "12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04",
+    "required": [
+      "LICENSE",
+      "PATENTS",
+      "CMakeLists.txt"
+    ]
+  },
+  {
+    "name": "libavif-1.4.2.tar.gz",
+    "url": "https://codeload.github.com/AOMediaCodec/libavif/tar.gz/v1.4.2",
+    "revision": "v1.4.2",
+    "sha256": "2b645287340ba5a631d268b551dc2d72bd73ac33335962dd36dcdb6d8366921d",
+    "required": [
+      "LICENSE",
+      "CMakeLists.txt"
+    ]
+  },
+  {
+    "name": "jsquash-b7fa9ac.tar.gz",
+    "url": "https://codeload.github.com/jamsinclair/jSquash/tar.gz/b7fa9ac9ec02f224847ad23d19d115f9e296a368",
+    "revision": "b7fa9ac9ec02f224847ad23d19d115f9e296a368",
+    "sha256": "23cde4113fc391d85a6fa2a9573fbd714813d033df4c985b986056a0e99b318d",
+    "required": [
+      "LICENSE",
+      "packages/avif/codec/dec/avif_dec.cpp",
+      "packages/avif/codec/enc/avif_enc.cpp"
+    ]
+  },
+  {
+    "name": "libwebp-e2c8587.tar.gz",
+    "url": "https://codeload.github.com/webmproject/libwebp/tar.gz/e2c85878f6a33f29948b43d3492d9cdaf801aa54",
+    "revision": "e2c85878f6a33f29948b43d3492d9cdaf801aa54",
+    "sha256": "24d4319fabbaadae1d8613914e88e9bad6d9ccb1479ff1ce2547cb605939799c",
+    "required": [
+      "COPYING",
+      "PATENTS",
+      "sharpyuv/sharpyuv.c"
+    ]
   }
 ]

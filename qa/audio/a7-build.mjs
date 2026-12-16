@@ -61,6 +61,11 @@ assert.ok(notices.includes('@mediabunny/flac-encoder 1.66.7')&&notices.includes(
 assert.ok(notices.includes('@mediabunny/aac-encoder 1.66.7')&&notices.includes('LGPL'));
 assert.match(worker,/mediabunny-aac-encoder\.worker-[^\s"/]+\.js/);
 assert.ok(worker.includes('AAC-ENCODER-BUILD.txt'));
+for(const archive of ['AAC-ENCODER-SOURCES','AUDIO-RELINK']){
+  for(const suffix of ['.tar.gz','.sha256'])assert.ok(notices.includes('/'+archive+suffix));
+  assert.ok(!worker.includes(archive),'No source archive in offline cache');
+}
+assert.ok(notices.includes('lame-3.100.tar.gz')&&notices.includes('lame-bridge.c'));
 assert.match(worker,/mediabunny-flac-encoder\.worker-[^\s"/]+\.js/);
 assert.match(worker,/mediabunny-mp3-encoder\.worker-[^\s"/]+\.js/);
 assert.ok(notices.includes('RNNoise 0.1')&&notices.includes('Redistribution and use in source and binary forms'));

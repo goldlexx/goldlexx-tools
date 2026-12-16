@@ -35,6 +35,10 @@ The source archive is fonts-liberation_1.07.4.orig.tar.gz from Debian's source p
 Source information: https://github.com/liberationfonts/liberation-1.7-fonts ; https://packages.debian.org/source/bullseye/fonts-liberation .
 The distributed fonts remain unchanged. The exception for document embedding does not waive the source obligation for distributing TTF files.
 
-## 4. Limits / Ограничения
+## 4. AVIF
 
-Exact upstream source revisions and source archives are supplied by the release build; archive digests are recorded in legal-sources/manifest.json. The path above is a source-based recombination procedure; independent bit-for-bit native reconstruction of libheif/AVIF and a complete native link map have not yet been established. The accepted HEVC patent risk is distinct from copyright/license obligations. No claim is made that HEVC, AV1, AVIF or other formats are free from third-party patent claims. See https://accessadvance.com/hevc-advance-patent-pool/ and https://aomedia.org/license/patent-license/ . Retain release-specific source access while distributing that release; preserve historical archives or equivalent immutable source access for older distributed releases.
+The application archive includes vendor/avif/rebuild.sh, decoder.patch and the input/output SHA-256 files. The mirrored AOM, libavif, jSquash and libwebp archives match inputs aom.tgz, avif.tgz, jq.tgz and webp.tgz respectively. The SDK and build tools are downloaded separately by the maintainer recipe, not by site visitors.
+
+## 5. Limits / Ограничения
+
+Exact upstream source revisions and source archives are supplied by the release build; archive digests are recorded in legal-sources/manifest.json. The path above is a source-based recombination procedure; independent bit-for-bit native reconstruction of libheif and a complete native link map have not yet been established. The HEVC patent assessment is distinct from copyright/license obligations. No claim is made that HEVC, AV1, AVIF or other formats are free from third-party patent claims. See https://accessadvance.com/hevc-advance-patent-pool/ and https://aomedia.org/license/patent-license/ . Retain release-specific source access while distributing that release; preserve historical archives or equivalent immutable source access for older distributed releases.

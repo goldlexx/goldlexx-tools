@@ -470,6 +470,11 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
         setStatus(lang === 'ru'
           ? `Лимит не достигнут. Доступный для скачивания файл больше цели: ${result.size} Б вместо ${targetBytes} Б. Попробуйте увеличить лимит.`
           : `Target not met. The available download exceeds the limit: ${result.size} B instead of ${targetBytes} B. Try increasing the limit.`, 'error');
+      } else if (quality && result.size >= file.size) {
+        // "ready" means a valid download is available, not that any bytes were saved.
+        setStatus(lang === 'ru'
+          ? `Размер не уменьшился: ${result.size} Б при исходных ${file.size} Б. Можно оставить оригинал или скачать другой вариант.`
+          : `No size reduction: ${result.size} B vs. ${file.size} B originally. Keep the original or download the alternative.`, 'ready');
       } else {
         setStatus(t.converterReady, 'ready');
       }

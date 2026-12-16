@@ -10,6 +10,7 @@ import { chromium } from 'playwright';
 const dir = await mkdtemp(join(tmpdir(), 'video-target-'));
 const root = fileURLToPath(new URL('../../dist-video', import.meta.url));
 const toneSource = join(dir, 'tone.webm'), silentSource = join(dir, 'silent.webm');
+const compactSource = join(dir, 'compact.webm');
 const mime = { '.html': 'text/html;charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 let browser, server, origin, seq = 0;
 const ffmpeg = (args, opts = {}) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { timeout: 60_000, maxBuffer: 8 * 1024 ** 2, cwd: dir, ...opts });
@@ -20,7 +21,7 @@ function probe(path) {
   return JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_packets', '-show_streams', '-show_format', '-of', 'json', path], { encoding: 'utf8', timeout: 30_000 }));
 }
 
-async function inspect(path, format, sound) {
+async function inspect(path, format, sound, source) {
   const size = (await stat(path)).size;
   const { streams, packets, format: f } = probe(path);
   const expectedVideo = format === 'mp4' ? 'h264' : 'vp9';
@@ -48,7 +49,7 @@ async function inspect(path, format, sound) {
     }
   }
   const statName = 'ssim-' + seq + '.txt';
-  ffmpeg(['-i', sound ? toneSource : silentSource, '-i', path, '-lavfi',
+  ffmpeg(['-i', source, '-i', path, '-lavfi',
     '[0:v]settb=AVTB,setpts=PTS-STARTPTS[a];[1:v]settb=AVTB,setpts=PTS-STARTPTS[b];[b][a]ssim=stats_file=' + statName,
     '-an', '-f', 'null', '-']);
   const values = [...(await readFile(join(dir, statName), 'utf8')).matchAll(/All:([0-9.]+)/g)].map(m => Number(m[1]));
@@ -59,7 +60,7 @@ async function inspect(path, format, sound) {
     overhead: size - packetBytes.reduce((a, b) => a + b, 0), duration: f.duration, end, ssim: Number(ssim.toFixed(5)) };
 }
 
-async function run({ target, sound = true, mode = 'target', format = 'webm', lang = 'en', fault = '', cancel = false,
+async function run({ target, compact = false, sound = true, mode = 'target', format = 'webm', lang = 'en', fault = '', cancel = false,
   expectPasses, expectOvershoot = false, reject = false, probeAac = false, retryAfterCancel = false }) {
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
   const errors = [], external = [], writes = [];
@@ -105,7 +106,8 @@ async function run({ target, sound = true, mode = 'target', format = 'webm', lan
       })).supported);
       reject = !aacSupported;
     }
-    await page.locator('#video-converter-file').setInputFiles(sound ? toneSource : silentSource);
+    const source = compact ? compactSource : sound ? toneSource : silentSource;
+    await page.locator('#video-converter-file').setInputFiles(source);
     await page.locator('#video-compression-quality').selectOption(mode);
     await page.locator('#video-converter-format').selectOption(format);
     if (mode === 'target') await page.locator('#target-mb').fill(String(target / 1e6));
@@ -143,7 +145,16 @@ async function run({ target, sound = true, mode = 'target', format = 'webm', lan
     const [downloaded] = await Promise.all([page.waitForEvent('download'), download.click()]);
     assert.match(downloaded.suggestedFilename(), new RegExp('-compressed\\.' + format + '$'));
     await downloaded.saveAs(dest);
-    const result = await inspect(dest, format, sound);
+    const result = await inspect(dest, format, sound, source);
+    const original = (await stat(source)).size;
+    if (compact) assert.ok(result.bytes > original, 'Fixture must reproduce growth');
+    if (!expectOvershoot && result.bytes >= original) {
+      const message = await status.innerText();
+      assert.match(message, lang === 'ru' ? /Размер не уменьшился/ : /No size reduction/);
+      assert.doesNotMatch(message, /Done|Готово/i);
+      assert.ok(message.includes(String(result.bytes)) && message.includes(String(original)));
+      console.log(JSON.stringify({ mode, lang, message }));
+    }
     const label = await page.locator('#video-compression-difference').textContent();
     if (mode === 'target') {
       assert.ok(label.includes('(' + result.bytes + ' / ' + target + ' B)'));
@@ -180,6 +191,7 @@ try {
   assert.ok(await readdir(root), 'Build VIDEO first');
   ffmpeg([...src, '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=3', ...configureVideo, '-c:a', 'libopus', '-shortest', toneSource]);
   ffmpeg(['-i', toneSource, '-c:v', 'copy', '-an', silentSource]);
+  ffmpeg([...src, '-i', toneSource, '-map', '0:v', '-map', '1:a', ...configureVideo, '-b:v', '140k', '-c:a', 'copy', compactSource]);
   server = createServer(async (req, res) => {
     try {
       const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -193,6 +205,8 @@ try {
   origin = 'http://127.0.0.1:' + server.address().port;
   browser = await chromium.launch({ headless: true });
   console.log('Chromium ' + browser.version());
+  for (const lang of ['en', 'ru']) await run({ mode: 'medium', lang, compact: true });
+  await run({ target: 450_000, compact: true, expectPasses: [1] });
   await run({ target: 100_000, expectPasses: [1, 2] });
   await run({ target: 450_000, lang: 'ru', expectPasses: [1] });
   await run({ target: 100_000, cancel: true, retryAfterCancel: true, expectPasses: [1, 2] });

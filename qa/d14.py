@@ -63,8 +63,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     wanted=fitz.Rect(.05*w,.10*h,.80*w,.70*h)*before.derotation_matrix
                     assert after.cropbox==wanted+ (10,10,10,10),(after.cropbox,wanted)
                     assert after.get_pixmap().width==round(w*.75)
+        completed=q('[data-doc-status]').inner_text()
+        assert completed.startswith(('Готово ·','Done ·'))
         rng.fill('2')
         assert not q('.doc-result').count()
+        assert q('[data-doc-status]').inner_text() == ''
         print(path,'canonical, 320px, input rejection, preview, cancel, download, stale result, MuPDF mixed pages, original streams, text, rotation, CropBox OK')
         q('[data-doc-clear]').click()
         q('[data-doc-input]').set_input_files('qa/fixtures/d2-p1/signed.pdf')

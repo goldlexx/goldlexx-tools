@@ -54,7 +54,7 @@ export function mountOverlayWorkspace(root:HTMLElement,lang:Lang,operation:Overl
  const num=(key:string)=>get<HTMLInputElement>(key).valueAsNumber;
  const mode=()=>number?'text':get<HTMLSelectElement>('mode').value;
  const pages=()=>overlaySelection(get<HTMLInputElement>('ranges').value,count,number&&get<HTMLInputElement>('skip').checked);
- function resetResults(){value=undefined;artifacts.clear();preview.width=0;preview.height=0;get('results').replaceChildren();get('output').hidden=true;}
+ function resetResults(){if(value)status.textContent='';value=undefined;artifacts.clear();preview.width=0;preview.height=0;get('results').replaceChildren();get('output').hidden=true;}
  function erase(){drawingCanvas?.getContext('2d')?.clearRect(0,0,drawingCanvas.width,drawingCanvas.height);}
  function resetFile(){
   file=undefined;uploaded=undefined;count=0;ack.checked=false;get<HTMLInputElement>('ranges').value='';erase();resetResults();get('file-name').textContent='';

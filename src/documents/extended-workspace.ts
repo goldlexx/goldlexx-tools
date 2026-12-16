@@ -42,7 +42,7 @@ export function mountExtendedWorkspace(root:HTMLElement,lang:Lang,operation:Exte
   get('count').textContent=info?(organize?t(`Исходных страниц: ${info.pages.length} · Итоговых: ${plan.length}`,`Original pages: ${info.pages.length} · Result pages: ${plan.length}`):t(`Страниц в PDF: ${info.pages.length}`,`Pages in PDF: ${info.pages.length}`)):'';
   get('selection').textContent=t(`Выбрано: ${selection.length} из ${plan.length}`,`Selected: ${selection.length} of ${plan.length}`)+(images&&!dimensionsFit()?' · '+documentErrors[lang]['render-limit']:'')+(images&&!qualityValid()?' · '+t('Качество: целое число от 15 до 100.','Quality: an integer from 15 to 100.'):'' );
  }
- function resetResults(){artifacts.clear();value=undefined;get('results').replaceChildren();get('output').hidden=true;if(text){get<HTMLTextAreaElement>('text').value='';get('empty').textContent='';}}
+ function resetResults(){if(value)status.textContent='';artifacts.clear();value=undefined;get('results').replaceChildren();get('output').hidden=true;if(text){get<HTMLTextAreaElement>('text').value='';get('empty').textContent='';}}
  function fail(e:unknown,signal?:AbortSignal){if(disposed)return;const code=signal?.aborted?(signal.reason instanceof DocumentError?signal.reason.code:'cancelled'):documentError(e);issue.textContent=code==='input-limit'?t(`Выберите один PDF размером до ${documentInputMB[operation]} МБ.`,`Choose one PDF up to ${documentInputMB[operation]} MB.`):documentErrors[lang][code];status.textContent='';}
  function update(p:DocumentProgress){if(!disposed)updateDocumentProgress(p,lang,status,progress);}
  function begin(){if(busy||disposed)return;busy=true;issue.textContent='';status.textContent='';current=new AbortController();sync();return current;}

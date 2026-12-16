@@ -43,6 +43,7 @@ try {
   await serve('dist-documents', url => run(python, ['qa/d14.py'], {
     CHROME: chrome, D14_ORIGIN: new URL(url).origin,
   }));
+  await run(process.execPath, ['qa/document-stale-status.mjs']);
   await serve('dist-photo', async url => {
     await run(python, ['qa/photo-pixels.py']);
     // First pass extracts the ICO for actual browser decoding on the second pass.

@@ -63,7 +63,7 @@ ${[t('Сверху','Top'),t('Справа','Right'),t('Снизу','Bottom'),t(
     const picker=root.querySelector<HTMLElement>('.doc-file-picker')!;picker.classList.toggle('is-disabled',busy);
     if(rotate&&entries.length)select('selection').textContent=t(`Выбрано страниц: ${selection.size} из ${pageCount()}`,`Selected pages: ${selection.size} of ${pageCount()}`);
   }
-  function resetResults() { artifacts.clear();value=undefined;results.replaceChildren();select('output').hidden=true; }
+  function resetResults() { if(value)status.textContent=''; artifacts.clear();value=undefined;results.replaceChildren();select('output').hidden=true; }
   function resetEdits() { resetResults();ack.checked=false; }
   function update(p:DocumentProgress) { if(!disposed)updateDocumentProgress(p,lang,status,progress); }
   function notifyError(e:unknown, signal?:AbortSignal) { if(disposed)return;issue.textContent=documentErrors[lang][signal?.aborted?(signal.reason instanceof DocumentError?signal.reason.code:'cancelled'):documentError(e)];status.textContent=''; }

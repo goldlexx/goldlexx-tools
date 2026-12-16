@@ -14,7 +14,7 @@ import { renderCropSsr, renderToolSeoSection } from '../src/ui/workspace.ts';
 import { direction, base, includeDocuments, includePhotos, includePortal, includeAudio, includeVideo, outDir, siteOrigin as origin } from './base.mjs';
 import { documentToolPath, activeDocumentTools, isActiveDocumentId } from '../src/documents/registry.ts';
 import { renderDocumentHtml } from '../src/documents/catalog.ts';
-import { documentPrivacyHead } from '../src/documents/privacy.ts';
+import { documentCsp, documentPrivacyHead } from '../src/documents/privacy.ts';
 import { verifiedPdfAssets, approvedPdfAssets, sha256 } from './pdf-assets.mjs';
 import { buildPortalStatic } from './portal-static.mjs';
 
@@ -261,11 +261,25 @@ function buildSeoHead(lang, tool, isNotFound = false) {
   ].join('\n  ');
 }
 
+// Allow only the pre-existing consent-gated counter, only in configured
+// builds. Photo-to-PDF and format landings always keep the private policy.
+const counter = Number(process.env.VITE_YM_ID);
+// Editors and byte-level verification read local blob URLs. No network host
+// is needed for this, and the stricter document routes remain unchanged.
+const photoPolicy = (Number.isInteger(counter) && counter > 0
+  ? documentCsp
+      .replace("script-src 'self'", "script-src 'self' https://mc.yandex.ru")
+      .replace("img-src 'self'", "img-src 'self' https://mc.yandex.ru")
+      .replace("connect-src 'self'", "connect-src 'self' https://mc.yandex.ru")
+  : documentCsp).replace("connect-src 'self'", "connect-src 'self' blob:");
+const photoPrivacyHead = documentPrivacyHead.replace(documentCsp, photoPolicy);
+
 function buildPageHtml(shellTemplate, lang, tool, isNotFound = false) {
   const localized = applyLocaleToShell(shellTemplate, lang, tool, isNotFound);
   const headMeta = buildSeoHead(lang, tool, isNotFound);
-  const protectedHtml = tool?.id === 'photo-to-pdf' ? localized.replace(/(<head[^>]*>)/i, '$1' + documentPrivacyHead) : localized;
-  if (tool?.id === 'photo-to-pdf' && !protectedHtml.includes('Content-Security-Policy')) throw new Error('Private Photo to PDF CSP missing');
+  const policy = tool?.id === 'photo-to-pdf' ? documentPrivacyHead : photoPrivacyHead;
+  const protectedHtml = localized.replace(/(<head[^>]*>)/i, '$1' + policy);
+  if (!protectedHtml.includes(policy)) throw new Error('Photo CSP missing');
   return protectedHtml.replace('</head>', `  ${headMeta}\n</head>`);
 }
 

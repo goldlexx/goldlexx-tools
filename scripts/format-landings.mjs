@@ -38,7 +38,7 @@ export async function buildFormats(direction, dist, base, origin, production=tru
       const file=new URL(prefix+route+'/index.html',dist);
       const html=await readFile(file,'utf8');
       if(direction!=='photo') await writeFile(file,html.replace('</main>',formatLinks(route,slugs,lang)+'</main>'));
-      const privacy=(html.match(/<meta (?:http-equiv="Content-Security-Policy"|name="referrer")[^>]*>/g) ?? []).join('\n') || documentPrivacyHead;
+      const privacy=direction==='photo' ? documentPrivacyHead : (html.match(/<meta (?:http-equiv="Content-Security-Policy"|name="referrer")[^>]*>/g) ?? []).join('\n') || documentPrivacyHead;
       const styles=html.match(/<link rel="stylesheet"[^>]*>/g).join('\n');
       for(const slug of slugs){
         const [from,to]=slug.split('-to-');

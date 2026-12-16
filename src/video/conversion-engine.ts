@@ -206,6 +206,46 @@ async function measureTarget(result: VideoConversionResult, signal: AbortSignal)
   }
 }
 
+// WebKitGTK may report successful AAC encoding while assigning source chunk
+// timestamps to encoder output. Reject actual overlapping access units, not
+// AAC generally. Packet copies bypass this check, including AVC/AAC remux.
+async function checkEncodedAac(media: Media, file: File, signal: AbortSignal) {
+  const input = new media.Input({
+    source: new media.BlobSource(file, { maxCacheSize: 1024 ** 2 }),
+    formats: [media.MP4],
+  });
+  try {
+    const tracks = await input.getAudioTracks();
+    if (!tracks.length) throw new VideoEngineError('codec-unavailable');
+    for (const track of tracks) {
+      const rate = await track.getSampleRate();
+      const description = (await track.getDecoderConfig())?.description;
+      const asc = ArrayBuffer.isView(description)
+        ? new Uint8Array(description.buffer, description.byteOffset, description.byteLength)
+        : new Uint8Array(description ?? new ArrayBuffer(0));
+      // AAC-LC with indexed frequency: bit 13 is GASpecificConfig.frameLengthFlag.
+      // Other profiles and explicit frequency have a different bit layout.
+      const lc = asc.length >= 2 && (asc[0]! >> 3) === 2 && (asc[0]! & 7) !== 7;
+      const samples = lc ? (asc[1]! & 4 ? 960 : 1024) : 0;
+      let previous: number | undefined;
+      let count = 0;
+      for await (const packet of new media.EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true })) {
+        throwIfAborted(signal);
+        if (previous !== undefined) {
+          const delta = Math.round((packet.timestamp - previous) * rate);
+          // First packet may carry a priming edit. Allow one sample of timebase rounding.
+          if (delta <= 0 || (count > 1 && delta + 1 < samples)) throw new VideoEngineError('codec-unavailable');
+        }
+        previous = packet.timestamp;
+        count++;
+      }
+      if (!count) throw new VideoEngineError('codec-unavailable');
+    }
+  } finally {
+    input.dispose();
+  }
+}
+
 async function convertPass(
   file: File,
   formatId: VideoOutputFormatId,
@@ -381,6 +421,18 @@ async function convertPass(
       target = bufferTarget;
     }
 
+    // Linux WebKit can accept decoded YUV frames, then produce a frozen AVC
+    // picture or invalid colour metadata. Snapshot SDR frames only for direct
+    // transcodes. Never turn compatible AVC packet copies into encodes.
+    const linuxWebKit = typeof navigator !== 'undefined' && /^Linux/.test(navigator.platform)
+      && /AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)|Android/.test(navigator.userAgent);
+    const snapshotAvcCandidate = linuxWebKit && videoCodec === 'avc' && !renderer && !resize && !crop && !transform
+      && typeof OffscreenCanvas !== 'undefined' && typeof VideoFrame !== 'undefined'
+      && videoTracks.length === 1
+      && (compression !== undefined || !!targetQuality || !!trim || await videoTracks[0]!.getCodec() !== 'avc');
+    const snapshotTrack = snapshotAvcCandidate ? await input.getPrimaryVideoTrack() : null;
+    const snapshotAvc = snapshotTrack && !await snapshotTrack.hasHighDynamicRange();
+
     output = new media.Output({ format: profile.format, target });
     throwIfAborted(signal);
     conversion = await media.Conversion.init({
@@ -390,12 +442,12 @@ async function convertPass(
       ...(trimTimestamps ? { trim: trimTimestamps } : {}),
       video: {
         codec: videoCodec,
-        ...(renderer ? {
+        ...(renderer || snapshotAvc ? {
           forceTranscode:true, allowTransformationMetadata:false,
           process(sample:import('mediabunny').VideoSample){
             throwIfAborted(signal);
             const {displayWidth:w,displayHeight:h}=sample;
-            if(w*h>2073600) throw new VideoEngineError('limits');
+            if(renderer && w*h>2073600) throw new VideoEngineError('limits');
             if (!overlayCanvas || overlayCanvas.width !== w || overlayCanvas.height !== h) {
               overlayCanvas = new OffscreenCanvas(w, h);
             }
@@ -403,7 +455,7 @@ async function convertPass(
             if (!ctx) throw new VideoEngineError('conversion-failed');
             ctx.clearRect(0, 0, w, h);
             sample.draw(ctx, 0, 0, w, h);
-            if (!renderer!.draw(ctx, sample.timestamp, sample.duration)) throw new VideoEngineError('subtitle-density');
+            if (renderer && !renderer.draw(ctx, sample.timestamp, sample.duration)) throw new VideoEngineError('subtitle-density');
             // Materialize a separate snapshot now. Mediabunny owns and closes it
             // after encoding, and applies WebCodecs backpressure in source.add().
             // Without VideoFrame we can't assume a synchronous pixel snapshot.
@@ -464,6 +516,10 @@ async function convertPass(
     }
     if (resultFile.size > maxOutputBytes) throw new VideoEngineError('output-limit');
     if (resultFile.size === 0) throw new VideoEngineError('conversion-failed');
+    if (linuxWebKit && audioCodec === 'aac' &&
+        (targetQuality || trim || (await Promise.all(audioTracks.map(track => track.getCodec()))).some(codec => codec !== 'aac'))) {
+      await checkEncodedAac(media, resultFile, signal);
+    }
     // Keep OPFS backing storage alive until the main thread releases the result.
     throwIfAborted(signal);
     retainOutput = Boolean(tempName);

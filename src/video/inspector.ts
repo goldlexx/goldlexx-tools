@@ -19,7 +19,7 @@ const copy: Record<'ru' | 'en', Copy> = {
     invalid: 'Не удалось прочитать видео. Проверьте формат и целостность файла.',
     unsupported: 'Не удалось определить поддерживаемый видеоконтейнер или дорожку.',
     engine: 'Не удалось загрузить видеодвижок. Обновите страницу и повторите попытку.',
-    limits: 'Файл пустой или превышает текущий лимит 8 ГБ.',
+    limits: 'Файл пустой или превышает текущий лимит 8 ГиБ.',
     timeout: 'Проверка заняла слишком много времени. Попробуйте файл меньшего размера.',
     worker: 'Видеодвижок завершился с ошибкой. Обновите страницу и повторите попытку.',
     unknown: 'Не определено', supported: 'Поддерживается', unsupportedDecode: 'Браузер не декодирует эту дорожку',
@@ -52,7 +52,7 @@ const codecNames: Record<string, string> = {
 
 function codecLabel(codec: string) { return codecNames[codec] ?? codec.toUpperCase(); }
 function formatBytes(bytes: number, lang: 'ru' | 'en') {
-  const units = ['Б', 'КБ', 'МБ', 'ГБ'];
+  const units = ['Б', 'КиБ', 'МиБ', 'ГиБ'];
   const enUnits = ['B', 'KB', 'MB', 'GB'];
   let value = bytes, index = 0;
   while (value >= 1024 && index < 3) { value /= 1024; index++; }

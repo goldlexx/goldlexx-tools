@@ -1,3 +1,4 @@
+import { formatAudioBytes } from './format-bytes.ts';
 import { AudioDispatcher, AudioError } from './dispatcher.ts';
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
 import { audioLimits, checkTrimRange } from './limits.ts';
@@ -32,11 +33,6 @@ const messages = {
   },
 } as const;
 type AudioMessages = { [K in keyof typeof messages.ru]: string };
-function formatBytes(bytes:number) {
-  if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
-}
 function formatDuration(seconds:number) {
   const safe=Math.max(0,Math.floor(seconds));
   return Math.floor(safe/60)+':'+String(safe%60).padStart(2,'0');
@@ -119,7 +115,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   const showProfile=(value:AudioInputProfile,name:string)=>{
     root.querySelector<HTMLElement>('#audio-info-name')!.textContent=name;
     info.hidden=false;controls.hidden=false;
-    root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatBytes(value.fileBytes);
+    root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatAudioBytes(lang, value.fileBytes);
     root.querySelector<HTMLElement>('#audio-info-duration')!.textContent=formatDuration(value.durationSeconds);
     root.querySelector<HTMLElement>('#audio-info-rate')!.textContent=value.sampleRate.toLocaleString(lang==='ru'?'ru-RU':'en-US')+' Hz';
     root.querySelector<HTMLElement>('#audio-info-channels')!.textContent=value.channels===1?t.mono:value.channels===2?t.stereo:String(value.channels);
@@ -168,7 +164,7 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
       // Firefox may replace .m4r with .mp4 when saving an audio/mp4 Blob. Keep preview MIME and use a separate generic download Blob.
       if(value.fileName.endsWith('.m4r'))downloadUrl=URL.createObjectURL(value.blob.slice(0,value.blob.size,'application/octet-stream'));
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
-        done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
+        done+' '+formatAudioBytes(lang, value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
       resultPanel.hidden=false;setStatus(done);
     }catch(error){
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);

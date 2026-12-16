@@ -11,7 +11,7 @@ export function formatSize(bytes: number, lang: Lang = 'ru') {
   const scale = bytes >= 1024 * 1024 ? 1024 * 1024 : bytes >= 1024 ? 1024 : 1;
   const suffix = lang === 'en'
     ? (scale === 1 ? ' B' : scale === 1024 ? ' KB' : ' MB')
-    : (scale === 1 ? ' Б' : scale === 1024 ? ' КБ' : ' МБ');
+    : (scale === 1 ? ' Б' : scale === 1024 ? ' КиБ' : ' МиБ');
   return new Intl.NumberFormat(lang, { maximumFractionDigits: scale === 1 ? 0 : 1 }).format(bytes / scale) + suffix;
 }
 

@@ -92,8 +92,8 @@ export function bindVideoFrames(lang: 'ru' | 'en') {
         'gif-range': ru ? 'Проверьте начало и длительность фрагмента (до 10 секунд).' : 'Check the clip start and duration (up to 10 seconds).',
         'frame-range': rangeError, 'cancelled': ru ? 'Отменено.' : 'Cancelled.',
         'codec-unavailable': ru ? 'Браузер не поддерживает видеокодек.' : 'The browser cannot decode this video codec.',
-        'output-limit': ru ? 'Результат или разрешение превышает безопасный лимит.' : 'The output or resolution exceeds the safe limit.',
-        'limits': ru ? 'Файл превышает лимит 8 ГБ.' : 'File exceeds the 8 GB limit.',
+        'output-limit': ru ? 'Выберите видео до 4096 пикселей по каждой стороне и не более 8 847 360 пикселей на кадр.' : 'The output or resolution exceeds the safe limit.',
+        'limits': ru ? 'Файл превышает лимит 8 ГиБ.' : 'File exceeds the 8 GB limit.',
         'timeout': ru ? 'Обработка заняла слишком много времени.' : 'Processing timed out.',
       };
       setStatus(messages[code] ?? (ru ? 'Не удалось извлечь кадр. Проверьте файл или попробуйте другой браузер.' : 'Could not extract frame. Check the file or try another browser.'), code === 'cancelled' ? 'idle' : 'error');

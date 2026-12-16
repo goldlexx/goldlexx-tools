@@ -173,7 +173,7 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
       if(token!==loadEpoch)return;
       if(committed)dispose();
       error.hidden=false;
-      error.textContent=(ru?'Выберите один файл JPG, PNG или WebP до 50 МБ.':'Choose one JPG, PNG or WebP up to 50 MB.')+(blur?' '+loc.note:'');
+      error.textContent=(ru?'Выберите один файл JPG, PNG или WebP до 50 МиБ.':'Choose one JPG, PNG or WebP up to 50 MB.')+(blur?' '+loc.note:'');
     }
   }
   required('remove-photo').onclick=()=>{

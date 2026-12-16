@@ -32,7 +32,7 @@ export function bindVideoSplit(lang: 'ru' | 'en') {
     invalidate(); source.pause(); source.removeAttribute('src'); source.load();
     if (sourceUrl) URL.revokeObjectURL(sourceUrl); sourceUrl = undefined; file = undefined;
     required('video-split-source-panel').hidden = true; required('video-split-duration').textContent = '';
-    if (!next.size || next.size > 32 * 1024 ** 2) { setStatus(ru ? 'Выберите видео до 32 МБ.' : 'Choose a video up to 32 MB.', 'error'); refresh(); return; }
+    if (!next.size || next.size > 32 * 1024 ** 2) { setStatus(ru ? 'Выберите видео до 32 МиБ.' : 'Choose a video up to 32 MB.', 'error'); refresh(); return; }
     file = next; sourceUrl = URL.createObjectURL(next); source.src = sourceUrl; source.load(); required('video-split-source-panel').hidden = false; refresh();
   };
   input.addEventListener('change', () => { const next = input.files?.[0]; if (next) select(next); input.value = ''; });
@@ -58,13 +58,13 @@ export function bindVideoSplit(lang: 'ru' | 'en') {
         const li = document.createElement('li'), heading = document.createElement('strong');
         heading.textContent = (ru ? 'Часть ' : 'Part ') + (i + 1) + ' · ' + part.start.toFixed(2) + '–' + part.end.toFixed(2) + (ru ? ' сек.' : ' sec.');
         const video = document.createElement('video'); video.src = url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
-        const download = document.createElement('a'); download.className = 'btn btn--primary'; download.href = url; download.download = part.result.fileName; download.textContent = (ru ? 'Скачать часть ' : 'Download part ') + (i + 1) + ' · ' + (part.result.size / 1024 ** 2).toFixed(2) + (ru ? ' МБ' : ' MB');
+        const download = document.createElement('a'); download.className = 'btn btn--primary'; download.href = url; download.download = part.result.fileName; download.textContent = (ru ? 'Скачать часть ' : 'Download part ') + (i + 1) + ' · ' + (part.result.size / 1024 ** 2).toFixed(2) + (ru ? ' МиБ' : ' MB');
         download.addEventListener('click', () => { entry.downloaded = true; }); li.append(heading, video, download); list.append(li);
       }
       result.hidden = false; setStatus(ru ? 'Все части готовы.' : 'All parts are ready.', 'ready');
     } catch (error) {
       release(); const code = error instanceof VideoError ? error.code : '';
-      const messages: Record<string, string> = { 'trim-range': ru ? 'Проверьте границы: от 2 до 10 частей, не короче 0,25 секунды, отметки по возрастанию.' : 'Check boundaries: 2–10 parts, at least 0.25 seconds each, ascending timestamps.', 'limits': ru ? 'Превышен лимит размера или 120 секунд.' : 'File size or 120-second limit exceeded.', 'output-limit': ru ? 'Суммарный результат превышает 64 МБ.' : 'Total output exceeds 64 MB.', 'cancelled': ru ? 'Отменено.' : 'Cancelled.', 'codec-unavailable': ru ? 'Кодек недоступен. Попробуйте другой формат.' : 'Codec unavailable. Try another format.' };
+      const messages: Record<string, string> = { 'trim-range': ru ? 'Проверьте границы: от 2 до 10 частей, не короче 0,25 секунды, отметки по возрастанию.' : 'Check boundaries: 2–10 parts, at least 0.25 seconds each, ascending timestamps.', 'limits': ru ? 'Превышен лимит размера или 120 секунд.' : 'File size or 120-second limit exceeded.', 'output-limit': ru ? 'Суммарный результат превышает 64 МиБ.' : 'Total output exceeds 64 MB.', 'cancelled': ru ? 'Отменено.' : 'Cancelled.', 'codec-unavailable': ru ? 'Кодек недоступен. Попробуйте другой формат.' : 'Codec unavailable. Try another format.' };
       setStatus(messages[code] ?? (ru ? 'Не удалось разделить видео.' : 'Could not split video.'), code === 'cancelled' ? 'idle' : 'error');
     } finally { active = undefined; progress.hidden = true; refresh(); }
   });

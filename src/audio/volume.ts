@@ -1,3 +1,4 @@
+import { formatAudioBytes } from './format-bytes.ts';
 import { AudioDispatcher, AudioError } from './dispatcher.ts';
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
 import { audioLimits } from './limits.ts';
@@ -35,11 +36,6 @@ const messages = {
   },
 } as const;
 type VolumeMessages={ [K in keyof typeof messages.ru]:string };
-function formatBytes(bytes:number){
-  if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
-}
 function formatDuration(seconds:number){
   const safe=Math.max(0,Math.floor(seconds));
   return Math.floor(safe/60)+':'+String(safe%60).padStart(2,'0');
@@ -119,7 +115,7 @@ export function bindAudioVolume(lang:'ru'|'en'){
   const showProfile=(value:AudioInputProfile,name:string)=>{
     root.querySelector<HTMLElement>('#audio-info-name')!.textContent=name;
     info.hidden=false;controls.hidden=false;
-    root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatBytes(value.fileBytes);
+    root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatAudioBytes(lang, value.fileBytes);
     root.querySelector<HTMLElement>('#audio-info-duration')!.textContent=formatDuration(value.durationSeconds);
     root.querySelector<HTMLElement>('#audio-info-rate')!.textContent=value.sampleRate.toLocaleString(lang==='ru'?'ru-RU':'en-US')+' Hz';
     root.querySelector<HTMLElement>('#audio-info-channels')!.textContent=value.channels===1?t.mono:value.channels===2?t.stereo:String(value.channels);
@@ -175,7 +171,7 @@ export function bindAudioVolume(lang:'ru'|'en'){
         value.sourceLufs!==undefined ? value.sourceLufs.toFixed(1)+' → '+(value.outputLufs?.toFixed(1)??'—')+' LUFS' : '',
         lufsMode.checked ? (value.clippingPrevented?(lang==='ru'?'Усиление ограничено':'Gain limited'):'') : value.clippingPrevented?t.clippingPrevented:protectInput.checked?'':t.noClip,
         value.sourcePeakDb===Number.NEGATIVE_INFINITY?t.silent:'',
-        formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer),
+        formatAudioBytes(lang, value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer),
       ].filter(Boolean);
       root.querySelector<HTMLElement>('#audio-volume-result-details')!.textContent=parts.join(' · ');
       resultPanel.hidden=false;setStatus(t.done);

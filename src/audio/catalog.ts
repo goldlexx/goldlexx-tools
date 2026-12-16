@@ -1,5 +1,5 @@
 import type { Lang } from '../i18n.ts';
-import { catalogIntro, catalogTab, escapeCatalogText as esc, faqBody } from '../ui/catalog-components.ts';
+import { bindCategoryFocus, catalogIntro, catalogTab, escapeCatalogText as esc, faqBody } from '../ui/catalog-components.ts';
 import { icon } from '../ui/icons.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { audioCategories, audioTools, audioToolPath, type AudioRoute } from './registry.ts';
@@ -376,6 +376,7 @@ export function bindAudioCatalog() {
   const catalog=document.getElementById('audio-catalog');
   if(!catalog)return;
   const tabs=catalog.querySelector<HTMLElement>('#audio-categories')!;
+  bindCategoryFocus(tabs);
   const cards=[...catalog.querySelectorAll<HTMLElement>('[data-audio-category]')];
   const empty=catalog.querySelector<HTMLElement>('#audio-empty')!;
   const reset=catalog.querySelector<HTMLButtonElement>('#audio-reset-filters')!;

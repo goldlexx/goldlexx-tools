@@ -9,7 +9,7 @@
 .video-tool-section { margin-bottom: 34px; }
 .video-tool-section h2 { margin: 0 0 14px; font-size: 1.35rem; }
 .video-tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.video-tool-card { display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); color: var(--ink-primary); text-decoration: none; transition: border-color var(--tr), transform var(--tr), background var(--tr); }
+.video-tool-card { display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); color: var(--ink-primary); text-decoration: none; transition: border-color var(--tr), transform var(--tr); }
 .video-tool-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 .video-tool-card__icon { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
 .video-tool-card__body { display: grid; gap: 6px; min-width: 0; }

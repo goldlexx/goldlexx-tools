@@ -8,7 +8,7 @@ import { getLocale } from '../src/i18n.ts';
 
 const notes = {
   'm4a-to-mp3': ['Для записи диктофона с AAC. Если браузер не читает дорожку, проверьте кодек: расширение M4A бывает и у ALAC.', 'For AAC voice memos. If decoding fails, check the codec: M4A can also contain ALAC.'],
-  'wav-to-mp3': ['Для отправки несжатого PCM. Для речи начните со 128 кбит/с, для музыки сравните с 192 кбит/с. WAV оставьте для монтажа.', 'Share uncompressed PCM recordings as smaller files. Start at 128 kbps for speech and compare 192 kbps for music. Keep the WAV for editing.'],
+  'wav-to-mp3': ['Преобразуйте запись WAV в MP3, чтобы уменьшить размер файла перед отправкой. Для речи попробуйте 128 кбит/с, для музыки — 192 кбит/с. Сохраните WAV для монтажа.', 'Convert a WAV recording to MP3 for a smaller file to share. Try 128 kbps for speech or 192 kbps for music. Keep the WAV for editing.'],
   'mp3-to-wav': ['Для редакторов, которым нужен PCM 16 бит. Освободите место: минута стерео 44,1 кГц займёт около 10 МБ. Потерянные частоты не вернутся.', 'For editors requiring 16-bit PCM. Allow about 10 MB per minute of 44.1 kHz stereo. Decoding cannot recover discarded frequencies.'],
   'ogg-to-mp3': ['Для голосовых сообщений Ogg Opus. Проверьте начало и конец фразы после преобразования. Поддержка других кодеков Ogg зависит от браузера.', 'For Ogg Opus voice messages. Check both ends of the phrase after conversion. Other Ogg codecs depend on browser support.'],
   'flac-to-mp3': ['Для плеера без FLAC. Сравните тихие фрагменты на 256 и 320 кбит/с. Храните оригинал отдельно: MP3 сжимает звук с потерями.', 'For players without FLAC support. Compare quiet passages at 256 and 320 kbps. Archive the original separately because MP3 is lossy.'],

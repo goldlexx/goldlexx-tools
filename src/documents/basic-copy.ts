@@ -34,9 +34,9 @@ export const basicCopy: Record<Lang, Record<ActiveDocumentId, { title:string; de
     'pdf-rotate': { title:'Rotate PDF pages', description:'Rotate selected pages or the entire PDF by 90, 180, or 270 degrees without turning pages into images.', seoDescription:'Rotate selected PDF pages or a full document by 90, 180, or 270 degrees locally in your browser without rasterizing, with thumbnail previews.', action:'Save rotation', how:'Choose a PDF, select pages and an angle. Thumbnails preview the expected orientation.' },
   },
 };
-export const pageOperationWarning = {
-  ru:'Закладки, формы и внутренние ссылки могут измениться или потерять работоспособность. При объединении не гарантируется перенос закладок дополнительных файлов; при разделении ссылки на исключённые страницы могут не работать. Не обрабатываем PDF с обнаруженной цифровой подписью, шифрованием или неподдерживаемой сложной структурой. Сохраняйте оригинал.',
-  en:'Bookmarks, forms and internal links may change or stop working. Merging may omit bookmarks from additional files; splitting may leave links to excluded pages unresolved. PDFs with detected digital signatures, encryption or unsupported complex structures are rejected. Keep the original.',
+const pageOperationWarning = {
+  ru:'Закладки, формы и внутренние ссылки могут измениться или потерять работоспособность. Не обрабатываем PDF с обнаруженной цифровой подписью, шифрованием или неподдерживаемой сложной структурой. Сохраняйте оригинал.',
+  en:'Bookmarks, forms and internal links may change or stop working. PDFs with detected digital signatures, encryption or unsupported complex structures are rejected. Keep the original.',
 };
 
 export function toolWarning(id:ActiveDocumentId,lang:Lang):string {
@@ -47,5 +47,6 @@ export function toolWarning(id:ActiveDocumentId,lang:Lang):string {
  if(id==='pdf-text')return lang==='ru'?'Извлекается существующий текстовый слой. OCR отсутствует; порядок колонок, таблицы и оформление могут отличаться.':'Extracts existing text layers only. No OCR; column order, tables and formatting may differ.';
  if(id==='pdf-to-images')return lang==='ru'?'Рендерится видимая область страницы: текст, ссылки и формы не остаются редактируемыми. JPG имеет белый фон; PNG сохраняет прозрачность. Выбранный DPI определяет размеры в пикселях, а не гарантированную запись DPI в метаданных.':'Renders the visible page area: text, links and forms are not editable in the output. JPG has a white background; PNG retains transparency. DPI determines pixel dimensions, not guaranteed DPI metadata.';
  if(id==='pdf-watermark'||id==='pdf-signature'||id==='pdf-number')return lang==='ru'?'Подписанные, зашифрованные и неподдерживаемые сложные PDF не переписываются. Добавленный текст представлен прозрачным изображением, а не выделяемым текстовым слоем. Наложения не являются удалением или защитой содержимого. Визуальная подпись не является криптографической электронной подписью. Храните оригинал.':'Signed, encrypted and unsupported complex PDFs are not rewritten. New text is a transparent image, not a selectable text layer. Marks do not redact or protect content. A visual signature is not a cryptographic digital signature. Keep the original.';
+ if(id==='pdf-merge')return pageOperationWarning[lang]+' '+(lang==='ru'?'Закладки из дополнительных файлов могут не перенестись.':'Bookmarks from additional files may be omitted.');
  return pageOperationWarning[lang];
 }

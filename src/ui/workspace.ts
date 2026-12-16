@@ -1,3 +1,4 @@
+import { mountPixels } from './pixels.ts';
 import { directionPath } from '../directions.ts';
 import { COLLAGE_MAX_FILES } from '../core/collage.ts';
 import { describeIssue } from '../core/errors.ts';
@@ -18,6 +19,9 @@ import { pixelLimit } from '../core/headers.ts';
 import { base, route } from './routes.ts';
 
 const relatedMap: Record<ToolId, readonly ToolId[]> = {
+  'color-picker': ['crop','resize','adjust','convert'],
+  'blur': ['crop','resize','adjust','convert'],
+  'favicon': ['crop','resize','adjust','convert'],
   compress: ['compress-target', 'resize', 'convert', 'remove-exif'],
   'compress-target': ['compress', 'resize', 'convert', 'photo-to-pdf'],
   resize: ['compress', 'crop', 'convert', 'watermark'],
@@ -38,7 +42,9 @@ export function acceptedFormatsForTool(id: ToolId) {
   return [...allowed, ...(isHeif ? ['.heic', '.heif'] : ['.jpg', '.jpeg', '.png', '.webp', ...(id === 'convert' ? ['.avif'] : [])])].join(',');
 }
 
-export function renderToolSeoSection(tool: Tool, lang: Lang, basePath: string = base) {
+import { formats, formatLinks } from '../format-links.ts';
+declare const __GOLDLEXX_BUILD__: string;
+export function renderToolSeoSection(tool: Tool, lang: Lang, basePath: string = base, photoBuild = typeof __GOLDLEXX_BUILD__ !== 'undefined' && __GOLDLEXX_BUILD__ === 'photo') {
   const t = getLocale(lang);
   const toolLoc = t.tools[tool.id];
   const prefix = basePath.slice(0, -1);
@@ -53,6 +59,7 @@ export function renderToolSeoSection(tool: Tool, lang: Lang, basePath: string = 
           </ol>
         </div>
         <div class="u-faq">${faqBody(t.toolFaqTitle,toolLoc.faq)}</div>
+        ${photoBuild && (tool.id==='convert'||tool.id==='photo-to-pdf') ? formatLinks(tool.id,formats.photo[tool.id],lang) : ''}
         ${relatedLinks(t.relatedToolsTitle,related.map(rel=>({title:t.tools[rel.id].title,href:prefix+localizedToolPath(rel.id,lang),iconName:rel.icon,nav:rel.id})))}
       </section>`;
 }
@@ -185,6 +192,9 @@ export function mountWorkspace(container: HTMLElement, tool: Tool, lang: Lang = 
   dropzone.innerHTML = dropzoneInnerHtml(tool, lang);
   const dropButton = dropzone.querySelector('button')!;
   dropButton.disabled = false;
+  if (tool.id === 'color-picker' || tool.id === 'blur' || tool.id === 'favicon') {
+    return mountPixels(tool.id,lang,dropzone);
+  }
   const pickInPanel = required<HTMLButtonElement>('pick-in-panel');
   const remove = required<HTMLButtonElement>('remove-photo');
   const replace = document.querySelector<HTMLButtonElement>('#replace-photo');

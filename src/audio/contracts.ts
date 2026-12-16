@@ -1,6 +1,6 @@
 export type AudioFormat = 'wav' | 'flac' | 'mp3' | 'opus' | 'vorbis' | 'm4a';
 export type AudioErrorCode = 'input-invalid' | 'codec-unavailable' | 'engine-load'
-  | 'quota' | 'limits' | 'invalid-range' | 'processing' | 'cancelled' | 'timeout' | 'worker-error';
+  | 'loudness-unavailable' | 'quota' | 'limits' | 'invalid-range' | 'processing' | 'cancelled' | 'timeout' | 'worker-error';
 export type AudioStorage = 'opfs' | 'buffer';
 export type AudioInputProfile = {
   fileName: string;
@@ -26,7 +26,7 @@ export type AudioWorkerRequest =
   | { type: 'ringtone-mp3'; jobId: string; file: File; startSeconds: number; endSeconds: number; fadeInSeconds: number; fadeOutSeconds: number }
   | { type: 'trim-wav'; jobId: string; file: File; startSeconds: number; endSeconds: number; fadeInSeconds?: number; fadeOutSeconds?: number }
   | { type: 'merge-wav'; jobId: string; files: File[] }
-  | { type: 'volume-wav'; jobId: string; file: File; gainDb: number; normalizePeak: boolean; targetPeakDb: number; protectClipping: boolean }
+  | { type: 'volume-wav'; jobId: string; file: File; gainDb: number; normalizePeak: boolean; normalizeLufs?: boolean; targetPeakDb: number; protectClipping: boolean }
   | { type: 'pitch-wav'; jobId: string; file: File; semitones: number }
   | { type: 'speed-wav'; jobId: string; file: File; speed: number }
   | { type: 'cancel'; jobId: string };
@@ -41,7 +41,7 @@ export type AudioWorkerResponse =
   | { type: 'complete'; jobId: string; fileName: string; mime: 'audio/wav' | 'audio/ogg' | 'audio/mpeg' | 'audio/flac' | 'audio/mp4'; bytes: number;
       durationSeconds: number; sampleRate: number; channels: number;
       output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string };
-      appliedGainDb?: number; sourcePeakDb?: number; outputPeakDb?: number; clippingPrevented?: boolean }
+      sourceLufs?: number; outputLufs?: number; appliedGainDb?: number; sourcePeakDb?: number; outputPeakDb?: number; clippingPrevented?: boolean }
   | { type: 'failed'; jobId: string; code: AudioErrorCode };
 export type AudioResult = {
   blob: Blob;
@@ -51,7 +51,7 @@ export type AudioResult = {
   sampleRate: number;
   channels: number;
   storage: AudioStorage;
-  appliedGainDb?: number;
+  sourceLufs?: number; outputLufs?: number; appliedGainDb?: number;
   sourcePeakDb?: number;
   outputPeakDb?: number;
   clippingPrevented?: boolean;

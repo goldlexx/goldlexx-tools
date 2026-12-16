@@ -10,7 +10,7 @@ import { renderPhotoCatalogSections, renderCategoryTabsHtml } from '../src/ui/ca
 import { catalogIntro, faqBody } from '../src/ui/catalog-components.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../src/ui/shell.ts';
 import { renderCropSsr, renderToolSeoSection } from '../src/ui/workspace.ts';
-import { base, includeDocuments, includePhotos, includePortal, includeAudio, includeVideo, outDir, siteOrigin as origin } from './base.mjs';
+import { direction, base, includeDocuments, includePhotos, includePortal, includeAudio, includeVideo, outDir, siteOrigin as origin } from './base.mjs';
 import { documentToolPath, activeDocumentTools, isActiveDocumentId } from '../src/documents/registry.ts';
 import { renderDocumentHtml } from '../src/documents/catalog.ts';
 import { documentPrivacyHead } from '../src/documents/privacy.ts';
@@ -93,7 +93,7 @@ function renderToolSsr(tool, lang) {
           <p class="u-note">${escapeHtml(loc.note)}</p>
         </div>
       </div>
-      ${renderToolSeoSection(tool, lang, base)}
+      ${renderToolSeoSection(tool, lang, base, direction==='photo')}
     </div>`;
 }
 
@@ -400,11 +400,28 @@ if (portalStatic) {
   await portalStatic.stageShell();
 }
 
-const robotsTxt = `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}sitemap.xml\n`;
+const production = process.env.IMAGE_TOOLS_PREVIEW !== 'true';
+if (!production) {
+  // Explicit preview builds also cover PHOTO/DOCS, which have no per-site release flag.
+  for (const {urlPath} of sitemapEntries) {
+    const file = new URL(urlPath.slice(base.length) + 'index.html', dist);
+    const page = await readFile(file, 'utf8');
+    const robots = '<meta name="robots" content="noindex,nofollow">';
+    await writeFile(file, /<meta name="robots"[^>]*>/.test(page)
+      ? page.replace(/<meta name="robots"[^>]*>/g, robots)
+      : page.replace('</head>', robots + '</head>'));
+  }
+}
+const robotsTxt = !production ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}sitemap.xml\n`;
 await writeFile(new URL('robots.txt', dist), robotsTxt);
 
-const sitemapUrls = sitemapEntries.map(({ id, lang, urlPath }) => {
-  const pathFor = l => id === 'portal' ? directionPath('portal',l) : id === 'home' ? directionPath('images',l) : id === 'documents' ? directionPath('documents',l) : isActiveDocumentId(id) ? documentToolPath(id,l) : localizedToolPath(id, l);
+import { buildFormats } from './format-landings.mjs';
+for(const {path,file,lang,slug} of await buildFormats(direction,dist,base,origin,production)){
+  precache.set(path,file);
+  sitemapEntries.push({slug,lang,urlPath:path});
+}
+const sitemapUrls = sitemapEntries.map(({ id, lang, urlPath, slug }) => {
+  const pathFor = l => slug ? (l==='ru'?'/':'/en/')+slug+'/' : id === 'portal' ? directionPath('portal',l) : id === 'home' ? directionPath('images',l) : id === 'documents' ? directionPath('documents',l) : isActiveDocumentId(id) ? documentToolPath(id,l) : localizedToolPath(id, l);
   const ruHref = origin + base.slice(0, -1) + pathFor('ru');
   const enHref = origin + base.slice(0, -1) + pathFor('en');
   const loc = origin + urlPath;
@@ -423,7 +440,7 @@ const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${sitemapUrls}
 </urlset>\n`;
-await writeFile(new URL('sitemap.xml', dist), sitemapXml);
+if (production) await writeFile(new URL('sitemap.xml', dist), sitemapXml);
 
 for (const staticFile of ['favicon.svg', 'THIRD-PARTY-NOTICES.txt']) {
   if (portalStatic?.urls.has(staticFile)) continue;

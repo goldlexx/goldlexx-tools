@@ -455,9 +455,9 @@ export const locales: Record<Lang, LocalePack> = {
     mobileCrop: 'Обрезать фото',
     langSwitchAria: 'Выбор языка',
     homeTitle: 'Каталог · IMAGE TOOLS',
-    homeSeoTitle: 'IMAGE TOOLS — 12 бесплатных инструментов для фото в браузере',
+    homeSeoTitle: 'IMAGE TOOLS — 15 бесплатных инструментов для фото в браузере',
     homeSeoDescription: 'Сжатие, обрезка, изменение размера, конвертация JPG, PNG, WebP, AVIF и HEIC, удаление EXIF и GPS, водяные знаки, PDF и коллажи — бесплатно и локально.',
-    ogImageAlt: 'IMAGE TOOLS — 12 онлайн-инструментов для обработки фото в браузере без загрузки на сервер',
+    ogImageAlt: 'IMAGE TOOLS — 15 онлайн-инструментов для обработки фото в браузере без загрузки на сервер',
     confirmLanguageReset: 'При смене языка список фото, настройки и результаты будут сброшены. Исходные файлы на устройстве не изменятся. Сменить язык?',
     homeH1: 'Инструменты для фото в браузере',
     homeSub: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
@@ -478,7 +478,7 @@ export const locales: Record<Lang, LocalePack> = {
     privacyBody: 'Фотоинструменты работают без интернета после того, как браузер сохранит нужную страницу и компоненты.',
     faqTitle: 'Частые вопросы',
     homeFaq: [
-      ['Передаются ли фотографии на сервер?', 'Нет. Все 12 инструментов работают полностью локально в вашем браузере через File API, Canvas 2D, Web Workers и WebAssembly. Фотографии никогда не покидают ваше устройство.'],
+      ['Передаются ли фотографии на сервер?', 'Нет. Все 15 инструментов работают полностью локально в вашем браузере через File API, Canvas 2D, Web Workers и WebAssembly. Фотографии никогда не покидают ваше устройство.'],
       ['Работает ли сервис без интернета?', 'Да. Откройте нужную страницу фотоинструмента с интернетом и дождитесь её полной загрузки. Фотоинструменты доступны офлайн после того, как браузер сохранит страницы и компоненты. После очистки кеша откройте нужную страницу снова с интернетом.'],
       ['Какие ограничения действуют при обработке?', 'До 50 МБ на один файл, до 24 Мп и 8192 px по стороне для исходного снимка и до 12 Мп для результата. Можно обрабатывать пакеты до 20 фото (для коллажа — от 2 до 9).'],
       ['Как скачать сразу несколько обработанных файлов?', 'При обработке двух и более фотографий появляется кнопка «Скачать все (N)» для сохранения единым ZIP-архивом без повторного перекодирования, а также доступно скачивание по одному файлу.'],
@@ -752,6 +752,87 @@ export const locales: Record<Lang, LocalePack> = {
           ['Как быстро вернуть снимок к исходным цветам?', 'Нажмите «Сброс» в панели настроек — все три ползунка сразу вернутся в положение 0.'],
           ['Сохраняется ли прозрачность при цветокоррекции?', 'Да, альфа-канал у PNG и WebP не изменяется цветовой матрицей и сохраняется полностью.'],
         ],
+      },
+      'color-picker': {
+        "title": "Пипетка",
+        "heading": "Пипетка",
+        "description": "Определите цвет пикселя по фото и скопируйте код HEX или RGB с указанием прозрачности.",
+        "badge": "HEX · RGB · α",
+        "formats": "HEX · RGB · α",
+        "seoTitle": "Пипетка онлайн · IMAGE TOOLS",
+        "seoDescription": "Определите цвет пикселя по фото и скопируйте код HEX или RGB с указанием прозрачности.",
+        "actionLabel": "Копировать",
+        "downloadLabel": "Копировать",
+        "note": "Ноль означает полную прозрачность. У такого пикселя исходный скрытый цвет не читается. Полупрозрачные цвета могут округляться при декодировании.",
+        "steps": [
+          "Добавьте JPG, PNG или WebP.",
+          "Увеличьте фото и коснитесь точки или используйте стрелки.",
+          "Скопируйте нужное значение."
+        ],
+        "faq": [
+          [
+            "Что означает α?",
+            "Ноль означает полную прозрачность. У такого пикселя исходный скрытый цвет не читается. Полупрозрачные цвета могут округляться при декодировании."
+          ],
+          [
+            "Куда отправляется фото?",
+            "Фото обрабатывается в браузере без загрузки на сервер."
+          ]
+        ]
+      },
+      'blur': {
+        "title": "Размытие и пикселизация",
+        "heading": "Размытие и пикселизация",
+        "description": "Размойте область фотографии или закройте её мозаикой с настройкой интенсивности.",
+        "badge": "PNG",
+        "formats": "PNG",
+        "seoTitle": "Размытие и пикселизация онлайн · IMAGE TOOLS",
+        "seoDescription": "Размойте область фотографии или закройте её мозаикой с настройкой интенсивности.",
+        "actionLabel": "Скачать PNG",
+        "downloadLabel": "Скачать PNG",
+        "note": "Эффект не гарантирует сокрытие данных. Для секретных сведений лучше обрезать фото. Экспорт до 12 Мп.",
+        "steps": [
+          "Добавьте JPG, PNG или WebP.",
+          "Выделите прямоугольник или введите координаты.",
+          "Настройте эффект и сохраните PNG."
+        ],
+        "faq": [
+          [
+            "Безопасно ли так скрывать данные?",
+            "Эффект не гарантирует сокрытие данных. Для секретных сведений лучше обрезать фото. Экспорт до 12 Мп."
+          ],
+          [
+            "Куда отправляется фото?",
+            "Фото обрабатывается в браузере без загрузки на сервер."
+          ]
+        ]
+      },
+      'favicon': {
+        "title": "Генератор favicon",
+        "heading": "Генератор favicon",
+        "description": "Создайте иконки сайта из фотографии или логотипа: ICO и шесть размеров PNG в ZIP.",
+        "badge": "ICO · PNG · ZIP",
+        "formats": "ICO · PNG · ZIP",
+        "seoTitle": "Генератор favicon онлайн · IMAGE TOOLS",
+        "seoDescription": "Создайте иконки сайта из фотографии или логотипа: ICO и шесть размеров PNG в ZIP.",
+        "actionLabel": "Скачать ZIP",
+        "downloadLabel": "Скачать ZIP",
+        "note": "PNG 16, 32, 48, 180, 192 и 512 px. ICO содержит первые три размера. Пропорции сохраняются, поля прозрачные.",
+        "steps": [
+          "Добавьте JPG, PNG или WebP.",
+          "Проверьте вписывание в квадрат.",
+          "Скачайте архив с иконками."
+        ],
+        "faq": [
+          [
+            "Какие размеры входят в архив?",
+            "PNG 16, 32, 48, 180, 192 и 512 px. ICO содержит первые три размера. Пропорции сохраняются, поля прозрачные."
+          ],
+          [
+            "Куда отправляется фото?",
+            "Фото обрабатывается в браузере без загрузки на сервер."
+          ]
+        ]
       },
       collage: {
         title: 'Объединение фото в коллаж',
@@ -1143,9 +1224,9 @@ export const locales: Record<Lang, LocalePack> = {
     mobileCrop: 'Crop photo',
     langSwitchAria: 'Language switcher',
     homeTitle: 'Catalog · IMAGE TOOLS',
-    homeSeoTitle: 'IMAGE TOOLS — 12 Free Browser Photo Utilities',
+    homeSeoTitle: 'IMAGE TOOLS — 15 Free Browser Photo Utilities',
     homeSeoDescription: 'Compress, crop, resize, convert JPG/PNG/WebP/AVIF/HEIC, strip EXIF/GPS metadata, add watermarks, build PDFs and collages — 100% local and offline-ready.',
-    ogImageAlt: 'IMAGE TOOLS — 12 free client-side photo tools running locally in your browser',
+    ogImageAlt: 'IMAGE TOOLS — 15 free client-side photo tools running locally in your browser',
     confirmLanguageReset: 'Switching languages will clear the photo queue, settings and results. Original files on your device stay unchanged. Switch languages?',
     homeH1: 'Browser photo tools, zero uploads',
     homeSub: 'Free, no sign-up. Files stay on your device.',
@@ -1166,7 +1247,7 @@ export const locales: Record<Lang, LocalePack> = {
     privacyBody: 'Photo tools work offline once your browser has saved the page and its components.',
     faqTitle: 'Frequently asked questions',
     homeFaq: [
-      ['Are my photos uploaded to a server?', 'No. All 12 tools run entirely inside your browser using File API, Canvas 2D, Web Workers, and WebAssembly. Your images never leave your device.'],
+      ['Are my photos uploaded to a server?', 'No. All 15 tools run entirely inside your browser using File API, Canvas 2D, Web Workers, and WebAssembly. Your images never leave your device.'],
       ['Does it work offline?', 'Yes. Open the photo tool while online and let the page finish loading. Photo tools are available offline once the browser has saved the pages and components. If you clear the cache, open the tool again while online.'],
       ['What file limits apply?', 'Up to 50 MB per file, up to 24 MP and 8192 px per side for input images, and up to 12 MP for output. Batch tools support up to 20 files (2–9 for Collage).'],
       ['How can I download multiple processed images at once?', 'When 2 or more images finish processing, a "Download all (N ZIP)" button appears to save everything in a single ZIP archive, alongside individual downloads.'],
@@ -1440,6 +1521,87 @@ export const locales: Record<Lang, LocalePack> = {
           ['How can I reset sliders back to neutral?', 'Click "Reset" in the Settings panel header to return all adjustments to 0 immediately.'],
           ['Is PNG or WebP transparency kept during color edits?', 'Yes. Alpha values remain completely untouched by the luminance/saturation matrix.'],
         ],
+      },
+      'color-picker': {
+        "title": "Color picker",
+        "heading": "Color picker",
+        "description": "Pick a pixel from a photo and copy its HEX or RGB value with opacity information.",
+        "badge": "HEX · RGB · α",
+        "formats": "HEX · RGB · α",
+        "seoTitle": "Color picker online · IMAGE TOOLS",
+        "seoDescription": "Pick a pixel from a photo and copy its HEX or RGB value with opacity information.",
+        "actionLabel": "Copy",
+        "downloadLabel": "Copy",
+        "note": "Zero means fully transparent. Hidden RGB is unavailable there. Semitransparent colours may round during decoding.",
+        "steps": [
+          "Choose a JPG, PNG or WebP.",
+          "Zoom in and tap a point or use the arrow keys.",
+          "Copy the desired value."
+        ],
+        "faq": [
+          [
+            "What does α mean?",
+            "Zero means fully transparent. Hidden RGB is unavailable there. Semitransparent colours may round during decoding."
+          ],
+          [
+            "Where is my file sent?",
+            "Processing stays in your browser without uploading the photo."
+          ]
+        ]
+      },
+      'blur': {
+        "title": "Blur and pixelate",
+        "heading": "Blur and pixelate",
+        "description": "Blur a selected area or add a mosaic with adjustable strength to your photo.",
+        "badge": "PNG",
+        "formats": "PNG",
+        "seoTitle": "Blur and pixelate online · IMAGE TOOLS",
+        "seoDescription": "Blur a selected area or add a mosaic with adjustable strength to your photo.",
+        "actionLabel": "Download PNG",
+        "downloadLabel": "Download PNG",
+        "note": "Effects do not guarantee concealment. Crop out sensitive details instead. Export up to 12 MP.",
+        "steps": [
+          "Choose a JPG, PNG or WebP.",
+          "Drag a rectangle or enter coordinates.",
+          "Adjust the effect and save a PNG."
+        ],
+        "faq": [
+          [
+            "Can I hide sensitive information?",
+            "Effects do not guarantee concealment. Crop out sensitive details instead. Export up to 12 MP."
+          ],
+          [
+            "Where is my file sent?",
+            "Processing stays in your browser without uploading the photo."
+          ]
+        ]
+      },
+      'favicon': {
+        "title": "Favicon generator",
+        "heading": "Favicon generator",
+        "description": "Create website icons from a photo or logo: a multi-size ICO and six PNGs in one ZIP archive.",
+        "badge": "ICO · PNG · ZIP",
+        "formats": "ICO · PNG · ZIP",
+        "seoTitle": "Favicon generator online · IMAGE TOOLS",
+        "seoDescription": "Create website icons from a photo or logo: a multi-size ICO and six PNGs in one ZIP archive.",
+        "actionLabel": "Download ZIP",
+        "downloadLabel": "Download ZIP",
+        "note": "PNG at 16, 32, 48, 180, 192 and 512 px. ICO contains the first three sizes. Aspect ratio is preserved with transparent padding.",
+        "steps": [
+          "Choose a JPG, PNG or WebP.",
+          "Check the square preview.",
+          "Download the icon archive."
+        ],
+        "faq": [
+          [
+            "Which sizes are included?",
+            "PNG at 16, 32, 48, 180, 192 and 512 px. ICO contains the first three sizes. Aspect ratio is preserved with transparent padding."
+          ],
+          [
+            "Where is my file sent?",
+            "Processing stays in your browser without uploading the photo."
+          ]
+        ]
       },
       collage: {
         title: 'Photo Collage Maker',

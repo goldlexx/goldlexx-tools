@@ -1,3 +1,5 @@
+import { preserveOutput } from '../format-links.ts';
+import { overlayPreview } from './overlay-preview.ts';
 import { bindDrop, required } from '../ui/dom.ts';
 import { VideoDispatcher, VideoError } from './dispatcher.ts';
 import { releaseVideoOutput } from './output-storage.ts';
@@ -129,6 +131,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
   const trimStart = document.getElementById('video-trim-start') as HTMLInputElement | null;
   const trimEnd = document.getElementById('video-trim-end') as HTMLInputElement | null;
   const source = document.getElementById('video-trim-source') as HTMLVideoElement | null;
+  const layer = document.querySelector<HTMLFieldSetElement>('#overlay');
   const useStart = document.getElementById('video-trim-use-start') as HTMLButtonElement | null;
   const useEnd = document.getElementById('video-trim-use-end') as HTMLButtonElement | null;
   const trimInvalid = lang === 'ru' ? 'Проверьте начало и конец: диапазон должен находиться внутри видео, а конец — быть позже начала.' : 'Check start and end: the range must be within the video and the end must be after the start.';
@@ -159,6 +162,11 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
   const dispatcher = new VideoDispatcher();
   const picker = required('video-converter-picker');
   const format = required<HTMLSelectElement>('video-converter-format');
+  if(location.pathname.endsWith('/converter/')) preserveOutput(['mp4','webm']);
+  if(location.pathname.endsWith('/converter/')){
+    if(location.hash==='#output-webm') format.value='webm';
+    if(location.hash==='#output-mp4') format.value='mp4';
+  }
   const start = required<HTMLButtonElement>('video-converter-start');
   const cancel = required<HTMLButtonElement>('video-converter-cancel');
   const progress = required<HTMLProgressElement>('video-converter-progress');
@@ -197,11 +205,24 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     download.hidden = true;
     resultPanel.hidden = true;
   };
+  const target=document.querySelector<HTMLInputElement>('#target-mb');
+  const jobProgressLabel = (value: VideoProgress) => {
+    const label = phaseLabel(value, t);
+    return value.pass && value.phase === 'convert'
+      ? label + (lang === 'ru' ? ' · проход ' : ' · pass ') + value.pass
+      : label;
+  };
+  quality?.addEventListener('change',()=>{
+    required('target-wrap').hidden=quality.value!=='target';
+    releaseResult();
+  });
+  target?.addEventListener('input',releaseResult);
+  const readLayer = layer && source ? overlayPreview(layer,source,lang==='ru',releaseResult) : null;
   for (const field of [rotateAngle, rotateMirror]) field?.addEventListener('change', () => {
     releaseResult();
     if (selectedFile) setStatus(t.converterSelected, 'idle');
   });
-  if (removeAudio || gifVideo || reverse || loopCount || speedFactor || soundFile) format.addEventListener('change', () => {
+  if (quality || layer || removeAudio || gifVideo || reverse || loopCount || speedFactor || soundFile) format.addEventListener('change', () => {
     releaseResult();
     if (selectedFile) setStatus(t.converterSelected, 'idle');
   });
@@ -315,7 +336,7 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       required('video-crop-source-panel').hidden = false;
       cropSource.load();
     }
-    if (source && ((trimStart && trimEnd) || (resizeWidth && resizeHeight) || rotateAngle || removeAudio || reverse || loopCount || speedFactor || soundFile)) {
+    if (source && ((trimStart && trimEnd) || (resizeWidth && resizeHeight) || rotateAngle || removeAudio || reverse || loopCount || speedFactor || soundFile || layer)) {
       clearSource();
       if (trimStart) trimStart.value = '0';
       if (trimEnd) trimEnd.value = '';
@@ -350,6 +371,10 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       return;
     }
 
+    const targetBytes=quality?.value==='target' && target ? Math.round(target.valueAsNumber*1e6):undefined;
+    if(targetBytes!==undefined && (!target?.checkValidity() || !Number.isFinite(targetBytes))){
+      setStatus(lang==='ru'?'Укажите размер от 0,01 до 500 МБ.':'Enter 0.01 to 500 MB.', 'error'); return;
+    }
     const audio = soundFile?.files?.[0];
     if (soundFile && (!audio || !soundVolume?.checkValidity() || (soundMode?.value === 'mix' && !originalVolume?.checkValidity()) || !Number.isFinite(soundVolume?.valueAsNumber) || (soundMode?.value === 'mix' && !Number.isFinite(originalVolume?.valueAsNumber)))) { setStatus(t.converterSelected, 'error'); return; }
     let transform: VideoTransform | undefined;
@@ -382,6 +407,8 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
     if (loopCount) loopCount.disabled = true;
     if (speedFactor) speedFactor.disabled = true; if (speedAudio) speedAudio.disabled = true;
     for (const field of [soundFile, soundMode, soundVolume, originalVolume]) if (field) field.disabled = true;
+    if(target) target.disabled=true;
+    if (layer) layer.disabled = true;
     if (quality) quality.disabled = true;
     for (const field of [resizeWidth, resizeHeight, resizeFit, resizePreset, rotateAngle, rotateMirror]) if (field) field.disabled = true;
     if (trimStart) trimStart.disabled = true;
@@ -404,9 +431,9 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
         controller.signal,
         value => {
           progress.value = value.value === undefined ? progress.value : Math.round(value.value * 100);
-          setStatus(phaseLabel(value, t), 'working');
+          setStatus(jobProgressLabel(value), 'working');
         },
-        removeAudio ? { removeAudio: true } : transform ? { transform } : resize ? { resize } : crop ? { crop } : trim ? { trim } : quality ? { compression: quality.value as VideoCompressionLevel } : undefined,
+        targetBytes ? {targetBytes} : readLayer ? { overlay:readLayer() } : removeAudio ? { removeAudio: true } : transform ? { transform } : resize ? { resize } : crop ? { crop } : trim ? { trim } : quality ? { compression: quality.value as VideoCompressionLevel } : undefined,
       );
       if (controller.signal.aborted) {
         void releaseVideoOutput(result.temporaryEntry);
@@ -426,7 +453,8 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
         const percentage = (result.size - file.size) / file.size;
         const formatted = new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(percentage);
         const note = result.size < file.size ? (lang === 'ru' ? 'меньше' : 'smaller') : result.size > file.size ? (lang === 'ru' ? 'больше — можно оставить оригинал' : 'larger — consider keeping the original') : (lang === 'ru' ? 'без изменения' : 'unchanged');
-        setText('video-compression-difference', formatted + ' · ' + note);
+        setText('video-compression-difference', formatted + ' · ' + note + (targetBytes ?
+          ' · '+(result.size<=targetBytes ? (lang==='ru'?'В пределах цели':'Within target') : (lang==='ru'?'Цель превышена':'Over target'))+' ('+result.size+' / '+targetBytes+' B)' : ''));
       }
       download.href = resultUrl;
       download.download = result.fileName;
@@ -437,7 +465,18 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       setStatus(t.converterReady, 'ready');
     } catch (error) {
       releaseResult();
-      setStatus(error instanceof VideoError && error.code === 'transform-invalid' ? transformInvalid : error instanceof VideoError && error.code === 'resize-range' ? resizeInvalid : error instanceof VideoError && error.code === 'crop-range' ? cropInvalid : error instanceof VideoError && error.code === 'trim-range' ? trimInvalid : errorMessage(error, t), error instanceof VideoError && error.code === 'cancelled' ? 'idle' : 'error');
+      const invalid = error instanceof VideoError && ['limits','input-invalid','tracks-unavailable'].includes(error.code);
+      if (layer && error instanceof VideoError && error.code === 'subtitle-empty') {
+        setStatus(lang === 'ru' ? 'Ни одна реплика не попала на кадры видео. Проверьте сдвиг и время субтитров.' : 'No subtitles fall on video frames. Check the offset and cue times.', 'error');
+      } else if (layer && error instanceof VideoError && error.code === 'subtitle-density') {
+        setStatus(lang === 'ru' ? 'На одном кадре больше шести строк. Уменьшите число пересекающихся реплик.' : 'More than six lines on a frame. Reduce overlapping cues.', 'error');
+      } else if (invalid && layer) {
+        setStatus(lang==='ru'?'Проверьте наложение и тайминг. Нужен SDR до 10 минут, чётные стороны от 64 пикселей, до 2 073 600 пикселей, одна видеодорожка и не более одной аудиодорожки.':'Check overlay and timing. Use SDR up to 10 minutes, even dimensions ≥64 px, up to 2,073,600 pixels, one video and at most one audio track.', 'error');
+      } else if (error instanceof VideoError && error.code === 'limits' && targetBytes) {
+        setStatus(lang==='ru'?'Цель вне диапазона для этой длительности. Увеличьте слишком маленькую цель или уменьшите большую. Видеобитрейт: от 64 кбит/с до 80 Мбит/с.':'Target outside the range for this duration. Increase a small target or reduce a large one. Video bitrate: 64 kbps to 80 Mbps.', 'error');
+      } else if (invalid && targetBytes) {
+        setStatus(lang==='ru'?'Проверьте файл и цель: SDR, одна видеодорожка, до одной аудиодорожки. Расчётный видеобитрейт должен быть от 64 кбит/с до 80 Мбит/с.':'Check source and target: SDR, one video and up to one audio track. Estimated video bitrate must be 64 kbps to 80 Mbps.', 'error');
+      } else setStatus(error instanceof VideoError && error.code === 'transform-invalid' ? transformInvalid : error instanceof VideoError && error.code === 'resize-range' ? resizeInvalid : error instanceof VideoError && error.code === 'crop-range' ? cropInvalid : error instanceof VideoError && error.code === 'trim-range' ? trimInvalid : errorMessage(error, t), error instanceof VideoError && error.code === 'cancelled' ? 'idle' : 'error');
     } finally {
       if (active === controller) active = undefined;
       input.disabled = false;
@@ -446,6 +485,8 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       if (speedFactor) speedFactor.disabled = false; if (speedAudio) speedAudio.disabled = false;
       for (const field of [soundFile, soundMode, soundVolume]) if (field) field.disabled = false;
       if (originalVolume) originalVolume.disabled = soundMode?.value !== 'mix';
+      if(target) target.disabled=false;
+      if (layer) layer.disabled = false;
       if (quality) quality.disabled = false;
       for (const field of [resizeWidth, resizeHeight, resizeFit, resizePreset, rotateAngle, rotateMirror]) if (field) field.disabled = false;
       if (trimStart) trimStart.disabled = false;

@@ -38,8 +38,11 @@ try{
       assert.equal(download.suggestedFilename(),route==='ringtone'?'fixture-ringtone.m4r':'fixture.m4a');
       const target=join(dir,name+'.'+ext);await download.saveAs(target);
       const bytes=await readFile(target);assert.equal(bytes.toString('ascii',4,8),'ftyp');
-      const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',target],{encoding:'utf8'}));
+      const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_packets','-show_streams','-show_format','-of','json',target],{encoding:'utf8'}));
       assert.equal(probe.streams.length,1);const audio=probe.streams[0];
+      const pts=probe.packets.map(packet=>Number(packet.pts));
+      assert.ok(pts.length>1&&pts.every((time,i)=>Number.isFinite(time)&&(!i||time>pts[i-1])),
+        name+' '+ext+': AAC presentation timestamps must increase');
       assert.equal(audio.codec_type,'audio');assert.equal(audio.codec_name,'aac');assert.equal(audio.profile,'LC');assert.equal(audio.channels,2);
       assert.ok(Math.abs(Number(probe.format.duration)-duration)<.15);
       const pcm=execFileSync('ffmpeg',['-v','error','-i',target,'-f','s16le','-acodec','pcm_s16le','-']);
@@ -48,7 +51,7 @@ try{
       assert.ok(peak>1000,'decoded audio cannot be silent');
     }
     assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);
-    console.log('A20 '+name+': M4A and M4R valid AAC-LC audio, duration, download and privacy passed');
+    console.log('A20 '+name+': M4A and M4R valid AAC-LC audio, increasing PTS, duration, download and privacy passed');
     await browser.close();browser=undefined;
   }
 }finally{await browser?.close();server.kill('SIGTERM');await rm(dir,{recursive:true,force:true});}

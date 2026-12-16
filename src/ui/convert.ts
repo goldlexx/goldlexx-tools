@@ -1,3 +1,4 @@
+import { preserveOutput } from '../format-links.ts';
 import type { ConvertMime, ConvertOptions } from '../core/types.ts';
 import { getLocale, type Lang } from '../i18n.ts';
 import { required } from './dom.ts';
@@ -41,7 +42,9 @@ export function mountConvertControls(panel: HTMLFieldSetElement, onChanged: () =
   const qualityWrap = required('convert-quality-wrap');
   const formatNote = required('convert-format-note');
 
-  let targetFormat: ConvertMime = 'image/webp';
+  preserveOutput(['jpg','png','webp']);
+  const preset: ConvertMime = location.hash==='#output-jpg' ? 'image/jpeg' : location.hash==='#output-png' ? 'image/png' : 'image/webp';
+  let targetFormat: ConvertMime = preset;
 
   function syncUi() {
     panel.querySelectorAll<HTMLButtonElement>('[data-convert-format]').forEach(button => {
@@ -76,7 +79,7 @@ export function mountConvertControls(panel: HTMLFieldSetElement, onChanged: () =
     },
     syncUi,
     reset() {
-      targetFormat = 'image/webp';
+      targetFormat = preset;
       qualityInput.value = '85';
       syncUi();
     },

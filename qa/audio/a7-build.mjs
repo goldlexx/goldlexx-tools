@@ -38,6 +38,8 @@ const robots=await readFile(new URL('robots.txt',dir),'utf8');
 assert.ok(robots.includes('User-agent: *'));
 assert.ok(robots.includes('Allow: /'));
 assert.ok(robots.includes('Sitemap: '+origin+'/sitemap.xml'));
+import { formats } from '../../src/format-links.ts';
+for(const slug of Object.values(formats.audio).flat()) urls.push(origin+'/'+slug+'/',origin+'/en/'+slug+'/');
 const sitemap=await readFile(new URL('sitemap.xml',dir),'utf8');
 assert.equal((sitemap.match(/<url>/g)||[]).length,urls.length);
 for(const url of urls)assert.ok(sitemap.includes('<loc>'+url+'</loc>'),'sitemap missing '+url);

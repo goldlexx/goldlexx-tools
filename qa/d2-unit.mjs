@@ -16,7 +16,7 @@ let passed=0;
 async function test(name,fn){await fn();passed++;console.log('PASS',name);}
 await test('D1 limits unchanged and fourteen available document tools',()=>{
   assert.deepEqual(documentLimits,{files:8,totalBytes:32*1024*1024,pages:100,resultBytes:64*1024*1024,timeoutMs:45000});
-  assert.equal(tools.length,12);assert.equal(allTools.length,25);assert.equal(plannedDocumentTools.length,0);
+  assert.equal(tools.length,15);assert.equal(allTools.length,29);assert.equal(plannedDocumentTools.length,0);
   assert.deepEqual(allTools.filter(x=>x.state==='available'&&x.sections.includes('documents')).map(x=>x.id),['photo-to-pdf',...activeDocumentIds]);
 });
 // Test exact boundaries without allocating hundreds of MB: real File subclass,
@@ -26,7 +26,7 @@ class SizedPdf extends File {
   get size(){return this.reported;}
 }
 for(const [id,mb] of Object.entries({
- 'pdf-merge':128,'pdf-split':128,'pdf-rotate':128,'pdf-organize':64,
+ 'pdf-merge':128,'pdf-split':128,'pdf-rotate':128,'pdf-crop':64,'pdf-organize':64,
  'pdf-protect':64,'pdf-unlock':64,'pdf-compress':64,'pdf-compress-target':64,
  'pdf-watermark':64,'pdf-signature':64,'pdf-number':64,'pdf-to-images':32,'pdf-text':64
 })){
@@ -57,7 +57,7 @@ await test('rotation selection validation',()=>{assert.deepEqual(selectedPages([
 const template=await readFile('documents.html','utf8');
 for(const base of ['/','/image-tools/'])for(const lang of ['ru','en']){
  await test(`catalog routes ${base} ${lang}`,()=>{
-  const html=renderDocumentHtml(template,lang,base,'https://tools.goldlexx.ru');assert.equal((html.match(/class="tool-card feat-card"/g)??[]).length,4);assert.equal((html.match(/class="tool-card compact-tile"/g)??[]).length,10);
+  const html=renderDocumentHtml(template,lang,base,'https://tools.goldlexx.ru');assert.equal((html.match(/class="tool-card feat-card"/g)??[]).length,4);assert.equal((html.match(/class="tool-card compact-tile"/g)??[]).length,11);
   for(const id of activeDocumentIds)assert(html.includes(`href="${base.slice(0,-1)+documentToolPath(id,lang)}"`));
   for(const x of plannedDocumentTools)assert(!html.includes(`href="${base.slice(0,-1)+documentToolPath(x.id,lang)}"`));
  });

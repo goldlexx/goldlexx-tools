@@ -20,6 +20,7 @@ jobs:
     outputs:
       full_regression: ${{ steps.scope.outputs.full_regression }}
       document_large: ${{ steps.scope.outputs.document_large }}
+      release_tools: ${{ steps.scope.outputs.release_tools }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,6 +38,7 @@ jobs:
           set -euo pipefail
           if [[ "$EVENT_NAME" == "workflow_dispatch" || "$EVENT_NAME" == "schedule" ]]; then
             echo 'full_regression=true' >> "$GITHUB_OUTPUT"
+            echo 'release_tools=true' >> "$GITHUB_OUTPUT"
             echo 'document_large=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -45,6 +47,7 @@ jobs:
             range="origin/$BASE_REF...$HEAD_SHA"
           else
             if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" =~ ^0+$ ]]; then
+              echo 'release_tools=true' >> "$GITHUB_OUTPUT"
               echo 'full_regression=true' >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -53,8 +56,13 @@ jobs:
           files="$(git diff --name-only $range)"
           full=false
           document_large=false
+          release_tools=false
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
+            # VIDEO, AUDIO and shared UI can bypass full_regression, not release-tool QA.
+            case "$file" in
+              src/*|scripts/*|qa/*|public/*|vendor/*|*.html|package*.json|vite.config.ts|tsconfig.json|.github/workflows/ci.yml) release_tools=true ;;
+            esac
             case "$file" in src/documents/*|qa/document-large-browser.mjs) document_large=true ;; esac
             case "$file" in
               src/video/*|video.html|scripts/video-static.mjs|scripts/build-video.mjs|scripts/dev-video.mjs|qa/video/*) ;;
@@ -64,6 +72,7 @@ jobs:
               *) ;;
             esac
           done <<< "$files"
+          echo "release_tools=$release_tools" >> "$GITHUB_OUTPUT"
           echo "full_regression=$full" >> "$GITHUB_OUTPUT"
           echo "document_large=$document_large" >> "$GITHUB_OUTPUT"
           echo "Full regression required: $full"
@@ -257,3 +266,40 @@ jobs:
           name: document-large-${{ matrix.profile }}
           path: qa-results/document-large-*/results.json
           if-no-files-found: warn
+
+  release-tools:
+    needs: change-scope
+    if: needs.change-scope.outputs.release_tools == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install Chromium, WebKit and independent media inspectors
+        run: |
+          npx playwright install --with-deps chromium webkit
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
+          python3 -m venv "$RUNNER_TEMP/release-oracle"
+          oracle="$RUNNER_TEMP/release-oracle/bin/python"
+          "$oracle" -m pip install --disable-pip-version-check Pillow==12.3.0 PyMuPDF==1.26.7 playwright==1.62.0
+          echo "PYTHON=$oracle" >> "$GITHUB_ENV"
+      - name: Check preview exclusions before rebuilding all release variants
+        run: npm run qa:release-tools -- builds
+      - name: Exact routes, SW privacy and catalog order
+        run: npm run qa:release-tools -- routes
+      - name: PDF crop, PHOTO pixels and favicon files
+        run: npm run qa:release-tools -- fixtures
+      - name: AUDIO LUFS against FFmpeg
+        run: npm run qa:release-tools -- lufs
+      - name: VIDEO subtitles, watermark, MP4 and compression targets
+        run: npm run qa:release-tools -- video
+      - name: Format pages, offline shell, language switching and actual downloads
+        run: npm run qa:release-tools -- formats

@@ -32,7 +32,7 @@ const catalogGroups = {
 } as const;
 type DocumentCategory = Exclude<keyof typeof catalogGroups, 'all'>;
 const toolCategories = {
-  'pdf-merge': 'pages', 'pdf-split': 'pages', 'pdf-rotate': 'pages', 'pdf-organize': 'pages',
+  'pdf-merge': 'pages', 'pdf-split': 'pages', 'pdf-crop': 'pages', 'pdf-rotate': 'pages', 'pdf-organize': 'pages',
   'pdf-to-images': 'convert', 'pdf-text': 'convert',
   'pdf-compress': 'optimize', 'pdf-compress-target': 'optimize',
   'pdf-protect': 'security', 'pdf-unlock': 'security',
@@ -41,6 +41,7 @@ const toolCategories = {
 const documentDetails = {
   'pdf-merge': ['2–8 файлов', '2–8 files'],
   'pdf-split': ['Результат в ZIP-архиве', 'Results in a ZIP archive'],
+  'pdf-crop': ['Границы страниц', 'Page margins'],
   'pdf-rotate': ['Миниатюры', 'Page thumbnails'],
   'pdf-organize': ['Выбор нескольких страниц', 'Multi-page selection'],
   'pdf-to-images': ['96 / 150 / 300 DPI · ZIP', '96 / 150 / 300 DPI · ZIP'],
@@ -54,9 +55,10 @@ const documentDetails = {
   'pdf-number': ['Начальный номер · Цвет', 'Starting number · Color'],
 } satisfies Record<ActiveDocumentId, readonly [string, string]>;
 
-export const documentFeaturedIds = ['pdf-merge','pdf-compress','photo-to-pdf','pdf-split'] as const;
+export const documentFeaturedIds = ['photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress'] as const;
 const featuredIds:readonly string[]=documentFeaturedIds;
-const priority:readonly string[]=[...featuredIds,'pdf-to-images'];
+const priority:readonly string[]=[...featuredIds,'pdf-split','pdf-signature','pdf-unlock','pdf-text',
+  'pdf-rotate','pdf-crop','pdf-organize','pdf-watermark','pdf-protect','pdf-number','pdf-compress-target'];
 
 export function documentCatalogItems(lang: Lang, base: string) {
   const items = allTools.flatMap<CatalogItem>(item => {

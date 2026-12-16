@@ -606,6 +606,8 @@ try {
     const colors = [];
     for (const time of [0.2, 0.8]) {
       await new Promise(resolve => { video.addEventListener('seeked', resolve, { once: true }); video.currentTime = time; });
+      // Chromium can fire seeked before drawImage sees the new compositor frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       ctx.drawImage(video, 0, 0); colors.push(Array.from(ctx.getImageData(32, 32, 1, 1).data));
     }
     return { colors, duration: video.duration };
@@ -642,6 +644,8 @@ try {
     const ctx = canvas.getContext('2d'); const colors = [];
     for (const time of [0.25, 1.25]) {
       await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = time; });
+      // Chromium can fire seeked before drawImage sees the new compositor frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       ctx.drawImage(v, 0, 0); colors.push(Array.from(ctx.getImageData(640, 360, 1, 1).data));
     }
     return { colors, margin: Array.from(ctx.getImageData(10, 360, 1, 1).data), duration: v.duration };
@@ -673,6 +677,8 @@ try {
     const ctx = canvas.getContext('2d'); const colors = [];
     for (const time of [0.2, 0.8, 1.2, 1.8, 2.2, 2.8]) {
       await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = time; });
+      // Chromium can fire seeked before drawImage sees the new compositor frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       ctx.drawImage(v, 0, 0); colors.push(Array.from(ctx.getImageData(32, 32, 1, 1).data));
     }
     return { colors, duration: v.duration };
@@ -716,6 +722,8 @@ try {
     const ctx = canvas.getContext('2d'); const colors = [];
     for (const time of [v.duration - 0.75, v.duration - 0.25]) {
       await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = time; });
+      // Chromium can fire seeked before drawImage sees the new compositor frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       ctx.drawImage(v, 0, 0); colors.push(Array.from(ctx.getImageData(640, 360, 1, 1).data));
     }
     return { colors, duration: v.duration };
@@ -746,6 +754,8 @@ try {
     const ctx = canvas.getContext('2d'); const colors = [];
     for (const time of [0.5, 1.5]) {
       await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = time; });
+      // Chromium can fire seeked before drawImage sees the new compositor frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       ctx.drawImage(v, 0, 0); colors.push(Array.from(ctx.getImageData(32, 32, 1, 1).data));
     }
     return { colors, duration: v.duration, width: v.videoWidth, height: v.videoHeight };
@@ -827,6 +837,8 @@ try {
     const pixels = await item.locator('video').evaluate(async v => {
       if (v.readyState < 2) await new Promise(resolve => v.addEventListener('loadeddata', resolve, { once: true }));
       await new Promise(resolve => { v.addEventListener('seeked', resolve, { once: true }); v.currentTime = 0.2; });
+      // Chromium can fire seeked before drawImage sees the new compositor frame.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       const c = document.createElement('canvas'); c.width = c.height = 64;
       const ctx = c.getContext('2d'); ctx.drawImage(v, 0, 0);
       return { duration: v.duration, pixel: Array.from(ctx.getImageData(32, 32, 1, 1).data) };

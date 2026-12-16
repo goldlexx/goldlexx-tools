@@ -5,6 +5,8 @@ export type VideoErrorCode =
   | 'resize-range'
   | 'crop-range'
   | 'trim-range'
+  | 'subtitle-empty'
+  | 'subtitle-density'
   | 'input-invalid'
   | 'codec-unavailable'
   | 'engine-load'
@@ -24,9 +26,9 @@ export type VideoTrimRange = { start: number; end?: number };
 export type VideoCrop = { left: number; top: number; width: number; height: number };
 export type VideoResize = { width: number; height: number; fit: 'contain' | 'cover' | 'fill' };
 export type VideoTransform = { rotation: 0 | 90 | 180 | 270; mirror: 'none' | 'horizontal' | 'vertical' | 'both' };
-export type VideoConversionOptions = { compression?: VideoCompressionLevel; trim?: VideoTrimRange; crop?: VideoCrop; resize?: VideoResize; transform?: VideoTransform; removeAudio?: boolean };
+export type VideoConversionOptions = { targetBytes?: number; overlay?: import('./overlay.ts').Overlay; compression?: VideoCompressionLevel; trim?: VideoTrimRange; crop?: VideoCrop; resize?: VideoResize; transform?: VideoTransform; removeAudio?: boolean };
 export type VideoProgressPhase = 'engine' | 'probe' | 'tracks' | 'duration' | 'capabilities' | 'convert' | 'finalize';
-export type VideoProgress = { phase: VideoProgressPhase; value?: number; processedSeconds?: number };
+export type VideoProgress = { phase: VideoProgressPhase; value?: number; processedSeconds?: number; pass?: 1 | 2 };
 
 export type VideoConversionResult = {
   file: File;

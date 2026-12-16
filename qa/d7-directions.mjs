@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
+import { audioTools } from '../src/audio/registry.ts';
+import { videoTools } from '../src/video/registry.ts';
 import { tools } from '../src/tools.ts';
 import { activeDocumentIds } from '../src/documents/registry.ts';
 
@@ -73,7 +75,7 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
         assert.ok(html.includes('class="direction-card" data-palette="teal" href="' + audioHome + '"'));
         assert.ok(html.includes('class="direction-card" data-palette="orange" href="' + videoHome + '"'));
         assert.ok(!html.includes('direction-card--planned'));
-        assert.ok(html.includes(lang==='ru'?'19 инструментов':'19 tools'));
+        assert.ok(html.includes(lang==='ru'?'21 инструмент':'21 tools'));
         assert.equal(results.find(item => item.id === 'video-converter').href, videoHome + 'converter/');
         assert.ok(html.includes(lang==='ru'?'16 инструментов':'16 tools'));
         assert.equal((html.match(/class="direction-card(?: direction-card--planned)?"/g)||[]).length,4);
@@ -98,22 +100,58 @@ if (process.argv.includes('--artifacts')) {
   const docsOrigin = 'https://docs.goldlexx.ru';
   const audioOrigin = 'https://audio.goldlexx.ru';
   const portalOrigin = 'https://tools.goldlexx.ru';
+  // Independent release allow-list. These are format entries, not additional tools.
+  const formats = {
+    photo: ['avif-to-jpg', 'webp-to-jpg', 'png-to-jpg', 'jpg-to-png', 'png-to-webp', 'jpg-to-pdf', 'png-to-pdf'],
+    documents: ['pdf-to-jpg', 'pdf-to-png'],
+    audio: ['m4a-to-mp3', 'wav-to-mp3', 'mp3-to-wav', 'ogg-to-mp3', 'flac-to-mp3', 'mp4-to-mp3'],
+    video: ['mov-to-mp4', 'mp4-to-webm'],
+  };
+  const expectedCounts = { portal: 2, combined: 64, photo: 46, documents: 34, audio: 46, video: 46 };
   const photoPaths = tools.map(tool => `/${tool.id}/`);
   const docPaths = activeDocumentIds.map(id => `/documents/${id}/`);
   for (const [mode, host, ruPaths] of [
     ['portal', 'tools.goldlexx.ru', ['/']],
     ['photo', 'photo.goldlexx.ru', ['/', ...photoPaths]],
     ['documents', 'docs.goldlexx.ru', ['/', ...docPaths]],
+    ...(ready.includes('audio') ? [['audio', 'audio.goldlexx.ru', ['/', ...audioTools.map(t => '/' + t.route + '/')]]] : []),
+    ...(ready.includes('video') ? [['video', 'video.goldlexx.ru', ['/', ...videoTools.map(t => '/' + t.route + '/')]]] : []),
     ['combined', 'tools.goldlexx.ru', ['/', '/photo/', '/documents/', ...photoPaths, ...docPaths]],
   ]) {
     const dir = mode === 'combined' ? 'dist' : `dist-${mode}`;
     const origin = `https://${host}`;
-    const paths = [...ruPaths, ...ruPaths.map(path => '/en' + path)];
+    const formatPaths = (formats[mode] ?? []).map(slug => '/' + slug + '/');
+    const allPaths = [...ruPaths, ...formatPaths];
+    const paths = [...allPaths, ...allPaths.map(path => '/en' + path)];
+    assert.equal(new Set(paths).size, expectedCounts[mode], mode + ' unique routes');
+    assert.equal(paths.length, expectedCounts[mode], mode + ' route count');
     const read = file => readFile(join(dir, file), 'utf8');
     const sitemap = await read('sitemap.xml');
     assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]).sort(),
       paths.map(path => origin + path).sort(), `${mode} sitemap routes and origin`);
     assert.match(await read('robots.txt'), new RegExp(`^Sitemap: ${origin.replaceAll('.', '\\.')}/sitemap\\.xml$`, 'm'));
+    for (const ru of formatPaths) {
+      for (const path of [ru, '/en' + ru]) {
+        const html = await read(path.slice(1) + 'index.html');
+        assert.ok(html.includes(`rel="canonical" href="${origin + path}"`), mode + ' format canonical ' + path);
+        for (const [lang, alternate] of [['ru', ru], ['en', '/en' + ru], ['x-default', ru]]) {
+          assert.ok(html.includes(`hreflang="${lang}" href="${origin + alternate}"`), mode + ' format ' + lang + ' ' + path);
+        }
+        assert.equal((html.match(/<h1\b/g) ?? []).length, 1, mode + ' format h1 ' + path);
+        assert.ok(html.includes('name="robots" content="index,follow"'), mode + ' format robots ' + path);
+      }
+    }
+    // AUDIO/VIDEO have their own SW templates and separate tool-page QA.
+    if (mode === 'audio' || mode === 'video') {
+      const sw = await read('sw.js');
+      const precache = JSON.parse(sw.match(/^const PRECACHE\s*=\s*new Set\((.*)\);$/m)[1]);
+      assert.deepEqual(precache.filter(path => path.endsWith('/')).sort(), paths.toSorted(), mode + ' SW routes');
+      const files = await readdir(dir, { recursive: true });
+      assert.deepEqual(files.filter(f => f.endsWith('index.html')).map(f => '/' + f.replaceAll('\\', '/').slice(0, -10)).sort(),
+        paths.toSorted(), mode + ' emitted routes');
+      console.log('PASS', mode, paths.length, 'routes');
+      continue;
+    }
     for (const ru of ruPaths) {
       const en = '/en' + ru;
       for (const path of [ru, en]) {

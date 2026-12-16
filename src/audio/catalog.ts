@@ -56,7 +56,9 @@ const faq = {
 } as const;
 export function audioCatalogContent(lang: Lang, base: string) {
   const t = copy[lang];
-  const cards = audioTools.map(tool => {
+  const order: readonly string[] = ['convert','extract','record','volume','trim','pitch','ringtone','split',
+    'reverse','compress','merge','equalizer','speed','denoise','silence','metadata'];
+  const cards = [...audioTools].sort((a,b) => order.indexOf(a.route) - order.indexOf(b.route)).map(tool => {
     const [title, description, meta] = tool[lang];
     const attrs = ' data-audio-category="'+tool.category+'"';
     const footer = '<div class="audio-tool-card__footer"><small>'+esc(meta)+'</small>'+
@@ -251,7 +253,9 @@ export function audioVolumeContent(lang: Lang, base: string) {
     '<h3>'+esc(t.volumeGain)+'</h3><audio id="audio-volume-source-preview" controls preload="none"></audio>'+
     '<fieldset class="audio-volume-modes"><legend>'+esc(t.volumeGain)+'</legend>'+
     '<label><input id="audio-volume-mode-gain" type="radio" name="audio-volume-mode" value="gain" checked> '+esc(t.volumeModeGain)+'</label>'+
-    '<label><input id="audio-volume-mode-normalize" type="radio" name="audio-volume-mode" value="normalize"> '+esc(t.volumeModeNormalize)+'</label></fieldset>'+
+    '<label><input id="audio-volume-mode-normalize" type="radio" name="audio-volume-mode" value="normalize"> '+esc(t.volumeModeNormalize)+'</label>'+
+    '<label><input id="audio-volume-mode-lufs" type="radio" name="audio-volume-mode" value="lufs"> '+(lang==='ru'?'По громкости':'Integrated loudness')+' (−16 LUFS)</label></fieldset>'+
+    '<div class="audio-volume-setting" id="audio-volume-lufs-info" hidden><p>'+(lang==='ru'?'Для записей от 0,4 с. Усиление до +24 дБ, пик отсчётов до −1 dBFS (не True Peak). Итог может быть тише цели.':'At least 0.4 s. Gain up to +24 dB, sample peak up to −1 dBFS (not True Peak). Output may be quieter than the target.')+'</p></div>'+
     '<div id="audio-volume-gain-control" class="audio-volume-setting"><label for="audio-volume-gain">'+esc(t.volumeGainValue)+' <output id="audio-volume-gain-value" for="audio-volume-gain">0 dB</output></label>'+
     '<input id="audio-volume-gain" type="range" min="-24" max="24" step="0.5" value="0"><p>'+esc(t.volumeGainHelp)+'</p></div>'+
     '<div id="audio-volume-target-control" class="audio-volume-setting" hidden><label for="audio-volume-target">'+esc(t.volumeTarget)+'</label>'+

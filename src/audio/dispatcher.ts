@@ -78,7 +78,7 @@ export class AudioDispatcher {
   mergeToWav(files: File[], signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'merge-wav', jobId: crypto.randomUUID(), files }, signal, onProgress);
   }
-  volumeToWav(file: File, options: { gainDb: number; normalizePeak: boolean; targetPeakDb: number; protectClipping: boolean }, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
+  volumeToWav(file: File, options: { gainDb: number; normalizePeak: boolean; normalizeLufs?: boolean; targetPeakDb: number; protectClipping: boolean }, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
     return this.request({ type: 'volume-wav', jobId: crypto.randomUUID(), file, ...options }, signal, onProgress);
   }
   pitchToWav(file: File, semitones: number, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void): Promise<AudioResult> {
@@ -156,7 +156,7 @@ export class AudioDispatcher {
             finish(undefined, {
               blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,
               sampleRate: data.sampleRate, channels: data.channels,
-              appliedGainDb: data.appliedGainDb, sourcePeakDb: data.sourcePeakDb,
+              sourceLufs: data.sourceLufs, outputLufs: data.outputLufs, appliedGainDb: data.appliedGainDb, sourcePeakDb: data.sourcePeakDb,
               outputPeakDb: data.outputPeakDb, clippingPrevented: data.clippingPrevented,
               storage: data.output.kind === 'opfs' ? 'opfs' : 'buffer', cleanup,
             } as T);

@@ -31,7 +31,7 @@ export async function verifyAnalytics(browser, cleanDistUrl, base) {
   await cleanPage.locator('#privacy-settings-btn').click();
   await cleanPage.locator('#privacy-allow-btn').click();
   await cleanPage.locator('#privacy-close-btn').click();
-  await cleanPage.locator('#u-featured-grid a[data-nav=compress]').click();
+  await cleanPage.locator('a.tool-card[data-nav=compress]').click();
   await cleanPage.waitForURL('**/compress/');
   assert.equal(cleanYmRequests, 0, 'Unconfigured VITE_YM_ID must make 0 Yandex Metrica requests');
   await cleanCtx.close();

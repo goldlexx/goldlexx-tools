@@ -145,6 +145,16 @@ export const videoTools = [
     ru: ['Разделение видео', 'Разделите видео на равные части, по длительности или по выбранным отметкам.', 'MP4 · WebM · 2–10 частей'],
     en: ['Split video', 'Split a video into equal parts, by duration or at selected timestamps.', 'MP4 · WebM · 2–10 parts'],
   },
+  {
+    id: 'video-subtitles', route: 'subtitles', icon: 'video', category: 'edit',
+    ru: ['Добавление субтитров', 'Вшейте субтитры SRT или VTT в видео со сдвигом по времени.', 'SRT · VTT · MP4 · WebM'],
+    en: ['Add subtitles', 'Burn SRT or VTT subtitles into video with a timing offset.', 'SRT · VTT · MP4 · WebM'],
+  },
+  {
+    id: 'video-watermark', route: 'watermark', icon: 'video', category: 'edit',
+    ru: ['Водяной знак на видео', 'Добавьте текст или логотип на все кадры видео.', 'Текст · PNG · JPEG'],
+    en: ['Watermark video', 'Add text or a logo to every video frame.', 'Text · PNG · JPEG'],
+  },
 ] as const;
 
 export type VideoToolId = typeof videoTools[number]['id'];

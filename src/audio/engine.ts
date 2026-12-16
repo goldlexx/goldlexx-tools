@@ -1,5 +1,6 @@
+import { integratedMeter } from './lufs.ts';
 import type { AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
-import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName, isSupportedPcmRate } from './limits.ts';
+import { audioLimits, ceilAudioFrames, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName, isSupportedPcmRate } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
 
@@ -303,7 +304,7 @@ export async function convertToWav(
     if(denoise&&(!Number.isFinite(denoise.strength)||denoise.strength<0||denoise.strength>1))throw new AudioEngineError('invalid-range');
     const rangeError = trimRange ? checkTrimRange(trimRange.startSeconds, trimRange.endSeconds, durationSeconds) : null;
     if (rangeError) throw new AudioEngineError(rangeError);
-    const sourceFrames = Math.ceil(durationSeconds * sampleRate);
+    const sourceFrames = ceilAudioFrames(durationSeconds, sampleRate);
     const startFrame = trimRange ? Math.round(trimRange.startSeconds * sampleRate) : 0;
     const endFrame = trimRange ? Math.min(sourceFrames, Math.round(trimRange.endSeconds * sampleRate)) : sourceFrames;
     if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
@@ -369,12 +370,31 @@ export async function convertToWav(
     if(denoise&&denoise.strength>0){try{denoiser=await (await import('./denoise.ts')).SpeechDenoiser.create(channels,denoise.strength,signal);}catch{if(signal.aborted)throw new AudioEngineError('cancelled');throw new AudioEngineError('engine-load');}}
     let eq: import('./equalizer.ts').AudioEqualizer | undefined;
     if(equalizer){const {AudioEqualizer,validEqGains}=await import('./equalizer.ts');if(!validEqGains(equalizer.gains))throw new AudioEngineError('invalid-range');eq=new AudioEqualizer(sampleRate,channels,equalizer.gains);}
-    const writeOutput=async(data:Float32Array)=>{
+    const emitBlock=async(data:Float32Array)=>{
       throwIfAborted(signal);
       if(!data.length)return;
       const block=new media.AudioSample({data,format:'f32',numberOfChannels:channels,sampleRate:outputRate,timestamp:processedFrames/outputRate});
       try{await source!.add(block);}finally{block.close();}
       processedFrames+=data.length/channels;
+    };
+    // A native AAC-LC encoder can reuse one input timestamp for multiple packets.
+    // Send contiguous 1024-frame units, including across source and resampler boundaries.
+    let aacBlock=format==='m4a' ? new Float32Array(1024*channels) : undefined;
+    let aacUsed=0;
+    const writeOutput=async(data:Float32Array)=>{
+      if(!aacBlock)return emitBlock(data);
+      for(let offset=0;offset<data.length;){
+        throwIfAborted(signal);
+        const size=Math.min(aacBlock.length-aacUsed,data.length-offset);
+        aacBlock.set(data.subarray(offset,offset+size),aacUsed);
+        offset+=size;
+        aacUsed+=size;
+        if(aacUsed===aacBlock.length){
+          await emitBlock(aacBlock);
+          aacBlock=new Float32Array(1024*channels);
+          aacUsed=0;
+        }
+      }
     };
     const write=async(data:Float32Array)=>{
       if(!resampler){await writeOutput(data);return;}
@@ -404,6 +424,7 @@ export async function convertToWav(
     if(remover)await write(remover.finish());
     if(denoiser)await write(denoiser.finish());
     if(resampler)for(const block of resampler.finish())await writeOutput(block);
+    if(aacBlock&&aacUsed)await emitBlock(aacBlock.subarray(0,aacUsed));
     if (processedFrames <= 0) throw new AudioEngineError('input-invalid');
     source.close();
     progress({ phase: 'finalize', processedFrames:scannedFrames, totalFrames });
@@ -573,7 +594,7 @@ export async function mergeToWav(
 
 export type AudioVolumeOptions = {
   gainDb: number;
-  normalizePeak: boolean;
+  normalizePeak: boolean; normalizeLufs?: boolean;
   targetPeakDb: number;
   protectClipping: boolean;
 };
@@ -707,7 +728,7 @@ export async function volumeToWav(
   progress: (value: AudioProgress) => void,
   options: AudioVolumeOptions,
 ): Promise<{ fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
-  appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean;
+  sourceLufs?: number; outputLufs?: number; appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean;
   output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string }; storage: AudioStorage }> {
   const sizeError = checkInputSize(file.size);
   if (sizeError) throw new AudioEngineError(sizeError);
@@ -720,6 +741,7 @@ export async function volumeToWav(
   const media = await loadMedia();
   throwIfAborted(signal);
   const formats = [media.WAVE, media.MP3, media.FLAC, media.OGG, media.MP4];
+  let meter: ReturnType<typeof integratedMeter> | undefined;
   let sampleRate = 0, channels = 0, durationSeconds = 0, sourcePeak = 0, analyzedFrames = 0;
   const analyzeInput = new media.Input({
     source: new media.BlobSource(file, { maxCacheSize: 4 * 1024 ** 2 }),
@@ -742,6 +764,7 @@ export async function volumeToWav(
     const estimatedStorage: AudioStorage = await detectOpfs() ? 'opfs' : 'buffer';
     const earlyLimitError = checkBaselineWav({ durationSeconds, sampleRate, channels }, estimatedStorage);
     if (earlyLimitError) throw new AudioEngineError(earlyLimitError);
+    if (options.normalizeLufs) meter = integratedMeter(sampleRate,channels);
     const sink = new media.AudioSampleSink(track);
     for await (const sample of sink.samples()) {
       throwIfAborted(signal);
@@ -749,6 +772,7 @@ export async function volumeToWav(
       const data = new Float32Array(frames * channels);
       try {
         sample.copyTo(data, { format: 'f32', planeIndex: 0 });
+        meter?.add(data);
         for (let index = 0; index < data.length; index++) {
           const value = Math.abs(data[index] ?? 0);
           if (value > sourcePeak) sourcePeak = value;
@@ -766,7 +790,18 @@ export async function volumeToWav(
     throw new AudioEngineError('input-invalid');
   } finally { analyzeInput.dispose(); }
   if (analyzedFrames <= 0) throw new AudioEngineError('input-invalid');
+  throwIfAborted(signal);
+  const sourceLufs = meter?.read();
+  if (sourceLufs === null) throw new AudioEngineError('loudness-unavailable');
   const gain = resolveVolumeGain(sourcePeak, options.gainDb, options.normalizePeak, options.targetPeakDb, options.protectClipping);
+  if (sourceLufs !== undefined) {
+    const wanted = 10 ** ((-16-sourceLufs)/20);
+    const safe = Math.min(10 ** (24/20), 10 ** (-1/20)/sourcePeak);
+    gain.appliedGain = Math.min(wanted,safe);
+    gain.outputPeakDb = 20*Math.log10(sourcePeak*gain.appliedGain);
+    gain.clippingPrevented = wanted > safe;
+    meter = integratedMeter(sampleRate,channels);
+  }
   let writer: OutputWriter | undefined;
   let output: InstanceType<typeof media.Output> | undefined;
   let source: InstanceType<typeof media.AudioSampleSource> | undefined;
@@ -805,7 +840,9 @@ export async function volumeToWav(
           sample.copyTo(data, { format: 'f32', planeIndex: 0 });
           for (let index = 0; index < data.length; index++) {
             let value = (data[index] ?? 0) * gain.appliedGain;
-            if (options.protectClipping) {
+            if (meter) {
+              if (!Number.isFinite(value) || Math.abs(value)>10**(-1/20)+1e-6) throw new AudioEngineError('processing');
+            } else if (options.protectClipping) {
               const ceiling = 0.9885530946569389;
               value = Math.max(-ceiling, Math.min(ceiling, value));
             } else {
@@ -813,6 +850,7 @@ export async function volumeToWav(
             }
             data[index] = value;
           }
+          meter?.add(data);
           const block = new media.AudioSample({
             data, format: 'f32', numberOfChannels: channels, sampleRate,
             timestamp: processedFrames / sampleRate,
@@ -825,16 +863,17 @@ export async function volumeToWav(
       }
     } finally { processInput.dispose(); }
     throwIfAborted(signal);
-    if (processedFrames <= 0) throw new AudioEngineError('input-invalid');
+    if (processedFrames <= 0 || (meter && processedFrames !== analyzedFrames)) throw new AudioEngineError('input-invalid');
     source.close();
     progress({ phase: 'finalize', processedFrames });
     await output.finalize();
     finalized = true;
     const result = await writer.finish();
     return {
-      fileName: safeAudioBaseName(file.name) + (options.normalizePeak ? '-normalized' : '-volume') + '.wav',
+      fileName: safeAudioBaseName(file.name) + (meter ? '-lufs' : options.normalizePeak ? '-normalized' : '-volume') + '.wav',
       bytes: result.bytes, durationSeconds: processedFrames / sampleRate, sampleRate, channels,
       appliedGainDb: gain.appliedGain === 0 ? Number.NEGATIVE_INFINITY : 20 * Math.log10(gain.appliedGain),
+      sourceLufs, outputLufs: meter?.read() ?? undefined,
       sourcePeakDb: gain.sourcePeakDb, outputPeakDb: gain.outputPeakDb,
       clippingPrevented: gain.clippingPrevented,
       output: result.output, storage: writer.storage,

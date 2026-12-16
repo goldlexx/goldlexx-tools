@@ -1,3 +1,4 @@
+import { preserveOutput } from '../format-links.ts';
 import { AudioDispatcher, AudioError } from './dispatcher.ts';
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
 import { audioLimits } from './limits.ts';
@@ -69,6 +70,12 @@ export function bindAudioConverter(lang:'ru'|'en') {
   const threshold=root.querySelector<HTMLInputElement>('#audio-silence-threshold');
   const pause=root.querySelector<HTMLInputElement>('#audio-silence-duration');
   const format=root.querySelector<HTMLSelectElement>('#audio-output-format');
+  if(format && location.pathname.endsWith('/convert/')) preserveOutput(['mp3','wav']);
+  if(format && location.pathname.endsWith('/extract/')) preserveOutput(['mp3']);
+  if(format && /\/(convert|extract)\/$/.test(location.pathname)){
+    if(location.hash==='#output-mp3') format.value='mp3';
+    if(location.hash==='#output-wav' && location.pathname.endsWith('/convert/')) format.value='wav';
+  }
   const bitrate=root.querySelector<HTMLSelectElement>('#audio-bitrate');
   const mp3Bitrate=root.querySelector<HTMLSelectElement>('#audio-mp3-bitrate');
   const quality=root.querySelector<HTMLElement>('#audio-mp3-quality');

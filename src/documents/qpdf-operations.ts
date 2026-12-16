@@ -13,12 +13,13 @@ const arr = (v: Json | undefined): Json[] => Array.isArray(v) ? v : [];
 const fail = (code: ConstructorParameters<typeof DocumentError>[0]): never => { throw new DocumentError(code); };
 const normalize = (n: number) => ((n % 360) + 360) % 360;
 const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), b => b.toString(16).padStart(2, '0')).join('');
+import {cropRect} from './crop.ts';
 interface Page extends PdfPageInfo { box: string; content: Json; resources: Json; annots: string; annotationGraph: Json; fields: string; fingerprint?: string }
 interface Probe { pages: Page[]; objects: Dict; file: string; version:string }
 
 // The only caller is a dedicated per-job Worker (Node QA injects the exact WASM factory).
 // Never accept paths, commands or passwords from the UI; MEMFS uses synthetic names.
-export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory, wasmUrl: string, progress: (p: DocumentProgress) => void, overlay?: {pages:readonly number[];name:string;create:(file:File)=>Promise<Uint8Array>}): Promise<DocumentResult> {
+export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory, wasmUrl: string, progress: (p: DocumentProgress) => void, overlay?: {margins?:readonly number[];pages:readonly number[];name:string;create:(file:File)=>Promise<Uint8Array>}): Promise<DocumentResult> {
   const op = job.operation;
   if(overlay&&(op!=='pdf-info'||job.files.length!==1||job.files[0].size>documentInputLimit('pdf-watermark')))return fail('input-limit');
   if (op !== 'pdf-info' && op !== 'pdf-merge' && op !== 'pdf-split' && op !== 'pdf-rotate' && op !== 'pdf-organize') return fail('unsupported');
@@ -68,7 +69,7 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
     for (const item of Object.values(objects)) examine(item);
     if (signed) return fail('signed-pdf');
     // P1 did not establish preservation for these document-level structures.
-    if (complex || (tagged && op !== 'pdf-rotate' && op !== 'pdf-info')) return fail('unsafe-structure');
+    if (complex || (tagged && overlay?.margins) || (tagged && op !== 'pdf-rotate' && op !== 'pdf-info')) return fail('unsafe-structure');
     cli(['--check', file], input);
     const records = arr(raw.pages).map(dict);
     if (!records.length || records.length > documentLimits.pages) return fail('page-limit');
@@ -205,16 +206,27 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       progress({stage:'verify',completed:0,total:null});
       const result=probe(path,false);
       if(result.pages.length!==first.pages.length)return fail('verification-failed');
+      if(overlay.margins)await fingerprints(result);
       for(const [i,p] of result.pages.entries()){
         const old=first.pages[i],contents=arr(p.content),prior=arr(old.content),changed=selected.has(i+1);
+        if(overlay.margins){
+          const [media,crop]=JSON.parse(old.box),[newMedia,newCrop]=JSON.parse(p.box);
+          const expected=changed?cropRect(media,crop,old.rotation,overlay.margins):crop;
+          if(JSON.stringify(media)!==JSON.stringify(newMedia)||JSON.stringify(expected)!==JSON.stringify(newCrop)||
+             (!changed&&p.box!==old.box)||p.rotation!==old.rotation||p.fingerprint!==old.fingerprint||
+             p.annots!==old.annots||p.fields!==old.fields)return fail('verification-failed');
+          continue;
+        }
         // Original stream references must survive in their original order. Only
         // a push/pop graphics-state pair and the overlay stream may be added.
         if(p.box!==old.box||p.rotation!==old.rotation||p.annots!==old.annots||p.fields!==old.fields||
           contents.length!==prior.length+(changed?3:0)||JSON.stringify(changed?contents.slice(1,1+prior.length):contents)!==JSON.stringify(prior))return fail('verification-failed');
       }
+      if(!overlay.margins){
       const projected:Probe={...result,pages:result.pages.map((p,i)=>({...p,content:first.pages[i].content,resources:first.pages[i].resources}))};
       await fingerprints(projected);
       if(projected.pages.some((p,i)=>p.fingerprint!==first.pages[i].fingerprint))return fail('verification-failed');
+      }
       progress({stage:'export',completed:1,total:1});
       return {pageCount:result.pages.length,artifacts:[{name:safeArtifactName(overlay.name),blob:new Blob([new Uint8Array(bytes)],{type:'application/pdf'})}]};
     }

@@ -13,6 +13,7 @@
     "build": "node scripts/stage-release-pdf-engines.mjs && npm run check && vite build && node scripts/static.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "qa": "npm run build && node qa/check.mjs",
+    "qa:release-tools": "bash qa/release-tools.sh",
     "qa:d2": "node qa/d2-unit.mjs && node qa/d2-engine.mjs && node qa/d2-browser.mjs",
     "qa:d3": "node qa/d3-unit.mjs && node qa/d3-engine.mjs && node qa/d3-browser.mjs",
     "qa:d4": "node qa/d4-unit.mjs && node qa/d4-engine.mjs && node qa/d4-browser.mjs",

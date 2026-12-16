@@ -7,7 +7,7 @@ import { audioTools } from '../src/audio/registry.ts';
 if (!includeAudio) throw new Error('Audio static build must run in audio mode');
 const dist = new URL('../'+outDir+'/',import.meta.url);
 const template=await readFile(new URL('audio.html',dist),'utf8');
-const production=process.env.AUDIO_PRODUCTION==='true';
+const production=process.env.AUDIO_PRODUCTION==='true' && process.env.IMAGE_TOOLS_PREVIEW !== 'true';
 const routes=['',...audioTools.flatMap(tool=>tool.route?[tool.route+'/']:[])];
 const sitemapEntries=[];
 for(const lang of ['ru','en']){
@@ -20,6 +20,8 @@ for(const lang of ['ru','en']){
     sitemapEntries.push({path:base.slice(0,-1)+'/'+rel,file:rel+'index.html'});
   }
 }
+import { buildFormats } from './format-landings.mjs';
+sitemapEntries.push(...await buildFormats('audio',dist,base,siteOrigin,production));
 await writeFile(new URL('404.html',dist),renderAudioHtml(template,'ru',base,true,undefined,false,siteOrigin));
 
 const robots=production
@@ -29,7 +31,7 @@ await writeFile(new URL('robots.txt',dist),robots);
 
 if(production){
   const entries=sitemapEntries.map(({path})=>{
-    const route=path.startsWith('/en/')?path.slice(4):path.slice(1);
+    const route=path.slice(base.length).startsWith('en/')?path.slice(base.length+3):path.slice(base.length);
     const ruPath=base.slice(0,-1)+'/'+route;
     const enPath=base.slice(0,-1)+'/en/'+route;
     const loc=siteOrigin+path;

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Production-like local builds only. No publish, secrets, or uploads.
+set -euo pipefail
+export IMAGE_TOOLS_BASE=/ IMAGE_TOOLS_READY_DIRECTIONS=photo,documents,audio,video
+unset IMAGE_TOOLS_DIRECTION IMAGE_TOOLS_PREVIEW IMAGE_TOOLS_PORTAL_STATIC_ORIGIN SITE_ORIGIN VITE_YM_ID
+unset AUDIO_PRODUCTION VIDEO_PRODUCTION
+
+build() {
+  export IMAGE_TOOLS_DIRECTION="$1"
+  vite build
+  node scripts/static.mjs
+}
+
+if (($# == 0)); then set -- builds routes fixtures lufs video formats; fi
+for group in "$@"; do
+  echo ">>> qa:release-tools $group"
+  case "$group" in
+    builds)
+      # Same steps as npm run build; stage the locked engines and typecheck once.
+      node scripts/stage-release-pdf-engines.mjs
+      npm run check
+      (
+        export IMAGE_TOOLS_PREVIEW=true
+        for site in audio video documents photo; do build "$site"; done
+        node qa/format-preview.mjs
+      )
+      (
+        export AUDIO_PRODUCTION=true VIDEO_PRODUCTION=true
+        for site in audio video documents photo portal combined; do build "$site"; done
+      )
+      ;;
+    routes)
+      node qa/d7-directions.mjs --artifacts
+      node qa/platform-sw-privacy.mjs dist-photo dist-documents dist-audio dist-video dist-portal dist
+      node qa/stage3-order.mjs
+      ;;
+    fixtures) node qa/release-fixtures.mjs ;;
+    lufs)
+      node qa/audio/lufs.mjs
+      node qa/audio/lufs-browser.mjs
+      ;;
+    video)
+      node qa/video/target-size-unit.mjs
+      node qa/video/overlay-release.mjs
+      node qa/video/target-size.mjs
+      ;;
+    formats)
+      test -s qa/fixtures/d3/mixed.pdf
+      node qa/format-shell.mjs
+      node qa/format-landings.mjs
+      ;;
+    *) echo "Unknown release QA group: $group" >&2; exit 2 ;;
+  esac
+done

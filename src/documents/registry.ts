@@ -13,9 +13,10 @@ export const documentTools = [
   { id: 'pdf-signature', ru: 'Визуальная подпись', en: 'Visual signature', engine: 'pdf-lib' },
   { id: 'pdf-number', ru: 'Нумерация страниц', en: 'Number PDF pages', engine: 'pdf-lib' },
   { id: 'pdf-text', ru: 'Извлечение текста', en: 'Extract PDF text', engine: 'pdfjs' },
+  { id: 'pdf-crop', ru: 'Кадрирование PDF', en: 'Crop PDF', engine: 'pdf-lib' },
 ] as const;
 export type PlannedDocumentId = typeof documentTools[number]['id'];
-export const basicDocumentIds = ['pdf-merge','pdf-split','pdf-rotate'] as const;
+export const basicDocumentIds = ['pdf-merge','pdf-split','pdf-rotate','pdf-crop'] as const;
 export type BasicDocumentId = typeof basicDocumentIds[number];
 export function isBasicDocumentId(id: string): id is BasicDocumentId { return (basicDocumentIds as readonly string[]).includes(id); }
 export const extendedDocumentIds = ['pdf-organize','pdf-to-images','pdf-text'] as const;

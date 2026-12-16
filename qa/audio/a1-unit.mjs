@@ -1,6 +1,6 @@
 import './a14-unit.mjs';
 import assert from 'node:assert/strict';
-import { checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB } from '../../src/audio/limits.ts';
+import { ceilAudioFrames, checkInputSize, checkBaselineWav, wavPcm16Bytes, safeAudioBaseName, MiB } from '../../src/audio/limits.ts';
 import { SilenceRemover, validSilenceOptions } from '../../src/audio/silence-math.ts';
 import { AudioEqualizer, validEqGains } from '../../src/audio/equalizer.ts';
 import { splitRanges } from '../../src/audio/split-ranges.ts';
@@ -85,3 +85,14 @@ assert.equal(recordingExtension('audio/mp4;codecs=mp4a.40.2'),'m4a');
 assert.equal(recordingExtension('video/webm'),null);
 assert.equal(formatRecordingTime(65.8),'01:05');
 assert.equal(formatRecordingTime(600),'10:00');
+
+// A stereo PCM16 frame is four bytes; the classic WAV header adds 44.
+for (const sampleRate of [88200,96000]) {
+  const maxFrames=(128*MiB-44)/4;
+  for (const delta of [-1,0,1]) {
+    const durationSeconds=(maxFrames+delta)/sampleRate;
+    assert.equal(ceilAudioFrames(durationSeconds,sampleRate),maxFrames+delta);
+    assert.equal(checkBaselineWav({durationSeconds,sampleRate,channels:2},'opfs'),delta>0?'limits':null);
+  }
+  assert.equal(ceilAudioFrames((maxFrames+0.001)/sampleRate,sampleRate),maxFrames+1);
+}

@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 
 const root = new URL('../../dist-video/', import.meta.url);
 const pages = [
+  ...['subtitles','watermark'].flatMap(route=>['','en/'].map(prefix=>[prefix+route+'/index.html',prefix?'en':'ru','https://video.goldlexx.ru/'+prefix+route+'/'])),
   ['index.html', 'ru', 'https://video.goldlexx.ru/'],
   ['en/index.html', 'en', 'https://video.goldlexx.ru/en/'],
   ['inspector/index.html', 'ru', 'https://video.goldlexx.ru/inspector/'],
@@ -71,7 +72,7 @@ for (const prefix of ['', 'en/']) {
   const html = await readFile(new URL(prefix + 'index.html', root), 'utf8');
   const grid = html.split('<div class="video-tool-grid">')[1].split('</div></section>')[0];
   const actual = [...grid.matchAll(/<a class="video-tool-card"[^>]*href="([^"]+)"/g)].map(match => match[1]);
-  const order = ['converter', 'video-to-gif', 'compressor', 'trimmer', 'cropper', 'gif-to-video', 'reverse', 'photo-to-video', 'loop', 'merge', 'speed', 'add-audio', 'mute', 'resizer', 'frames', 'rotator', 'split', 'inspector'];
+  const order = ['converter', 'video-to-gif', 'compressor', 'trimmer', 'cropper', 'gif-to-video', 'reverse', 'merge', 'speed', 'add-audio', 'resizer', 'subtitles', 'rotator', 'frames', 'watermark', 'mute', 'photo-to-video', 'split', 'loop', 'inspector'];
   assert.deepEqual(actual, ['https://audio.goldlexx.ru/' + prefix + 'extract/', ...order.map(route => '/' + prefix + route + '/')]);
 }
 const robots = await readFile(new URL('robots.txt', root), 'utf8');

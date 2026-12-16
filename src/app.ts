@@ -325,6 +325,10 @@ document.addEventListener('click', event => {
     event.preventDefault();
     if (langLink.pathname !== location.pathname && current?.hasLocalWork &&
         !window.confirm(getLocale(currentLang).confirmLanguageReset)) return;
+    if (langLink.hash && langLink.hash===location.hash && langLink.pathname!==location.pathname) {
+      location.assign(langLink.href);
+      return;
+    }
     void navigate(langLink.pathname, true);
     return;
   }

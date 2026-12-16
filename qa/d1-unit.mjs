@@ -13,9 +13,9 @@ import { DocumentArtifacts } from '../src/documents/artifacts.ts';
 import { verifiedPdfAssets } from '../scripts/pdf-assets.mjs';
 const results = [];
 async function test(name, fn) { await fn(); results.push(name); console.log('PASS', name); }
-await test('legacy 12 tools, unified registry 25 unique entries; fourteen available document tools', () => {
-  assert.equal(tools.length, 12); assert.equal(allTools.length, 25); assert.equal(allToolRegistry.size, 25);
-  assert.deepEqual(allTools.filter(t => t.state === 'available' && t.sections.includes('documents')).map(t => t.id), ['photo-to-pdf','pdf-merge','pdf-split','pdf-rotate','pdf-organize','pdf-to-images','pdf-text','pdf-protect','pdf-unlock','pdf-compress','pdf-compress-target','pdf-watermark','pdf-signature','pdf-number']);
+await test('15 photo tools, unified registry 29 unique entries; fourteen available document tools', () => {
+  assert.equal(tools.length, 15); assert.equal(allTools.length, 29); assert.equal(allToolRegistry.size, 29);
+  assert.deepEqual(allTools.filter(t => t.state === 'available' && t.sections.includes('documents')).map(t => t.id), ['photo-to-pdf','pdf-merge','pdf-split','pdf-rotate','pdf-crop','pdf-organize','pdf-to-images','pdf-text','pdf-protect','pdf-unlock','pdf-compress','pdf-compress-target','pdf-watermark','pdf-signature','pdf-number']);
   assert.equal(plannedDocumentTools.length, 0);
 });
 const template = await readFile(new URL('../documents.html', import.meta.url), 'utf8');
@@ -30,7 +30,7 @@ for (const base of ['/', '/image-tools/']) for (const lang of ['ru', 'en']) {
     for (const planned of plannedDocumentTools) assert.ok(!html.includes(`href="${base.slice(0,-1)}${documentToolPath(planned.id,lang)}"`));
     const catalog = catalogContent(lang,base);
     assert.equal((catalog.match(/class="tool-card feat-card"/g) ?? []).length,4);
-    assert.equal((catalog.match(/class="tool-card compact-tile"/g) ?? []).length,10);
+    assert.equal((catalog.match(/class="tool-card compact-tile"/g) ?? []).length,11);
     assert.ok(!html.includes('<!--DOCUMENT_'));
   });
   await test(`privacy routing ${base} ${lang}`, () => {

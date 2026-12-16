@@ -295,6 +295,8 @@ jobs:
         run: npm run qa:release-tools -- builds
       - name: Exact routes, SW privacy and catalog order
         run: npm run qa:release-tools -- routes
+      - name: Keyboard regression for search and category strips
+        run: npm run qa:release-tools -- accessibility
       - name: PDF crop, PHOTO pixels and favicon files
         run: npm run qa:release-tools -- fixtures
       - name: Verify pinned AVIF codecs, offline encoding and fallback decoding

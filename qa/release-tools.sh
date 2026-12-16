@@ -11,7 +11,7 @@ build() {
   node scripts/static.mjs
 }
 
-if (($# == 0)); then set -- builds routes fixtures avif audio lufs video formats; fi
+if (($# == 0)); then set -- builds routes accessibility fixtures avif audio lufs video formats; fi
 for group in "$@"; do
   echo ">>> qa:release-tools $group"
   case "$group" in
@@ -33,6 +33,10 @@ for group in "$@"; do
       node qa/d7-directions.mjs --artifacts
       node qa/platform-sw-privacy.mjs dist-photo dist-documents dist-audio dist-video dist-portal dist
       node qa/stage3-order.mjs
+      ;;
+    accessibility)
+      node qa/search-accessibility.mjs
+      node qa/catalog-tab-focus.mjs
       ;;
     fixtures)
       node qa/release-fixtures.mjs

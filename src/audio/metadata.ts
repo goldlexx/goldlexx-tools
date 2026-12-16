@@ -49,8 +49,12 @@ export function bindAudioMetadata(lang:'ru'|'en'){
       cover={mime,bytes};clearResult();showCover();setStatus((ru?'Выбрана обложка: ':'Cover selected: ')+f.name);
     }catch{if(token===coverGeneration)setStatus(ru?'Выберите корректное изображение JPG или PNG до 5 МБ.':'Choose a valid JPG or PNG up to 5 MB.',true);}
   });
-  remove.addEventListener('click',()=>{coverGeneration++;cover=null;coverFile.value='';clearResult();showCover();});
-  for(const name of names)inputs[name].addEventListener('input',clearResult);
+  const markUnsaved=()=>{
+    clearResult();
+    setStatus(ru?'Изменения не сохранены. Сохраните теги.':'Unsaved changes. Save the tags.');
+  };
+  remove.addEventListener('click',()=>{coverGeneration++;cover=null;coverFile.value='';markUnsaved();showCover();});
+  for(const name of names)inputs[name].addEventListener('input',()=>{if(resultUrl)markUnsaved();});
   run.addEventListener('click',()=>{
     if(!selected||!original||busy)return;
     try{

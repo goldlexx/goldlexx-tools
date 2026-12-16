@@ -1,3 +1,4 @@
+import { videoOutputTimestamp } from './output-storage.ts';
 import { prepareOverlay } from './overlay.ts';
 import type { VideoConversionResult, VideoConversionOptions, VideoOutputFormatId, VideoProgress } from './contracts.ts';
 import { checkVideoInput, videoLimits } from './limits.ts';
@@ -49,9 +50,9 @@ async function cleanupStaleOpfsFiles(root: FileSystemDirectoryHandle) {
     const entries = directory.entries?.call(root);
     if (!entries) return;
     for await (const [name, entry] of entries) {
-      if (entry.kind !== 'file' || !name.startsWith(videoLimits.opfsTempPrefix)) continue;
-      const timestamp = Number(name.slice(videoLimits.opfsTempPrefix.length).split('-')[0]);
-      if (Number.isFinite(timestamp) && timestamp > 0 && Date.now() - timestamp > TEMP_RETENTION_MS) {
+      if (entry.kind !== 'file') continue;
+      const timestamp = videoOutputTimestamp(name);
+      if (timestamp !== undefined && Date.now() - timestamp > TEMP_RETENTION_MS) {
         await root.removeEntry(name).catch(() => undefined);
       }
     }

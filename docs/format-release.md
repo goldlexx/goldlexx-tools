@@ -52,11 +52,14 @@ AVC/AAC, без гарантии HEVC.
 | docs.goldlexx.ru | /en/photo-to-pdf/ | 301 | https://photo.goldlexx.ru/en/photo-to-pdf/ |
 
 Не подставлять произвольный путь, параметры или домен из входящего запроса.
-Пример для совместимого reverse proxy, только в существующем блоке docs:
+Пример для Nginx, только в существующем HTTPS-блоке server_name docs.goldlexx.ru
+(не default_server), до других перенаправлений. Проверяем исходный путь до
+нормализации: location = сам по себе допускает также удвоенный слеш или
+процентное кодирование. Входящая строка запроса не переносится:
 
 ```nginx
-location = /photo-to-pdf/    { return 301 https://photo.goldlexx.ru/photo-to-pdf/; }
-location = /en/photo-to-pdf/ { return 301 https://photo.goldlexx.ru/en/photo-to-pdf/; }
+if ($request_uri ~ ^/photo-to-pdf/([?]|$))    { return 301 https://photo.goldlexx.ru/photo-to-pdf/; }
+if ($request_uri ~ ^/en/photo-to-pdf/([?]|$)) { return 301 https://photo.goldlexx.ru/en/photo-to-pdf/; }
 ```
 
 При прямой публикации на GitHub Pages файл _redirects не создаёт такой HTTP-ответ.
@@ -77,7 +80,7 @@ DNS, CDN и конфигурация серверов в рамках локал
 
 Задание `release-tools` в CI дополняет прежние тесты, а не заменяет их. Работает
 на Ubuntu с Node 24, после `npm ci --ignore-scripts`, установки FFmpeg с ffprobe
-и `npx playwright install --with-deps chromium webkit`. Нужны libx264, AAC, VP9,
+и `npx playwright install --with-deps chromium firefox webkit`. Нужны libx264, AAC, VP9,
 Opus, фильтр ebur128, Chromium с поддержкой AVC и Python с пакетами Pillow,
 PyMuPDF и Playwright (версии в `.github/workflows/ci.yml`). Если используется venv,
 передайте `PYTHON=/путь/к/venv/bin/python`. Для Python используется Chromium из
@@ -95,6 +98,8 @@ PyMuPDF и Playwright (версии в `.github/workflows/ci.yml`). Если и�
   64 combined. Отдельные страницы форматов не считаются инструментами.
 - `fixtures`: CropBox и подписанный PDF в Chromium; пиксели, ZIP и ICO в Chromium
   и WebKit. Серверы запускаются только на loopback со свободным портом.
+- `audio`: экспорт AAC с контролем конца записи в Chromium, Firefox и WebKit;
+  мобильное окно и границы WAV 128 МиБ в Chromium.
 - `lufs`: контроль измерений и результатов браузера через FFmpeg.
 - `video`: расчёт размера, реальные наложения и контроль сжатия, включая отказ
   при неподдерживаемом кодировщике. Аудио AAC без перекодирования не подтверждает

@@ -281,9 +281,9 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Install Chromium, WebKit and independent media inspectors
+      - name: Install Chromium, Firefox, WebKit and independent media inspectors
         run: |
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps chromium firefox webkit
           sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -version
           ffprobe -version
@@ -297,6 +297,8 @@ jobs:
         run: npm run qa:release-tools -- routes
       - name: PDF crop, PHOTO pixels and favicon files
         run: npm run qa:release-tools -- fixtures
+      - name: AUDIO AAC endings in all engines, mobile feedback and 128 MiB WAV boundaries
+        run: npm run qa:release-tools -- audio
       - name: AUDIO LUFS against FFmpeg
         run: npm run qa:release-tools -- lufs
       - name: VIDEO subtitles, watermark, MP4 and compression targets

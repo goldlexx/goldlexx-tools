@@ -11,7 +11,7 @@ build() {
   node scripts/static.mjs
 }
 
-if (($# == 0)); then set -- builds routes fixtures lufs video formats; fi
+if (($# == 0)); then set -- builds routes fixtures audio lufs video formats; fi
 for group in "$@"; do
   echo ">>> qa:release-tools $group"
   case "$group" in
@@ -35,6 +35,15 @@ for group in "$@"; do
       node qa/stage3-order.mjs
       ;;
     fixtures) node qa/release-fixtures.mjs ;;
+    audio)
+      (
+        export IMAGE_TOOLS_DIRECTION=audio AUDIO_PRODUCTION=true
+        # Always run all AAC engines, even with a caller-provided AUDIO_BROWSER.
+        unset AUDIO_BROWSER
+        node qa/audio/a20-aac-browser.mjs
+        AUDIO_BROWSER=chromium node qa/audio/stage1-browser.mjs
+      )
+      ;;
     lufs)
       node qa/audio/lufs.mjs
       node qa/audio/lufs-browser.mjs

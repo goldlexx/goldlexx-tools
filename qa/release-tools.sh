@@ -11,7 +11,7 @@ build() {
   node scripts/static.mjs
 }
 
-if (($# == 0)); then set -- builds routes fixtures audio lufs video formats; fi
+if (($# == 0)); then set -- builds routes fixtures avif audio lufs video formats; fi
 for group in "$@"; do
   echo ">>> qa:release-tools $group"
   case "$group" in
@@ -35,6 +35,7 @@ for group in "$@"; do
       node qa/stage3-order.mjs
       ;;
     fixtures) node qa/release-fixtures.mjs ;;
+    avif) node qa/avif-offline.mjs ;;
     audio)
       (
         export IMAGE_TOOLS_DIRECTION=audio AUDIO_PRODUCTION=true

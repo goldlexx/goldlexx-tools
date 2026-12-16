@@ -11,10 +11,39 @@ for(const engine of [chromium,webkit]){
  p.on('pageerror',console.error);
  for(const id of ['color-picker','blur','favicon']){
   await p.goto(base+(name==='webkit'?'en/':'')+id+'/');
+  const opener=p.locator('#standalone-drop button').first();
+  await opener.focus();
   await p.setInputFiles('#tool-file-input',dir+'sample.png');
   const view=p.locator('#px-view');
   await view.waitFor();
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await p.evaluate(()=>document.activeElement?.id),'replace-photo');
+  if(id!=='favicon')await p.fill('#px-0','3');
+  const snapshot=()=>view.evaluate(canvas=>canvas.toDataURL());
+  const before=await snapshot();
+  if(id==='blur'){
+    await view.evaluate(canvas=>{
+      const native=canvas.toBlob.bind(canvas);
+      canvas.toBlob=(cb,...args)=>{
+        delete canvas.toBlob;
+        native(blob=>{window.finishPng=()=>cb(blob)},...args);
+      };
+    });
+    await p.click('#px-save');
+    await p.waitForFunction(()=>window.finishPng);
+  }
+  const [dialog]=await Promise.all([p.waitForEvent('filechooser'),p.click('#replace-photo')]);
+  await dialog.setFiles({name:'invalid.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg/>')});
+  await p.locator('#tool-alert').waitFor();
+  assert(await view.isVisible(),id+' must retain previous photo after rejected replacement');
+  assert.equal(await snapshot(),before);
+  if(id==='blur'){
+    const [saved]=await Promise.all([p.waitForEvent('download'),p.evaluate(()=>window.finishPng())]);
+    assert.equal(saved.suggestedFilename(),'edited.png');
+    assert.equal(await saved.failure(),null);
+    console.log(name,'delayed PNG survives rejected replacement');
+  }
+  if(id!=='favicon')assert.equal(await p.inputValue('#px-0'),'3');
   if(id==='color-picker'){
    assert.match(await p.innerText('#px-color'),/α 0\/255/);
    await p.locator('#px-zoom').fill('3');
@@ -38,6 +67,8 @@ for(const engine of [chromium,webkit]){
    }
   }
   await p.click('#remove-photo');
+  assert(await opener.evaluate(el=>document.activeElement===el));
+  console.log(name,id,'rejected replacement, canvas, focus OK');
  }
  if(process.argv[3]){
   const data=(await readFile(dir+name+'.ico')).toString('base64');

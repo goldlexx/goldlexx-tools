@@ -43,7 +43,7 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
   const ctx=view.getContext('2d',{willReadFrequently:true})!;
   const coords=pick||blur?labels.map((_,i)=>field('px-'+i)):[];
   const status=required('px-status');
-  let epoch=0, source:ImageBitmap|undefined;
+  let epoch=0, loadEpoch=0, source:ImageBitmap|undefined;
   const fail=()=>{status.textContent=ru?'Не удалось выполнить действие.':'Action failed.'};
   function render(){
     if(!source || !(pick||blur))return;
@@ -76,9 +76,16 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
       required('px-color').textContent=`${hex} · ${rgb} · α ${a}/255`;
       for(const [key,value] of Object.entries({hex,rgb})){
         field(key).disabled=false;
-        field(key).onclick=async()=>{
-          try{await navigator.clipboard.writeText(value);status.textContent=ru?'Скопировано':'Copied'}
-          catch{status.textContent=(ru?'Скопируйте вручную: ':'Copy manually: ')+value}
+        field(key).onclick=async function copy(){
+          const token=epoch;
+          let feedback:string;
+          try{await navigator.clipboard.writeText(value);feedback=ru?'Скопировано':'Copied'}
+          catch{feedback=(ru?'Скопируйте вручную: ':'Copy manually: ')+value}
+          if(token!==epoch||field(key).onclick!==copy)return;
+          status.textContent=feedback;
+          if(document.activeElement===field(key)||document.activeElement===document.body){
+            status.scrollIntoView({block:'nearest'});
+          }
         };
       }
     }
@@ -124,6 +131,7 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
     }catch{if(token===epoch)fail()}
   };
   function dispose(){
+    loadEpoch++;
     epoch++;
     source?.close();source=undefined;
     view.width=view.height=1;
@@ -131,16 +139,23 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
     error.hidden=bench.hidden=true;
   }
   async function add(files:File[]){
-    dispose();
-    const token=epoch;
+    // Validate replacements before discarding the user's current selection.
+    const token=++loadEpoch;
+    let committed=false;
+    const opener=zone.querySelector('button')!;
+    const fromDrop=document.activeElement===opener;
+    error.hidden=true;
     try{
       const result=await inspectFiles(files,standardImages.slice(0,3),1);
       if(!result.photos.length||result.issues.length)throw Error();
       const next=await createImageBitmap(result.photos[0].original);
-      if(epoch!==token){next.close();return}
-      source=next;
+      if(loadEpoch!==token){next.close();return}
       const {width:w,height:h}=next;
-      if(blur&&w*h>pixelLimit)throw Error();
+      if(blur&&w*h>pixelLimit){next.close();throw Error()}
+      committed=true;
+      epoch++; // Only a valid replacement invalidates pending exports.
+      source?.close();
+      source=next;
       drop.hidden=true;bench.hidden=false;
       required('px-size').textContent=w+' × '+h;
       view.width=pick||blur?w:512;view.height=pick||blur?h:512;
@@ -153,13 +168,18 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
         if(pick)set(0,0);
         else set(w>>2,h>>2,Math.max(1,w>>1),Math.max(1,h>>1));
       }
+      if(fromDrop&&(document.activeElement===opener||document.activeElement===document.body))required('replace-photo').focus();
     }catch{
-      if(token!==epoch)return;
-      dispose();error.hidden=false;
+      if(token!==loadEpoch)return;
+      if(committed)dispose();
+      error.hidden=false;
       error.textContent=(ru?'Выберите один файл JPG, PNG или WebP до 50 МБ.':'Choose one JPG, PNG or WebP up to 50 MB.')+(blur?' '+loc.note:'');
     }
   }
-  required('remove-photo').onclick=dispose;
+  required('remove-photo').onclick=()=>{
+    dispose();
+    zone.querySelector('button')!.focus();
+  };
   required('replace-photo').onclick=zone.querySelector('button')!.onclick=()=>input.click();
   input.onchange=()=>{const files=Array.from(input.files??[]);input.value='';if(files.length)void add(files)};
   bindDrop(zone,add);bindDrop(bench,add);

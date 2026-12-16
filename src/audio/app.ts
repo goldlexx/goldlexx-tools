@@ -45,6 +45,32 @@ for(const picker of document.querySelectorAll<HTMLLabelElement>('.audio-file-pic
     input.dispatchEvent(new Event('change',{bubbles:true}));
   });
 }
+// A completed export can extend below the phone viewport even while the
+// action button is visible. Reveal only a fresh result/error, not every
+// progress event. Leave keyboard focus, desktop layout and open dialogs alone.
+const statusLine=document.getElementById('audio-status');
+const resultPanel=document.querySelector<HTMLElement>('.audio-result');
+if(statusLine && resultPanel){
+  const reveal=new MutationObserver(changes=>{
+    if(!matchMedia('(max-width: 767px)').matches)return;
+    const complete=!resultPanel.hidden && changes.some(change=>change.target===resultPanel);
+    if(!complete && statusLine.dataset.state!=='error')return;
+    if(document.querySelector('dialog[open]'))return;
+    const panel=statusLine.closest('.audio-converter-panel')?.getBoundingClientRect();
+    const headerBottom=document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+    if(!panel || panel.bottom<=headerBottom || panel.top>=innerHeight)return;
+    const top=statusLine.getBoundingClientRect().top;
+    const bottom=(resultPanel.hidden?statusLine:resultPanel).getBoundingClientRect().bottom;
+    if(bottom>innerHeight || top<headerBottom){
+      // Keep the status visible first for very long split-file lists.
+      const fit=bottom-top<=innerHeight-headerBottom-24;
+      const delta=!fit || top<headerBottom ? top-headerBottom-12 : bottom-innerHeight+12;
+      window.scrollBy({top:delta,behavior:'instant'});
+    }
+  });
+  reveal.observe(statusLine,{childList:true});
+  reveal.observe(resultPanel,{attributes:true,attributeFilter:['hidden']});
+}
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{scope:import.meta.env.BASE_URL}).catch(()=>{});

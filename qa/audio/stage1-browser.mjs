@@ -107,6 +107,28 @@ try{
     }
   }
   await page.goto(origin+'/convert/',{waitUntil:'networkidle'});
+  // The download must already be in view; a Playwright click auto-scrolls
+  // and would conceal this failure. Start from the lowest visible run button.
+  await page.setViewportSize({width:320,height:568});
+  const visibleInViewport=async selector=>{
+    const box=await page.locator(selector).boundingBox();
+    assert.ok(box && box.y>=0 && box.y+box.height<=569,selector+' '+JSON.stringify(box));
+  };
+  const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+  await page.locator('.audio-file-picker').evaluate(el=>el.scrollIntoView({block:'center'}));
+  await picker.setInputFiles({name:'invalid.mp3',mimeType:'audio/mpeg',buffer:Buffer.from('bad')});
+  await page.locator('#audio-status[data-state=error]').waitFor();
+  await settle();
+  await visibleInViewport('#audio-status');
+  assert.ok(await select(inputs[0]));
+  await format.selectOption('m4a');
+  await run.evaluate(el=>el.scrollIntoView({block:'end'}));
+  await run.click();
+  await page.locator('#audio-download').waitFor();
+  await settle();
+  await visibleInViewport('#audio-status');
+  await visibleInViewport('#audio-download');
+  console.log('Mobile: errors and completed conversion in view without manual scrolling');
   for(const delta of [-4,0,4]){
     const path=join(dir,'boundary'+delta+'.wav'), size=128*1024**2+delta;
     const header=Buffer.from(inputs[0].buffer.subarray(0,36));

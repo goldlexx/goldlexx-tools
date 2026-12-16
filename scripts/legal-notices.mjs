@@ -17,9 +17,9 @@ const gitBlobHash=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').up
 export const nativeNoticeBlobs = {
   "PDFJS-standard-fonts-README.md": "7ee4ce37db96690cb809a320bb4c851d62580e70",
   "jsquash-LICENSE.txt": "64bfa05ff7ec68de204c1de2c47901a52cc9bd45",
-  "libaom-3.7.0-LICENSE.txt": "fc340c37643472ced912d5acc4ec21a722505e30",
-  "libaom-3.7.0-PATENTS.txt": "fc4de9edf8952978e0a84b51cab0f1e37fc47ef7",
-  "libavif-1.0.1-LICENSE.txt": "734b2b602676195e7bab089ff1c9fdd6c2027c0a",
+  "libaom-3.15.3-LICENSE.txt": "fc340c37643472ced912d5acc4ec21a722505e30",
+  "libaom-3.15.3-PATENTS.txt": "fc4de9edf8952978e0a84b51cab0f1e37fc47ef7",
+  "libavif-1.4.2-LICENSE.txt": "350eb9d15ce1553438b09b8cd14c803e86da316b",
   "libde265-1.0.15-AUTHORS.txt": "2a7a5f5dc188bf30ab90fd06a6976245501e06e6",
   "libde265-1.0.15-COPYING.txt": "141eb2f0050e87306e27da91c8f2b1d4a4e40fee",
   "libheif-1.23.7-COPYING.txt": "f80407e7d5827a93d97767679d3521991e62d8cb",

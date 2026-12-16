@@ -1,5 +1,6 @@
 import { directionPath } from '../src/directions.ts';
 import { renderPortal } from '../src/portal-content.ts';
+import { verifyAvifAssets } from './verify-avif.mjs';
 import { writeReleaseNotices } from './legal-notices.mjs';
 import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises';
@@ -330,6 +331,7 @@ if (includeDocuments) {
   }
   await rm(new URL('documents.html', dist));
 }
+if (includePhotos) await verifyAvifAssets(dist);
 await writeReleaseNotices(dist,origin,base,includeDocuments);
 const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', dist), 'utf8'));
 const portalStatic = await buildPortalStatic(dist, manifest);

@@ -1,0 +1,32 @@
+--- a/jq/packages/avif/codec/dec/avif_dec.cpp
++++ b/jq/packages/avif/codec/dec/avif_dec.cpp
+@@ -1,3 +1,4 @@
++// Modified by GOLDLEXX: propagate allocation and conversion errors (libavif 1.4).
+ #include <emscripten/bind.h>
+ #include <emscripten/val.h>
+ #include "avif/avif.h"
+@@ -11,7 +12,9 @@
+
+ val decode(std::string avifimage, uint32_t bitDepth = 8) {
+   avifImage* image = avifImageCreateEmpty();
++  if (!image) return val::null();
+   avifDecoder* decoder = avifDecoderCreate();
++  if (!decoder) { avifImageDestroy(image); return val::null(); }
+   avifResult decodeResult =
+       avifDecoderReadMemory(decoder, image, (uint8_t*)avifimage.c_str(), avifimage.length());
+
+@@ -25,8 +28,12 @@
+
+     rgb.depth = bitDepth;
+
+-    avifRGBImageAllocatePixels(&rgb);
+-    avifImageYUVToRGB(image, &rgb);
++    if (avifRGBImageAllocatePixels(&rgb) != AVIF_RESULT_OK ||
++        avifImageYUVToRGB(image, &rgb) != AVIF_RESULT_OK) {
++      avifRGBImageFreePixels(&rgb);
++      avifImageDestroy(image);
++      return val::null();
++    }
+
+     if (bitDepth != 8) {
+       const size_t pixelCount = rgb.width * rgb.height;

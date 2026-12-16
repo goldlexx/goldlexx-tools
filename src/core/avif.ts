@@ -2,8 +2,8 @@
 import { sniff } from './files.ts';
 import { ImageError } from './headers.ts';
 
-type DecModule = Awaited<ReturnType<typeof import('@jsquash/avif/codec/dec/avif_dec.js')['default']>>;
-type EncModule = Awaited<ReturnType<typeof import('@jsquash/avif/codec/enc/avif_enc.js')['default']>>;
+type DecModule = Awaited<ReturnType<typeof import('../../vendor/avif/avif_dec.js')['default']>>;
+type EncModule = Awaited<ReturnType<typeof import('../../vendor/avif/avif_enc.js')['default']>>;
 
 let decoderPromise: Promise<DecModule> | undefined;
 let encoderPromise: Promise<EncModule> | undefined;
@@ -12,9 +12,9 @@ async function loadAvifDecoder() {
   if (!decoderPromise) {
     decoderPromise = (async () => {
       const [{ default: factory }, { initEmscriptenModule }, { default: wasmUrl }] = await Promise.all([
-        import('@jsquash/avif/codec/dec/avif_dec.js'),
+        import('../../vendor/avif/avif_dec.js'),
         import('@jsquash/avif/utils.js'),
-        import('@jsquash/avif/codec/dec/avif_dec.wasm?url'),
+        import('../../vendor/avif/avif_dec.wasm?url'),
       ]);
       return initEmscriptenModule(factory, undefined, { locateFile: () => wasmUrl });
     })().catch(error => {
@@ -29,9 +29,9 @@ async function loadAvifEncoder() {
   if (!encoderPromise) {
     encoderPromise = (async () => {
       const [{ default: factory }, { initEmscriptenModule }, { default: wasmUrl }] = await Promise.all([
-        import('@jsquash/avif/codec/enc/avif_enc.js'),
+        import('../../vendor/avif/avif_enc.js'),
         import('@jsquash/avif/utils.js'),
-        import('@jsquash/avif/codec/enc/avif_enc.wasm?url'),
+        import('../../vendor/avif/avif_enc.wasm?url'),
       ]);
       return initEmscriptenModule(factory, undefined, { locateFile: () => wasmUrl });
     })().catch(error => {

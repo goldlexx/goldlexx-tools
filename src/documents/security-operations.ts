@@ -9,7 +9,7 @@ const dict=(v:Json|undefined):Dict=>v!==null&&typeof v==='object'&&!Array.isArra
 const arr=(v:Json|undefined):Json[]=>Array.isArray(v)?v:[];
 const refPattern=/^\d+ \d+ R$/;
 const fail=(code:ConstructorParameters<typeof DocumentError>[0]):never=>{throw new DocumentError(code);};
-const sha=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
+const sha=async(value:string|Uint8Array<ArrayBuffer>)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?new TextEncoder().encode(value):value)),n=>n.toString(16).padStart(2,'0')).join('');
 const structural=['--object-streams=generate','--compress-streams=y','--decode-level=generalized','--recompress-flate','--compression-level=9'];
 const qualities=[90,75,55] as const;
 interface Probe { file:string; password:string; objects:Dict; pages:Json[]; encrypt:Dict; fields:Json[]; }
@@ -135,10 +135,20 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
         const index=visited.size;visited.set(v,index);
         const obj=dict(doc.objects['obj:'+v]);if(!Object.keys(obj).length)return fail('verification-failed');
         if(obj.stream){
-          const parsed=json(['--password='+doc.password,'--json','--json-key=qpdf','--json-object='+v.split(' ').slice(0,2).join(','),'--decode-level=generalized','--json-stream-data=inline',doc.file]);
-          const stream=dict(dict(dict(arr(parsed.qpdf)[1])['obj:'+v]).stream),data=stream.data,sd=dict(stream.dict);
-          if(typeof data!=='string')return fail('verification-failed');streamBytes+=data.length;if(streamBytes>96*1024*1024)return fail('result-limit');
-          const digest=await sha(data),isImage=sd['/Subtype']==='/Image';
+          const [number,generation]=v.split(' ',2), prefix='/job/snapshot';
+          const parsed=json(['--password='+doc.password,'--json','--json-key=qpdf','--json-object='+number+','+generation,
+            '--decode-level=generalized','--json-stream-data=file','--json-stream-prefix='+prefix,doc.file]);
+          const stream=dict(dict(dict(arr(parsed.qpdf)[1])['obj:'+v]).stream),sd=dict(stream.dict);
+          const path=prefix+'-'+number;
+          if(stream.datafile!==path)return fail('verification-failed');
+          // Preserve the per-stream and cumulative verification budgets, including
+          // base64 padding, while hashing decoded bytes directly from MEMFS.
+          const encodedSize=Math.ceil(q.FS.stat(path).size/3)*4;
+          streamBytes+=encodedSize;
+          if(encodedSize>24*1024*1024||streamBytes>96*1024*1024)return fail('result-limit');
+          const bytes=q.FS.readFile(path);
+          q.FS.unlink(path);
+          const digest=await sha(bytes),isImage=sd['/Subtype']==='/Image';
           delete sd['/Length'];
           if(lossy&&isImage){const filter=sd['/Filter']??null;delete sd['/Filter'];delete sd['/DecodeParms'];const key=await walk(sd,depth+1);images.push({raw:digest,filters:filter,dict:key});return '@'+index+':image:'+key;}
           return '@'+index+':stream:'+digest+':'+await walk(sd,depth+1);

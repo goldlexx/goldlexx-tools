@@ -155,5 +155,11 @@ try{
     const result=await download('large'+delta+'.wav');
     console.log('output bytes',(await fs.stat(result)).size);
     assert.equal((await fs.stat(result)).size,size);
+    const [audio]=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',result])).streams;
+    assert.equal(audio.codec_name,'pcm_s16le');
+    assert.equal(audio.channels,2);
+    assert.equal(+audio.sample_rate,96000);
+    assert.equal(+audio.duration_ts,(size-44)/4);
+    console.log('verified WAV frames',audio.duration_ts);
   }
 }finally{await browser?.close();server.kill('SIGTERM');await rm(dir,{recursive:true,force:true});}

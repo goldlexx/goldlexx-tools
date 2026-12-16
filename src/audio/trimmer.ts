@@ -1,6 +1,6 @@
 import { AudioDispatcher, AudioError } from './dispatcher.ts';
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
-import { audioLimits } from './limits.ts';
+import { audioLimits, checkTrimRange } from './limits.ts';
 import { validFades } from './fade.ts';
 
 const messages = {
@@ -106,8 +106,10 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
   const validateRange=()=>{
     const startText=startInput.value.trim(), endText=endInput.value.trim();
     const start=Number(startText), end=Number(endText);
-    rangeValid=Boolean(profile)&&startText!==''&&endText!==''&&Number.isFinite(start)&&Number.isFinite(end)&&
-      start>=0&&end>start&&end<=profile!.durationSeconds;
+    // Firefox may serialize a number input a few ulps above the source
+    // duration. Match the engine's tolerance; never allow an empty range.
+    rangeValid=!!profile&&startText!==''&&endText!==''&&start<profile.durationSeconds&&
+      checkTrimRange(start,end,profile.durationSeconds)===null;
     const fadesValid=fadeInInput.value!==''&&fadeOutInput.value!==''&&validFades(Number(fadeInInput.value),Number(fadeOutInput.value),end-start);
     rangeError.textContent=profile&&!rangeValid?t.invalidRange:profile&&!fadesValid?(lang==='ru'?'Сумма плавного начала и затухания не должна превышать длительность фрагмента.':'Combined fades must not exceed the selected duration.'):'';
     if(ringtone&&rangeValid&&end-start>30.000001){rangeError.textContent=lang==='ru'?'Выберите фрагмент не длиннее 30 секунд.':'Choose a clip no longer than 30 seconds.';rangeValid=false;}

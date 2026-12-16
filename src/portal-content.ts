@@ -1,4 +1,4 @@
-import { catalogDirections, directionHomeHref, isDirectionReady } from './directions.ts';
+import { catalogDirections, directionHomeHref } from './directions.ts';
 import { getLocale, type Lang } from './i18n.ts';
 import { escapeCatalogText as esc, faqBody, searchField } from './ui/catalog-components.ts';
 import { renderHeader, renderFooter } from './ui/shell.ts';
@@ -45,7 +45,7 @@ export function renderPortal(template:string,lang:Lang,base:string,origin:string
     '<h1 id="portal-title">'+esc(t.heading)+'</h1><p>'+esc(t.description)+'</p>'+searchField('portal-tool-search',locale.searchLabel,lang==='ru'?'Название инструмента или формат':'Tool name or file format')+
     '<div class="search-results portal-search-results" id="portal-search-results" aria-live="polite" hidden></div></section>'+
     '<section class="portal-section" aria-labelledby="portal-directions"><h2 id="portal-directions">'+t.groups+'</h2><div class="portal-directions">'+catalogDirections.map(direction=>{
-      const count=direction.id==='audio'?audioTools.length:direction.id==='video'?videoTools.length+(isDirectionReady('audio')?1:0):allTools.filter(item=>item.state==='available'&&item.owner===direction.id).length;
+      const count=direction.id==='audio'?audioTools.length:direction.id==='video'?videoTools.length:allTools.filter(item=>item.state==='available'&&item.owner===direction.id).length;
       return '<a class="direction-card" data-palette="'+direction.palette+'" href="'+esc(directionHomeHref(direction.id,base,lang))+'">'+
         '<div class="direction-card__top">'+icon(direction.id==='images'?'image':direction.id==='documents'?'pdf':direction.id==='video'?'video':'audio-wave',28)+'<span>'+esc(t.count(count))+'</span></div><h3>'+direction[lang]+'</h3><p>'+esc(t[direction.id])+'</p><span class="direction-card__arrow">'+icon('arrowRight',20)+'</span></a>';
     }).join('')+(!catalogDirections.some(direction=>direction.id==='video')?'<article class="direction-card direction-card--planned" data-palette="orange"><div class="direction-card__top">'+icon('video',28)+'<span>'+esc(t.planned)+'</span></div><h3>'+(lang==='ru'?'Видео':'Video')+'</h3><p>'+esc(t.video)+'</p></article>':'')+'</div></section>'+

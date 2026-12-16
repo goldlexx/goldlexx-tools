@@ -75,7 +75,7 @@ for (const mode of ['combined', 'portal', 'photo', 'documents']) {
         assert.ok(html.includes('class="direction-card" data-palette="teal" href="' + audioHome + '"'));
         assert.ok(html.includes('class="direction-card" data-palette="orange" href="' + videoHome + '"'));
         assert.ok(!html.includes('direction-card--planned'));
-        assert.ok(html.includes(lang==='ru'?'21 инструмент':'21 tools'));
+        assert.ok(html.includes(lang==='ru'?'20 инструментов':'20 tools'));
         assert.equal(results.find(item => item.id === 'video-converter').href, videoHome + 'converter/');
         assert.ok(html.includes(lang==='ru'?'16 инструментов':'16 tools'));
         assert.equal((html.match(/class="direction-card(?: direction-card--planned)?"/g)||[]).length,4);
@@ -107,6 +107,7 @@ if (process.argv.includes('--artifacts')) {
     audio: ['m4a-to-mp3', 'wav-to-mp3', 'mp3-to-wav', 'ogg-to-mp3', 'flac-to-mp3', 'mp4-to-mp3'],
     video: ['mov-to-mp4', 'mp4-to-webm'],
   };
+  assert.equal(Object.values(formats).flat().length*2,34);
   const expectedCounts = { portal: 2, combined: 64, photo: 46, documents: 34, audio: 46, video: 46 };
   const photoPaths = tools.map(tool => `/${tool.id}/`);
   const docPaths = activeDocumentIds.map(id => `/documents/${id}/`);

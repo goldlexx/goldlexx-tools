@@ -69,6 +69,10 @@ try {
       }
     }
   }
-  assert.equal(new Set(Object.values(result).flatMap(d=>d.ru.map(c=>c.href))).size,65);
+  for(const lang of ['ru','en']){
+    const links=Object.values(result).flatMap(d=>d[lang].map(c=>c.href));
+    assert.equal(links.length,67);
+    assert.equal(new Set(links).size,65);
+  }
   console.log(JSON.stringify(result,null,2));
 }finally{await browser.close();}

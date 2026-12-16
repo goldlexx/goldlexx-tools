@@ -6,16 +6,17 @@ export async function verifyPortalInteraction(page) {
   await page.locator('#portal-title').waitFor();
   assert.equal(await page.locator('.portal-directions .direction-card').count(),4);
   assert.equal(await page.locator('.portal-directions .direction-card--planned').count(),0);
-  for (const [palette,count] of Object.entries({blue:15,violet:14,teal:16})) {
+  for (const [palette,count] of Object.entries({blue:15,violet:14,teal:16,orange:20})) {
     const badge=page.locator(`.direction-card[data-palette="${palette}"] .direction-card__top span`);
     assert.equal(parseInt(await badge.innerText(),10),count);
   }
+  assert.equal(await page.locator('.portal-directions .direction-card__top span').evaluateAll(nodes=>nodes.reduce((sum,node)=>sum+parseInt(node.textContent,10),0)),65);
   const lang = await page.locator('html').getAttribute('lang');
   const videoHome = 'https://video.goldlexx.ru' + (lang==='en'?'/en/':'/');
   const video = page.locator('.portal-directions a.direction-card[data-palette="orange"]');
   assert.equal(await video.getAttribute('href'),videoHome);
   assert.equal((await video.locator('h3').innerText()).trim(),lang==='en'?'Video':'Видео');
-  assert.match(await video.innerText(),lang==='en'?/21 tools/:/21 инструмент(?:\s|$)/);
+  assert.match(await video.innerText(),lang==='en'?/20 tools/:/20 инструментов(?:\s|$)/);
   assert.match(await page.locator('#portal-title').innerText(),lang==='en'?/audio and video/:/аудио и видео/);
   assert.equal(await page.locator('#section-video').getAttribute('href'),videoHome);
   assert.equal(await page.locator('#mobile-section-video').getAttribute('href'),videoHome);

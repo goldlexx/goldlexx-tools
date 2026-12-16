@@ -90,7 +90,7 @@ export async function writeReleaseNotices(dist,origin,base,includeDocuments){
   'The source mirror is assembled and checked by the release workflow, not fetched by the browser.'];
  if(sha&&/^[a-f0-9]{40}$/.test(sha)){
   links.push('Application source for this build: '+prefix+'goldlexx-'+sha+'.tar.gz');
-  links.push('Immutable repository reference: https://github.com/goldlexx/image-tools/tree/'+sha);
+  links.push('Immutable repository reference: https://github.com/goldlexx/goldlexx-tools/tree/'+sha);
  }
  for(const item of sources)links.push(item.name+' ('+item.revision+'):\n  '+prefix+item.name+'\n  Upstream: '+item.url);
  append('Release source access / Доступ к исходникам',links.join('\n'));

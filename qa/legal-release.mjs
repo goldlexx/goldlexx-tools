@@ -39,6 +39,11 @@ for(const entry of config)includes(base+'legal-sources/'+entry.name,'Source link
 if(!process.argv.includes('--notices-only')){
  const manifest=JSON.parse(await read('legal-sources/manifest.json'));
  assert.match(manifest.applicationCommit,/^[a-f0-9]{40}$/);
+ const sourceUrl='https://github.com/goldlexx/goldlexx-tools/tree/'+manifest.applicationCommit;
+ includes('Immutable repository reference: '+sourceUrl,'Published application repository and revision');
+ const application=manifest.sources.find(e=>e.name==='goldlexx-'+manifest.applicationCommit+'.tar.gz');
+ assert.equal(application?.url,sourceUrl,'Application archive provenance');
+ assert.equal(application?.revision,manifest.applicationCommit,'Application archive revision');
  const expected=[...config.map(x=>x.name),'goldlexx-'+manifest.applicationCommit+'.tar.gz'];
  assert.deepEqual(manifest.sources.map(e=>e.name).sort(),expected.sort());
  for(const e of manifest.sources){

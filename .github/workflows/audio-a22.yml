@@ -40,6 +40,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: node qa/audio/a22-usability-browser.mjs
+      - name: Restore disposed AUDIO workspaces from browser history
+        if: matrix.browser == 'chromium'
+        run: node qa/audio/workspace-history-browser.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:

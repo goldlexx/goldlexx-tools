@@ -35,6 +35,11 @@ bindAudioVolume(lang);
 bindAudioSpeed(lang);
 bindAudioRecorder(lang);
 bindAudioMetadata(lang);
+// Audio workspaces dispose workers and revoke local media on pagehide.
+// Reinitialize the workspace when browser history restores that disposed page.
+if(document.querySelector('[data-audio-tool]')){
+  window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+}
 for(const picker of document.querySelectorAll<HTMLLabelElement>('.audio-file-picker')){
   const input=picker.querySelector<HTMLInputElement>('input[type="file"]')!;
   bindDrop(picker,files=>{

@@ -80,7 +80,8 @@ export function searchTools(lang:Lang,base:string,query:string,preferred:Directi
     :preferred==='audio'?[...audio,...photos,...docs,...video]
     :preferred==='video'?[...video,...photos,...docs,...audio]
     :[...photos,...docs,...audio,...video];
-  const words=catalogSearchText(query,lang).split(/\s+/).filter(Boolean);
+  // A standalone typographic dash separates the title and format on cross-link cards.
+  const words=catalogSearchText(query,lang).split(/\s+/).filter(word=>word&&word!=='—'&&word!=='–');
   return ordered.filter((item,index)=>ordered.findIndex(candidate=>candidate.id===item.id)===index&&
     words.every(word=>catalogSearchText(item.searchText+' '+item.id+' '+(keywords[item.id]??'')+
       (item.direction==='documents'?' pdf пдф':item.direction==='video'?' видео video':item.direction==='audio'?' аудио audio звук sound':' изображения photo image'),lang).includes(word)));

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Production-like local builds only. No publish, secrets, or uploads.
 set -euo pipefail
+# Git Bash must pass the web base to Node unchanged, including a bare slash.
+if [[ "${MSYS2_ENV_CONV_EXCL:-}" != '*' ]]; then
+  export MSYS2_ENV_CONV_EXCL="${MSYS2_ENV_CONV_EXCL:+${MSYS2_ENV_CONV_EXCL};}IMAGE_TOOLS_BASE"
+fi
 export IMAGE_TOOLS_BASE=/ IMAGE_TOOLS_READY_DIRECTIONS=photo,documents,audio,video
 unset IMAGE_TOOLS_DIRECTION IMAGE_TOOLS_PREVIEW IMAGE_TOOLS_PORTAL_STATIC_ORIGIN SITE_ORIGIN VITE_YM_ID
 unset AUDIO_PRODUCTION VIDEO_PRODUCTION

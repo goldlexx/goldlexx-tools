@@ -50,6 +50,50 @@ try{
       let peak=0;for(let i=0;i<pcm.length;i+=2)peak=Math.max(peak,Math.abs(pcm.readInt16LE(i)));
       assert.ok(peak>1000,'decoded audio cannot be silent');
     }
+    // Duration and PTS alone miss encoders that silently cut off the last ~50 ms.
+    // Probe a non-frame-aligned end and an independent 44.1 kHz ringtone cut.
+    for (const [kind,rate,channels,duration] of [['m4a',48000,1,2.257],['m4r',44100,2,1.103]]) {
+      const ring=kind==='m4r', route=ring?'ringtone':'convert';
+      const source=join(dir,'tail-'+kind+'.wav'),target=join(dir,name+'-tail.'+kind);
+      const tone="aevalsrc='0.16*sin(2*PI*(170*t+700*t*t))+if(between(t,"+(duration-.03)+","+duration+"),0.3*sin(2*PI*5500*t),0)':s="+rate+":d="+(duration+(ring ? 0.4 : 0));
+      execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i',tone,'-ac',String(channels),'-c:a','pcm_s16le',source]);
+      await page.goto(origin+'/en/'+route+'/');
+      await page.locator('#audio-file').setInputFiles(source);
+      const run=page.locator(ring?'#audio-trim-run':'#audio-convert-run');
+      await page.waitForFunction(s=>!document.querySelector(s).disabled,ring?'#audio-trim-run':'#audio-convert-run');
+      if(ring){
+        await page.locator('#audio-trim-end').fill(String(duration));
+        // Keep the normal fade test above. This marker probe needs an unattenuated tail.
+        await page.locator('#audio-fade-out').fill('0');
+      }
+      await page.locator(ring?'#audio-ringtone-format':'#audio-output-format').selectOption(kind);
+      await run.click();
+      const button=page.locator(ring?'#audio-trim-download':'#audio-download');
+      await button.waitFor({state:'visible',timeout:60000});
+      const [download]=await Promise.all([page.waitForEvent('download'),button.click()]);
+      await download.saveAs(target);
+      const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_packets','-show_streams','-of','json',target]));
+      const [stream]=info.streams;
+      assert.equal(stream.codec_name,'aac');assert.equal(stream.profile,'LC');
+      assert.equal(+stream.sample_rate,rate);assert.equal(stream.channels,channels);
+      for(const field of ['pts','dts'])assert.ok(info.packets.every((p,i,all)=>Number.isFinite(p[field])&&(!i||p[field]-all[i-1][field]===1024)),field);
+      const pcm=execFileSync('ffmpeg',['-v','error','-xerror','-i',target,'-ac','1','-f','f32le','-']);
+      const end=Math.round(duration*rate),length=pcm.length/4;
+      // Analyze the intended end, not the end of any codec padding.
+      const marker=(stop)=>{
+        const count=Math.round(rate*.015);
+        let x=0,y=0;
+        for(let i=stop-count;i<stop;i++){
+          const phase=2*Math.PI*5500*i/rate, sample=i<length?pcm.readFloatLE(i*4):0;
+          x+=sample*Math.cos(phase);y+=sample*Math.sin(phase);
+        }
+        return 2*Math.hypot(x,y)/count;
+      };
+      const last=marker(end),control=marker(end-Math.round(.06*rate));
+      console.log(JSON.stringify({name,kind,rate,channels,duration,end,length,last,control,firstPTS:info.packets[0].pts,packets:info.packets.length}));
+      assert.ok(last>.10&&control<.01,'AAC must retain the final 5.5 kHz marker at its expected time');
+      assert.ok(length>=end&&length-end<1024,'decoded length must cover the source and end within one AAC frame');
+    }
     assert.deepEqual(external,[]);assert.deepEqual(uploads,[]);
     console.log('A20 '+name+': M4A and M4R valid AAC-LC audio, increasing PTS, duration, download and privacy passed');
     await browser.close();browser=undefined;

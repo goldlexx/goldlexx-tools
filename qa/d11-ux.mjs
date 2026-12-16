@@ -74,11 +74,11 @@ export async function verifyD11Ux(page, url) {
     await page.goto(url + prefix + '/documents/pdf-compress-target/');
     await page.locator('[data-doc-input]').setInputFiles({ name: 'target.pdf', mimeType: 'application/pdf', buffer: pdf });
     await page.locator('[data-doc-unit]').waitFor();
-    const units = prefix ? /KB or MB/ : /КиБ или МиБ/;
+    const units = prefix ? /KiB or MiB/ : /КиБ или МиБ/;
     assert.equal(await page.locator('#tool-title').innerText(), prefix ? 'Compress PDF to a target size' : 'Сжатие PDF до заданного размера');
     assert.match(await page.locator('.workspace-intro').innerText(), units);
     assert.match(await page.locator('meta[name="description"]').getAttribute('content'), units);
-    assert.deepEqual(await page.locator('[data-doc-unit] option').allTextContents(), prefix ? ['MB', 'KB'] : ['МиБ', 'КиБ']);
+    assert.deepEqual(await page.locator('[data-doc-unit] option').allTextContents(), prefix ? ['MiB', 'KiB'] : ['МиБ', 'КиБ']);
     await page.locator('[data-doc-target]').fill('1');
     for (const [unit, bytes] of [['KiB', '1024'], ['MiB', '1048576']]) {
       await page.locator('[data-doc-unit]').selectOption(unit);

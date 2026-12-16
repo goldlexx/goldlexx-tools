@@ -30,8 +30,8 @@ for(const b of ['/','/image-tools/'])for(const lang of ['ru','en']){
  assert.equal(photos.find(x=>x.id==='collage')?.title,lang==='ru'?'Объединение фото в коллаж':'Photo Collage Maker');
  assert.equal(docs.find(x=>x.id==='pdf-protect')?.meta,lang==='ru'?'Отдельный пароль владельца':'Separate owner password');
  assert.equal(docs.find(x=>x.id==='pdf-unlock')?.meta,lang==='ru'?'Подбор пароля не выполняется':'No password guessing');
- assert.equal(getLocale(lang).units.KiB,lang==='ru'?'КиБ':'KB');
- assert.equal(getLocale(lang).units.MiB,lang==='ru'?'МиБ':'MB');
+ assert.equal(getLocale(lang).units.KiB,lang==='ru'?'КиБ':'KiB');
+ assert.equal(getLocale(lang).units.MiB,lang==='ru'?'МиБ':'MiB');
  assert.deepEqual(featured.map(x=>x.id),expected);assert.equal(compact.length,11);assert.equal(compact[0].id,'pdf-split');assert(compact.some(x=>x.id==='pdf-protect'));assert.equal(new Set(docs.map(x=>x.href)).size,15);
  assert.equal(photos.length,15);assert.equal(photos.filter(x=>x.featured).length,4);
  assert.equal(docs.find(x=>x.id==='photo-to-pdf').href,b.slice(0,-1)+localizedToolPath('photo-to-pdf',lang));

@@ -21,7 +21,7 @@ const copy = {
     groups:'Explore by file type', common:'Popular tools', planned:'In development', count:(n:number)=>`${n} tools`, video:'Convert, compress, trim and merge videos, create GIFs and extract audio.',
     images:'Compress, crop, resize, and convert images.', documents:'Merge, compress, split, and protect PDFs.', audio:'Convert, trim, merge, adjust volume and change audio speed.',
     benefits:['Files stay on your device','Free, no account needed','Offline once components are saved'],
-    faq:[['Are files uploaded to a server?','No. The tools process files in your browser.'],['Do I need an account?','No. Every available tool is free and ready to use.'],['Can I work offline?','Yes, once the site has loaded. For PDF tools, select Prepare offline while you are still connected.']]},
+    faq:[['Are files uploaded to a server?','No. The tools process files in your browser.'],['Do I need an account?','No. Every available tool is free and ready to use.'],['Can I work offline?','While online, open the tool you need and let it finish loading. For PDFs, select Prepare offline and wait for confirmation. Repeat these steps if you clear the cache.']]},
 } as const;
 
 export interface SiteVerification {

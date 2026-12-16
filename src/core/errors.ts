@@ -61,7 +61,7 @@ const messagesRu: Record<ErrorCode, string> = {
 
 const messagesEn: Record<ErrorCode, string> = {
   'empty-file': 'File is empty.',
-  'file-too-large': 'File exceeds 50 MB.',
+  'file-too-large': 'File exceeds 50 MiB.',
   'file-limit': 'Maximum file count reached for this tool.',
   'unsupported-format': 'File format is not supported by this tool.',
   'file-read': 'Could not read the file.',
@@ -113,7 +113,7 @@ const messagesEn: Record<ErrorCode, string> = {
   'codec-load-failed': 'Could not load the processing codec (WASM). Check your connection and try again.',
   'worker-resize-required': 'In this browser, select a max width that keeps output at 4 MP or less (start with 1200 px).',
   'width-required': 'Photo exceeds 12 MP. Select a smaller output width explicitly.',
-  'result-limit': 'Total retained output exceeded 128 MB. Download finished files and process the rest in smaller batches.',
+  'result-limit': 'Total retained output exceeded 128 MiB. Download finished files and process the rest in smaller batches.',
 };
 
 export function describeIssue(issue: FileIssue, lang: Lang = 'ru') {

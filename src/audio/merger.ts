@@ -25,7 +25,7 @@ const messages = {
     checking:'Checking file',ready:'Files are ready to merge.',working:'Merging recordings in your browser…',
     done:'The merged recording is ready to download.',noFiles:'Choose audio files first.',
     atLeast:'Choose at least two audio files.',tooMany:'You can merge up to 20 files at a time.',
-    tooLarge:'The total size of selected files must not exceed 128 MB.',
+    tooLarge:'The total size of selected files must not exceed 128 MiB.',
     invalid:'Could not read this audio file. Check its format and integrity.',
     unsupported:'This format or audio codec is not supported by this browser.',
     limits:'The merged file exceeds local processing limits. Reduce the number or duration of files.',

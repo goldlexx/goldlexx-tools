@@ -48,7 +48,7 @@ export async function buildFormats(direction, dist, base, origin, production=tru
         const url=origin+base;
         const href='../'+route+'/'+(to==='pdf'?'':'#output-'+to);
         const label=ru?'Открыть инструмент':'Open tool';
-        const step=ru?'Выберите файл '+from.toUpperCase()+', запустите обработку и скачайте результат в формате '+to.toUpperCase()+'.':'Choose a '+from.toUpperCase()+' file, run the tool and download the '+to.toUpperCase()+' result.';
+        const step=ru?'Выберите файл '+from.toUpperCase()+', запустите обработку и скачайте результат в формате '+to.toUpperCase()+'.':'Choose your '+from.toUpperCase()+' file, run the tool and download the '+to.toUpperCase()+' result.';
         await mkdir(new URL(path,dist),{recursive:true});
         await writeFile(new URL(path+'index.html',dist),`<!doctype html>
 <html lang="${lang}" data-theme="light" data-direction="${dir}"><head>

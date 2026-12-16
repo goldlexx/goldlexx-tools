@@ -104,7 +104,7 @@ export const documentFaq = {
     ['Are the tools free?', 'Yes. All available tools are free, without registration or subscriptions.'],
     ['Are documents uploaded to a server?', 'No. Documents and passwords are processed on your device. Document workspaces do not use analytics or store your files in browser storage.'],
     ['Can I work offline?', 'While online, open the PDF tool you need, select “Prepare offline,” and wait for confirmation. The browser saves the processing components. Documents and passwords are never cached. If you clear the cache, prepare the tool again.'],
-    ['What limits apply?', 'Limits depend on the operation: up to 100 PDF pages, up to 8 files and 128 MB total for merging, and 32 to 128 MB depending on the tool. Memory and output-size limits apply. Signed PDFs are not rewritten; damaged or unsupported structures may be rejected. Check each tool for its exact limits.'],
+    ['What limits apply?', 'Limits depend on the operation: up to 100 PDF pages, up to 8 files and 128 MiB total for merging, and 32 to 128 MiB depending on the tool. Memory and output-size limits apply. Signed PDFs are not rewritten; damaged or unsupported structures may be rejected. Check each tool for its exact limits.'],
     ['Can I remove a PDF password?', 'Yes, if you know a valid password. The tool removes supported encryption from a new copy, does not guess passwords, and does not rewrite signed PDFs.'],
     ['Is the original document quality preserved?', 'Page operations do not rasterize original content, and structural compression does not reduce image quality. If you choose lossy JPEG compression, quality may decrease. PDF-to-image conversion depends on the chosen resolution and format. Always keep the original.'],
   ],

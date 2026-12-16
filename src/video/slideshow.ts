@@ -65,7 +65,7 @@ export function bindSlideshow(lang: 'ru' | 'en') {
     if (active || !files.length) return;
     const all = [...photos.map(item => item.file), ...files];
     if (all.length > maxFiles || all.some(file => !file.size || file.size > maxFileBytes || !(merge ? /\.(mp4|m4v|mov|mkv|webm|ts)$/i : /\.(jpe?g|png|webp)$/i).test(file.name)) || all.reduce((n, file) => n + file.size, 0) > slideshowLimits.maxTotalBytes) {
-      setStatus(merge ? (ru ? 'Выберите до 10 видео, до 32 МиБ каждое и 100 МиБ суммарно.' : 'Choose up to 10 videos, up to 32 MB each and 100 MB total.') : ru ? 'Выберите до 20 JPEG, PNG или WebP, до 20 МиБ каждый и 100 МиБ суммарно.' : 'Choose up to 20 JPEG, PNG or WebP files, up to 20 MB each and 100 MB total.', 'error'); return;
+      setStatus(merge ? (ru ? 'Выберите до 10 видео, до 32 МиБ каждое и 100 МиБ суммарно.' : 'Choose up to 10 videos, up to 32 MiB each and 100 MiB total.') : ru ? 'Выберите до 20 JPEG, PNG или WebP, до 20 МиБ каждый и 100 МиБ суммарно.' : 'Choose up to 20 JPEG, PNG or WebP files, up to 20 MiB each and 100 MiB total.', 'error'); return;
     }
     for (const file of files) photos.push({ file, url: URL.createObjectURL(file) });
     invalidate(); render();
@@ -85,11 +85,11 @@ export function bindSlideshow(lang: 'ru' | 'en') {
       const result = merge ? await dispatcher.merge(files, format.value as VideoOutputFormatId, { width: opts.width, height: opts.height, fit: opts.fit }, controller.signal, onProgress) : await dispatcher.slideshow(files, format.value as VideoOutputFormatId, opts, controller.signal, onProgress);
       if (controller.signal.aborted) { setStatus(ru ? 'Отменено.' : 'Cancelled.', 'idle'); return; }
       resultUrl = URL.createObjectURL(result.file); preview.src = resultUrl; preview.load(); download.href = resultUrl; download.download = result.fileName;
-      required('video-slideshow-details').textContent = (result.size / 1024 ** 2).toFixed(2) + (ru ? ' МиБ' : ' MB');
+      required('video-slideshow-details').textContent = (result.size / 1024 ** 2).toFixed(2) + (ru ? ' МиБ' : ' MiB');
       resultPanel.hidden = false; setStatus(ru ? 'Видео готово.' : 'Video ready.', 'ready');
     } catch (error) {
       const code = error instanceof VideoError ? error.code : '';
-      const messages: Record<string, string> = { 'cancelled': ru ? 'Отменено.' : 'Cancelled.', 'input-invalid': merge ? (ru ? 'Не удалось прочитать один из клипов.' : 'Could not read one of the clips.') : ru ? 'Не удалось прочитать одну из фотографий.' : 'Could not read one of the photos.', 'tracks-unavailable': ru ? 'Поддерживаются одна видеодорожка и до одной моно- или стереодорожки в каждом клипе.' : 'Each clip must have one video track and at most one mono or stereo audio track.', 'limits': ru ? 'Превышен лимит размера, разрешения или длительности.' : 'Size, resolution or duration limit exceeded.', 'codec-unavailable': ru ? 'Браузер не поддерживает выбранный видеокодек. Попробуйте другой формат.' : 'The browser cannot encode this format. Try another format.', 'output-limit': ru ? 'Результат больше 64 МиБ. Уменьшите разрешение или длительность.' : 'Output exceeds 64 MB. Reduce resolution or duration.' };
+      const messages: Record<string, string> = { 'cancelled': ru ? 'Отменено.' : 'Cancelled.', 'input-invalid': merge ? (ru ? 'Не удалось прочитать один из клипов.' : 'Could not read one of the clips.') : ru ? 'Не удалось прочитать одну из фотографий.' : 'Could not read one of the photos.', 'tracks-unavailable': ru ? 'Поддерживаются одна видеодорожка и до одной моно- или стереодорожки в каждом клипе.' : 'Each clip must have one video track and at most one mono or stereo audio track.', 'limits': ru ? 'Превышен лимит размера, разрешения или длительности.' : 'Size, resolution or duration limit exceeded.', 'codec-unavailable': ru ? 'Браузер не поддерживает выбранный видеокодек. Попробуйте другой формат.' : 'The browser cannot encode this format. Try another format.', 'output-limit': ru ? 'Результат больше 64 МиБ. Уменьшите разрешение или длительность.' : 'Output exceeds 64 MiB. Reduce resolution or duration.' };
       setStatus(messages[code] ?? (ru ? 'Не удалось создать видео.' : 'Could not create the video.'), code === 'cancelled' ? 'idle' : 'error');
     } finally { active = undefined; progress.hidden = true; refresh(); }
   });

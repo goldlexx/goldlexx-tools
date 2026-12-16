@@ -373,7 +373,7 @@ function renderStandaloneNotFound() {
     .join('\n  ');
   const privacyMeta = includePortal ? '' : `\n  ${documentPrivacyHead}`;
   return `<!doctype html>
-<html lang="ru" data-direction="${includePortal ? 'portal' : 'documents'}" data-theme="light">
+<html lang="ru" data-direction="${includePortal ? 'portal' : 'documents'}" data-theme="system">
 <head>
   <meta charset="UTF-8">${privacyMeta}
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

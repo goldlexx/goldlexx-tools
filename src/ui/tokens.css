@@ -120,3 +120,26 @@
   --accent-ink: #042f2e;
   --accent-soft: #123332;
 }
+
+/* Script-free portal and DOCUMENTS 404 pages follow the OS, not app storage. */
+:root[data-theme="system"] { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --bg-canvas: #0b1118;
+    --bg-surface: #131c26;
+    --bg-subtle: #1c2733;
+    --ink-primary: #f1f5f9;
+    --border: #273545;
+    --border-strong: #3e5268;
+    --accent: #38bdf8;
+    --accent-hover: #7dd3fc;
+    --accent-ink: #082f49;
+    --accent-soft: #132c42;
+  }
+  :root[data-direction="documents"][data-theme="system"] {
+    --accent: #c4a0ff;
+    --accent-hover: #ddc5ff;
+    --accent-ink: #241337;
+    --accent-soft: #35244b;
+  }
+}

@@ -183,6 +183,7 @@ if (process.argv.includes('--artifacts')) {
     assert.match(notFound, /name="viewport"/, `${mode} 404 viewport`);
     assert.match(notFound, /name="robots"\s+content="noindex,nofollow"/, `${mode} 404 robots`);
     assert.match(notFound, /<link rel="stylesheet"/, `${mode} 404 stylesheet`);
+    if (mode === "portal" || mode === "documents") assert.match(notFound, /data-theme="system"/, mode + " script-free 404 theme");
 
     const files = (await readdir(dir, { recursive: true, withFileTypes: true }))
       .filter(file => file.isFile()).map(file => join(file.parentPath, file.name));

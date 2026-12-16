@@ -124,5 +124,7 @@
 .video-work-actions .btn, .video-split-list .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .video-split-list, .video-split-list li { grid-template-columns: minmax(0, 1fr); }
 #overlay { min-width: 0; margin: 0; border: 0; padding: 0; }
+/* Force WebKit to recalculate the legend when the viewport shrinks; retain the settings column cap. */
+#overlay > legend { max-width: min(100%, 100vw, 560px); }
 #overlay input, #layer-frame { max-width: 100%; min-width: 0; }
 #layer-frame { width: 100%; height: auto; }

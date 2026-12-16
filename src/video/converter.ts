@@ -212,11 +212,15 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       ? label + (lang === 'ru' ? ' · проход ' : ' · pass ') + value.pass
       : label;
   };
+  const invalidateCompression = () => {
+    releaseResult();
+    if (selectedFile) setStatus(t.converterSelected, 'idle');
+  };
   quality?.addEventListener('change',()=>{
     required('target-wrap').hidden=quality.value!=='target';
-    releaseResult();
+    invalidateCompression();
   });
-  target?.addEventListener('input',releaseResult);
+  target?.addEventListener('input', invalidateCompression);
   const readLayer = layer && source ? overlayPreview(layer,source,lang==='ru',releaseResult) : null;
   for (const field of [rotateAngle, rotateMirror]) field?.addEventListener('change', () => {
     releaseResult();
@@ -462,7 +466,13 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       download.textContent = t.converterDownload + ' (' + formatBytes(result.size, lang) + ')';
       resultPanel.hidden = false;
       progress.value = 100;
-      setStatus(t.converterReady, 'ready');
+      if (targetBytes !== undefined && result.size > targetBytes) {
+        setStatus(lang === 'ru'
+          ? `Лимит не достигнут. Доступный для скачивания файл больше цели: ${result.size} Б вместо ${targetBytes} Б. Попробуйте увеличить лимит.`
+          : `Target not met. The available download exceeds the limit: ${result.size} B instead of ${targetBytes} B. Try increasing the limit.`, 'error');
+      } else {
+        setStatus(t.converterReady, 'ready');
+      }
     } catch (error) {
       releaseResult();
       const invalid = error instanceof VideoError && ['limits','input-invalid','tracks-unavailable'].includes(error.code);

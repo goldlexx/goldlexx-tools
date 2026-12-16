@@ -149,8 +149,21 @@ async function run({ target, sound = true, mode = 'target', format = 'webm', lan
       assert.ok(label.includes('(' + result.bytes + ' / ' + target + ' B)'));
       const over = result.bytes > target;
       assert.equal(over, expectOvershoot, label);
+      const message = await status.innerText();
+      assert.equal(await status.getAttribute('data-state'), over ? 'error' : 'ready');
+      if (over) {
+        assert.match(message, lang === 'ru' ? /Лимит не достигнут/ : /Target not met/);
+        assert.doesNotMatch(message, /Done|Готово/i);
+        assert.ok(message.includes(String(result.bytes)) && message.includes(String(target)));
+      }
+      console.log(JSON.stringify({ target, message }));
       assert.match(label, over ? /Over target|Цель превышена/ : /Within target|В пределах цели/);
     } else assert.doesNotMatch(label, /target|цели/u);
+    if (mode === 'target' && (expectOvershoot || cancel)) {
+      await page.locator('#target-mb').fill('0.3');
+      assert.equal(await status.getAttribute('data-state'), 'idle');
+      assert.equal(await download.isVisible(), false);
+    }
     const nextFormat = format === 'webm' ? 'mp4' : 'webm';
     await page.locator('#video-converter-format').selectOption(nextFormat);
     assert.equal(await download.isVisible(), false, 'Changing format must hide the old result.');
@@ -188,6 +201,7 @@ try {
   await run({ target: 450_000, format: 'mp4', probeAac: true, expectPasses: [1] });
   await run({ target: 450_000, format: 'mp4', sound: false, expectPasses: [1] });
   await run({ target: 80_000, expectPasses: [1, 2], expectOvershoot: true });
+  await run({ target: 80_000, lang: 'ru', expectPasses: [1, 2], expectOvershoot: true });
   await run({ target: 100_000, fault: 'memory', expectPasses: [1, 2] });
   await run({ target: 100_000, fault: 'second-encoder', expectPasses: [1, 2], expectOvershoot: true });
   for (const mode of ['low', 'medium', 'high']) await run({ mode });

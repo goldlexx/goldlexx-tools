@@ -174,7 +174,13 @@ async function release(){
     const path=await save(filename+'.'+format);
     return tracks(input,path,dims);
   };
-  // First check the failure paths against an initially empty origin.
+  await entry(avc,'subtitles');
+  for (const [label,body,offset] of [['empty','',0],['empty offset',head+baseCue,''],['too low',head+baseCue,-61],['invalid time',head+'00:00.xyz --> 00:01.100\nText',0]]) {
+    await caption(body,offset);
+    await save(label,/Check overlay|Check text|offset/i);
+    await empty();
+  }
+  // Check other failure paths with a fresh page.
   await entry(avc,'subtitles');
   for(const [name,offset] of [['outside left',-3],['outside right',3]]) {
     await caption(head+baseCue,offset);
@@ -228,4 +234,19 @@ async function release(){
   assertRange(await standard(pcm,'avc-pcm-mov',{format:'webm'}),inRange);
   const shifted=await standard(offset,'first-pts');
   assertRange(shifted,inRange);
+  assertRange(await standard(avc,'last-frame',{text:head+'00:02.980 --> 00:03.200\nLAST'}),(_,i)=>i===89);
+  const png=url('half.png');
+  ff('-f','lavfi','-i','color=white:s=80x40,format=rgba,drawbox=x=0:y=0:w=40:h=40:c=black@0:t=fill:replace=1','-frames:v','1',png);
+  for(const [w,h,pos,scale,opacity] of [[320,180,'tl',20,50],[640,360,'br',40,100],[180,320,'center',30,75]]) {
+    const inp=source(pos+'.mp4',w+'x'+h,15,3);
+    await entry(inp);await page.setInputFiles('#layer-file',png);
+    await page.selectOption('#layer-position',pos);
+    for(const [id,value] of [['scale',scale],['opacity',opacity]])await page.locator('#layer-'+id).evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}))},value);
+    const out=await save('logo-'+pos+'.mp4');await tracks(inp,out,[w,h]);
+    const g=data(out,'gray'),width=w*scale/100,height=width/2;
+    const x=pos==='center'?(w-width)/2:pos==='tl'?w*.04:.96*w-width,y=pos==='center'?(h-height)/2:pos==='tl'?h*.05:.95*h-height;
+    const at=p=>g[Math.round(y+height/2)*w+Math.round(x+width*p)];
+    console.log({pos,opacity,transparent:at(.25),white:at(.75)});
+    assert.ok(at(.25)<10 && Math.abs(at(.75)-255*opacity/100)<10);
+  }
 }

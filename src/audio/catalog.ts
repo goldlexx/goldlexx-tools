@@ -131,7 +131,7 @@ export function audioRecorderContent(lang:Lang,base:string){
   const t=copy[lang],r=recordCopy(lang);
   return audioWorkspaceShell(lang,base,'record',r.title,r.description,
     '<h2 id="audio-file-heading">'+esc(r.heading)+'</h2>'+
-    '<div class="audio-trim-controls"><p class="audio-record-clock" id="audio-record-time" aria-label="'+esc(r.time)+'" aria-live="off">00:00</p><p>'+esc(r.hint)+'</p></div>'+
+    '<div class="audio-trim-controls"><div class="audio-record-clock" id="audio-record-time" role="timer" aria-label="'+esc(r.time)+'" aria-live="off">00:00</div><p>'+esc(r.hint)+'</p></div>'+
     '<div class="audio-converter-actions"><button type="button" class="btn btn--primary" id="audio-record-start" disabled>'+esc(r.start)+'</button><button type="button" class="btn btn--secondary" id="audio-record-pause" disabled>'+esc(r.pause)+'</button><button type="button" class="btn btn--secondary" id="audio-record-stop" disabled>'+esc(r.stop)+'</button></div>'+
     '<p id="audio-status" class="audio-status" role="status" aria-live="polite"></p>'+
     '<section id="audio-record-result" class="audio-result" aria-labelledby="audio-result-heading" hidden><h2 id="audio-result-heading">'+esc(t.output)+'</h2><p id="audio-result-details"></p><audio id="audio-record-preview" controls preload="metadata"></audio><button type="button" class="btn btn--primary" id="audio-record-download">'+esc(t.download)+'</button></section>');

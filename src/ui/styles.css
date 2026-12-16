@@ -1114,3 +1114,15 @@ a.direction-card:hover { border-color: var(--direction-ink); }
   .ecosystem-header .qnav-btn { padding-inline: 8px; white-space: nowrap; }
   .ecosystem-header .header-right, .ecosystem-header .desktop-settings { gap: 4px; }
 }
+
+/* Input boundaries convey editability; leave decorative card borders unchanged. */
+:where(input:not([type]), input:is([type=text], [type=number], [type=password], [type=search], [type=url], [type=email]), textarea, select) {
+  --border: var(--ink-muted);
+  --border-strong: var(--ink-muted);
+}
+.search-shortcut {
+  display: flex; align-items: center; gap: 8px; min-height: 36px;
+  margin-top: 6px; padding: 4px; background: transparent; border: 0;
+  color: var(--ink-secondary); font-size: .875rem; text-align: start;
+}
+.search-shortcut span { color: var(--accent); font-weight: 700; }

@@ -77,7 +77,7 @@ try {
             const response = await p.goto(url + path);
             assert.equal(response.status(), 200);
             assert.equal(p.url(), url + path);
-            const title = slug.toUpperCase().replace('-TO-', lang === 'ru' ? ' в ' : ' to ');
+            const title = slug.toUpperCase().replace('WEBP', 'WebP').replace('WEBM', 'WebM').replace('-TO-', lang === 'ru' ? ' в ' : ' to ');
             assert.equal(await p.locator('h1').innerText(), title);
             assert.equal(await p.title(), title + ' | GOLDLEXX');
             const desc = await p.locator('meta[name=description]').getAttribute('content');

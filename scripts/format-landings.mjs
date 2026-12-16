@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { formats, formatLinks } from '../src/format-links.ts';
+import { formats, formatLinks, displayFormat } from '../src/format-links.ts';
 
 import { renderHeader, renderFooter } from '../src/ui/shell.ts';
 import { documentPrivacyHead } from '../src/documents/privacy.ts';
@@ -42,13 +42,13 @@ export async function buildFormats(direction, dist, base, origin, production=tru
       const styles=html.match(/<link rel="stylesheet"[^>]*>/g).join('\n');
       for(const slug of slugs){
         const [from,to]=slug.split('-to-');
-        const title=from.toUpperCase()+(ru?' в ':' to ')+to.toUpperCase();
+        const title=displayFormat(from)+(ru?' в ':' to ')+displayFormat(to);
         const note=notes[slug][ru?0:1];
         const path=prefix+slug+'/';
         const url=origin+base;
         const href='../'+route+'/'+(to==='pdf'?'':'#output-'+to);
         const label=ru?'Открыть инструмент':'Open tool';
-        const step=ru?'Выберите файл '+from.toUpperCase()+', запустите обработку и скачайте результат в формате '+to.toUpperCase()+'.':'Choose your '+from.toUpperCase()+' file, run the tool and download the '+to.toUpperCase()+' result.';
+        const step=ru?'Выберите файл '+displayFormat(from)+', запустите обработку и скачайте результат в формате '+displayFormat(to)+'.':'Choose your '+displayFormat(from)+' file, run the tool and download the '+displayFormat(to)+' result.';
         await mkdir(new URL(path,dist),{recursive:true});
         await writeFile(new URL(path+'index.html',dist),`<!doctype html>
 <html lang="${lang}" data-theme="light" data-direction="${dir}"><head>

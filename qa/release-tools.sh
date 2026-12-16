@@ -34,7 +34,10 @@ for group in "$@"; do
       node qa/platform-sw-privacy.mjs dist-photo dist-documents dist-audio dist-video dist-portal dist
       node qa/stage3-order.mjs
       ;;
-    fixtures) node qa/release-fixtures.mjs ;;
+    fixtures)
+      node qa/release-fixtures.mjs
+      node qa/document-feedback.mjs
+      ;;
     avif) node qa/avif-offline.mjs ;;
     audio)
       (

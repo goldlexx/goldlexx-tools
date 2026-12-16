@@ -5,10 +5,14 @@ export const formats = {
   video: { converter: ['mov-to-mp4','mp4-to-webm'] },
 };
 
+export function displayFormat(value:string) {
+  return value === 'webp' ? 'WebP' : value === 'webm' ? 'WebM' : value.toUpperCase();
+}
+
 export function formatLinks(route:string, slugs:string[], lang:string) {
   const up = '../'.repeat(route.split('/').length);
   return `<nav class="container workspace-help" aria-label="${lang==='ru'?'Форматы':'Formats'}">${slugs.map(slug =>
-    `<a class="btn btn--ghost btn--sm" href="${up}${slug}/">${slug.toUpperCase().replace('-TO-', ' → ')}</a>`).join(' ')}</nav>`;
+    `<a class="btn btn--ghost btn--sm" href="${up}${slug}/">${slug.split('-to-').map(displayFormat).join(' → ')}</a>`).join(' ')}</nav>`;
 }
 
 // A fragment is never part of a canonical URL or sent with the HTTP request.

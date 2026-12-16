@@ -212,27 +212,25 @@ export function bindVideoConverter(lang: 'ru' | 'en') {
       ? label + (lang === 'ru' ? ' · проход ' : ' · pass ') + value.pass
       : label;
   };
-  const invalidateCompression = () => {
+  const invalidateResult = () => {
     releaseResult();
     if (selectedFile) setStatus(t.converterSelected, 'idle');
   };
   quality?.addEventListener('change',()=>{
     required('target-wrap').hidden=quality.value!=='target';
-    invalidateCompression();
+    invalidateResult();
   });
-  target?.addEventListener('input', invalidateCompression);
-  const readLayer = layer && source ? overlayPreview(layer,source,lang==='ru',releaseResult) : null;
-  for (const field of [rotateAngle, rotateMirror]) field?.addEventListener('change', () => {
-    releaseResult();
-    if (selectedFile) setStatus(t.converterSelected, 'idle');
-  });
-  if (quality || layer || removeAudio || gifVideo || reverse || loopCount || speedFactor || soundFile) format.addEventListener('change', () => {
-    releaseResult();
-    if (selectedFile) setStatus(t.converterSelected, 'idle');
-  });
+  target?.addEventListener('input', invalidateResult);
+  const readLayer = layer && source ? overlayPreview(layer, source, lang === 'ru', invalidateResult) : null;
+  // A download must always correspond to the displayed output settings.
+  for (const field of [format, rotateAngle, rotateMirror, speedFactor, speedAudio, loopCount, resizePreset, resizeFit]) {
+    field?.addEventListener('change', invalidateResult);
+  }
+  for (const field of [trimStart, trimEnd, resizeWidth, resizeHeight, ...cropFields]) {
+    field?.addEventListener('input', invalidateResult);
+  }
+  for (const button of [useStart, useEnd]) button?.addEventListener('click', invalidateResult);
   if (gifVideo) window.addEventListener('pagehide', event => { if (!event.persisted) clearGif(); });
-  for (const field of [speedFactor, speedAudio]) field?.addEventListener('change', () => { releaseResult(); if (selectedFile) setStatus(t.converterSelected, 'idle'); });
-  loopCount?.addEventListener('change', () => { releaseResult(); if (selectedFile) setStatus(t.converterSelected, 'idle'); });
   const refreshStart = () => { start.disabled = !selectedFile || Boolean(active) || Boolean(soundFile && !soundFile.files?.[0]); };
   for (const field of [soundFile, soundMode, soundVolume, originalVolume]) field?.addEventListener('change', () => {
     releaseResult(); if (originalVolume) originalVolume.disabled = soundMode?.value !== 'mix';

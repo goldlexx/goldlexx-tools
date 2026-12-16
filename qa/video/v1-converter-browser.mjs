@@ -95,9 +95,18 @@ try {
   assert.match(await page.locator('#video-converter-file-name').textContent(), /v1-fixture\.webm/);
 
   await page.locator('#video-converter-format').selectOption('webm');
+  await page.locator('#video-converter-start').evaluate(button => {
+    button.scrollIntoView({ block: 'end', behavior: 'instant' });
+    window.scrollBy(0, 8);
+  });
   await page.locator('#video-converter-start').click();
   await page.locator('#video-converter-status[data-state="ready"]').waitFor({ timeout: 120_000 });
   assert.equal(await page.locator('#video-converter-result').isVisible(), true);
+  assert.ok(await page.locator('#video-converter-status').evaluate(line => {
+    const rect = line.getBoundingClientRect();
+    return rect.top >= (document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0)
+      && rect.bottom <= innerHeight && document.activeElement !== line;
+  }), 'Mobile result status must be visible without taking focus');
   assert.match(await page.locator('#video-converter-result-name').textContent(), /\.webm$/);
   const webmCodec = await page.locator('#video-converter-result-video-codec').textContent();
   assert.match(webmCodec, /VP9|VP8/i);
@@ -142,6 +151,11 @@ try {
   assert.equal(await webmDownload.failure(), null);
   const webmBuffer = await readFile(await webmDownload.path());
   assert.ok(webmBuffer.length > 500, 'Downloaded WebM output is empty');
+
+  await page.locator('#video-converter-format').selectOption('mp4');
+  assert.equal(await page.locator('#video-converter-status').getAttribute('data-state'), 'idle');
+  assert.equal(await page.locator('#video-converter-download').getAttribute('href'), null);
+  assert.equal(await page.locator('#video-converter-result').isVisible(), false);
 
   const inspector = await context.newPage();
   await inspector.goto(origin + '/inspector/', { waitUntil: 'networkidle' });

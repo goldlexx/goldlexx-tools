@@ -46,6 +46,7 @@ try {
   await run(process.execPath, ['qa/document-stale-status.mjs']);
   await serve('dist-photo', async url => {
     await run(python, ['qa/photo-pixels.py']);
+    await run(process.execPath, ['qa/photo-cancel.mjs']);
     // First pass extracts the ICO for actual browser decoding on the second pass.
     for (const flags of [[], ['ico']]) {
       await run(process.execPath, ['qa/photo-pixels.mjs', url, ...flags]);

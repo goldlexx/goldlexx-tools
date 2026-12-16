@@ -149,7 +149,7 @@ try{
    await record('merge file counts, keyboard/mouse reorder, removal, PDF download, independent PDF.js comparison',async()=>{
     await page.setViewportSize({width:1024,height:900});await open(page,'pdf-merge');await pick(page,['rich.pdf','small.pdf']);
     const names=()=>page.locator('.doc-file-name').allTextContents();assert.deepEqual(await names(),['rich.pdf','small.pdf']);
-    assert.match(await sel(page,'files').innerText(),/3 pages/);assert.match(await sel(page,'files').innerText(),/1 pages/);
+    assert.match(await sel(page,'files').innerText(),/3 pages/);assert.match(await sel(page,'files').innerText(),/\b1 page\b/);
     await page.locator('[data-index="1"] [data-control="up"]').click();assert.deepEqual(await names(),['small.pdf','rich.pdf']);
     await page.locator('[data-index="0"] [data-control="drag"]').focus();await page.keyboard.press('ArrowDown');assert.deepEqual(await names(),['rich.pdf','small.pdf']);
     const handle=await page.locator('[data-index="1"] [data-control="drag"]').boundingBox(),target=await page.locator('[data-index="0"]').boundingBox();await page.mouse.move(handle.x+handle.width/2,handle.y+handle.height/2);await page.mouse.down();await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:10});await page.mouse.up();assert.deepEqual(await names(),['small.pdf','rich.pdf']);

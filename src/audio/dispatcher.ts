@@ -1,40 +1,18 @@
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult, AudioWorkerRequest, AudioWorkerResponse } from './contracts.ts';
+import { cleanupJobFiles, readOpfsFile } from './opfs-results.ts';
 
 export class AudioError extends Error {
-  constructor(readonly code: AudioErrorCode) { super(code); }
+  readonly code: AudioErrorCode;
+  constructor(code: AudioErrorCode) { super(code); this.code=code; }
 }
 type WorkerFactory = () => Worker;
-const TEMP_DIRECTORY = 'goldlexx-audio-temp';
-async function readOpfsFile(key: string): Promise<{ file: File; cleanup: () => Promise<void> }> {
-  const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
-  const root = await storage.getDirectory();
-  const directory = await root.getDirectoryHandle(TEMP_DIRECTORY);
-  const handle = await directory.getFileHandle(key);
-  const file = await handle.getFile();
-  return { file, cleanup: async () => { await directory.removeEntry(key).catch(() => {}); } };
-}
-// Remove only the terminated job's own files. Retry briefly if a sync handle is
-// still closing after worker termination; do not touch other tabs or jobs.
-async function cleanupJobFiles(jobId:string){
-  if(!/^[a-f0-9-]{36}$/i.test(jobId))return;
-  try{
-    const root=await navigator.storage.getDirectory();
-    const directory=await root.getDirectoryHandle(TEMP_DIRECTORY);
-    for(const extension of ['wav','mp3','ogg','flac','m4a','m4r']){
-      const key='job-'+jobId+'.'+extension;
-      for(let attempt=0;attempt<5;attempt++){
-        try{await directory.removeEntry(key);break;}
-        catch(error){if(error instanceof DOMException&&error.name==='NotFoundError')break;
-          if(attempt<4)await new Promise<void>(resolve=>setTimeout(resolve,100*(attempt+1)));
-        }
-      }
-    }
-  }catch{/* Storage unavailable or already removed. */}
-}
 export class AudioDispatcher {
   private stopActive: (() => void) | undefined;
   private disposed = false;
-  constructor(private readonly createWorker: WorkerFactory = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })) {}
+  private readonly createWorker: WorkerFactory;
+  constructor(createWorker: WorkerFactory = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })) {
+    this.createWorker=createWorker;
+  }
   get busy() { return Boolean(this.stopActive); }
   probe(file: File, signal?: AbortSignal, onProgress?: (progress: AudioProgress) => void, purpose: 'convert' | 'trim' | 'merge' | 'volume' | 'speed' | 'extract' = 'convert'): Promise<AudioInputProfile> {
     return this.request({ type: 'probe', jobId: crypto.randomUUID(), file, purpose }, signal, onProgress);
@@ -141,26 +119,34 @@ export class AudioDispatcher {
           finish(undefined, data.profile as T); return;
         }
         if (data.type === 'complete') {
+          let cleanup: (() => Promise<void>) | undefined;
           try {
-            let cleanup: (() => Promise<void>) | undefined;
             let rawBlob: Blob;
+            let resultStorage:'opfs'|'buffer'=data.output.kind==='opfs'?'opfs':'buffer';
             if (data.output.kind === 'blob') rawBlob = data.output.blob;
-            else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; }
-            if(settled||cancelling){await cleanup?.();finish(new AudioError('cancelled'));return;}
+            else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; resultStorage=stored.storage; }
+            if(settled||cancelling){await cleanup?.().catch(()=>{});cleanup=undefined;finish(new AudioError('cancelled'));return;}
             const expectedMime = (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : (request.type === 'convert-m4a' || request.type === 'ringtone-m4r') ? 'audio/mp4' : request.type === 'convert-flac' ? 'audio/flac' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
             const blob = rawBlob.type === expectedMime ? rawBlob : rawBlob.slice(0,rawBlob.size,expectedMime);
             if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== expectedMime ||
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {
-              await cleanup?.();finish(new AudioError('worker-error')); return;
+              await cleanup?.().catch(()=>{});cleanup=undefined;finish(new AudioError('worker-error')); return;
             }
+            // Small OPFS outputs are materialized in memory and unlinked immediately.
+            // Large outputs remain in OPFS under a cross-tab lock until the owning tool clears them.
             finish(undefined, {
               blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,
               sampleRate: data.sampleRate, channels: data.channels,
               appliedGainDb: data.appliedGainDb, sourcePeakDb: data.sourcePeakDb,
               outputPeakDb: data.outputPeakDb, clippingPrevented: data.clippingPrevented,
-              storage: data.output.kind === 'opfs' ? 'opfs' : 'buffer', cleanup,
+              storage: resultStorage, cleanup,
             } as T);
-          } catch { finish(new AudioError('quota')); }
+          } catch {
+            // If an exception occurs after an OPFS snapshot was opened, release its
+            // reader lock before finish() starts job-file cleanup.
+            await cleanup?.().catch(()=>{});
+            finish(new AudioError('quota'));
+          }
         }
       };
       worker.onerror = event => { event.preventDefault(); finish(new AudioError('worker-error')); };

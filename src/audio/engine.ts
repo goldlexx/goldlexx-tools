@@ -1,7 +1,8 @@
 import type { AudioInputProfile, AudioProgress, AudioStorage } from './contracts.ts';
-import { audioLimits, checkBaselineWav, checkInputSize, checkMergeInputs, checkTrimRange, safeAudioBaseName, isSupportedPcmRate } from './limits.ts';
+import { audioLimits, checkBaselineWav, checkConversionOutputProfile, checkConversionProfile, checkInputSize, checkMergeInputs, checkOutputSize, checkTrimRange, safeAudioBaseName, isSupportedPcmRate, pcmFrameCountForDuration } from './limits.ts';
 import { resolveVolumeGain } from './volume-math.ts';
 import { StreamingWsola } from './wsola.ts';
+import { acquireAudioResultLock } from './opfs-results.ts';
 
 const TEMP_DIRECTORY = 'goldlexx-audio-temp';
 type SyncHandle = {
@@ -52,7 +53,7 @@ function makeBufferWriter(mime: string): OutputWriter {
     storage: 'buffer',
     write(data, position) {
       if (closed) throw new AudioEngineError('processing');
-      if (!Number.isSafeInteger(position) || position < 0 || position + data.byteLength > audioLimits.bufferBytes) throw new AudioEngineError('limits');
+      if (!Number.isSafeInteger(position) || position < 0 || checkOutputSize(position + data.byteLength, 'buffer')) throw new AudioEngineError('limits');
       length = Math.max(length, position + data.byteLength);
       let offset = 0;
       while (offset < data.byteLength) {
@@ -84,36 +85,42 @@ async function makeOpfsWriter(jobId: string, extension: string): Promise<OutputW
   const storage = navigator.storage as unknown as { getDirectory: () => Promise<any> };
   let directory: any, access: SyncHandle | undefined;
   const key = 'job-' + jobId + '.' + extension;
+  const releaseLock=await acquireAudioResultLock(key);
+  let lockReleased=false,closed=false,finished=false;
+  const release=()=>{if(!lockReleased){lockReleased=true;releaseLock();}};
   try {
     const root = await storage.getDirectory();
     directory = await root.getDirectoryHandle(TEMP_DIRECTORY, { create: true });
     const file = await directory.getFileHandle(key, { create: true });
     access = await file.createSyncAccessHandle() as SyncHandle;
     access.truncate(0);
-    let closed = false;
     return {
       storage: 'opfs',
       write(data, position) {
         if (closed || !access) throw new AudioEngineError('processing');
-        if (!Number.isSafeInteger(position) || position < 0 || position + data.byteLength > audioLimits.opfsBytes) throw new AudioEngineError('limits');
+        if (!Number.isSafeInteger(position) || position < 0 || checkOutputSize(position + data.byteLength, 'opfs')) throw new AudioEngineError('limits');
         const written = access.write(data, { at: position });
         if (written !== data.byteLength) throw new AudioEngineError('processing');
       },
       async finish() {
-        if (!access) throw new AudioEngineError('processing');
+        if (!access || closed) throw new AudioEngineError('processing');
         access.flush();
         const bytes = access.getSize();
-        access.close(); access = undefined; closed = true;
+        access.close(); access = undefined; closed = true; finished = true;
+        release();
         return { bytes, output: { kind: 'opfs', key } };
       },
       async abort() {
+        if(finished){release();return;}
         if (!closed) { try { access?.close(); } catch {} access = undefined; closed = true; }
-        await directory.removeEntry(key).catch(() => {});
+        try{await directory.removeEntry(key);}catch{}
+        release();
       },
     };
   } catch (error) {
     try { access?.close(); } catch {}
     if (directory) await directory.removeEntry(key).catch(() => {});
+    release();
     throw error;
   }
 }
@@ -245,10 +252,12 @@ export async function probeAudio(file: File, signal: AbortSignal, progress: (val
       fileName: file.name, fileBytes: file.size, durationSeconds, sampleRate, channels,
       codec: codec ?? 'unknown', outputStorage,
     };
-    const error = purpose === 'convert' || purpose === 'extract'
-      ? checkBaselineWav(profile, outputStorage)
+    // Probe only validates the source profile. Output limits depend on the chosen
+    // encoder and are enforced after the user selects a format and a writer exists.
+    const error = purpose === 'convert' || purpose === 'extract' || purpose === 'trim'
+      ? checkConversionProfile(profile)
       : !Number.isFinite(durationSeconds) || durationSeconds <= 0 ? 'input-invalid'
-      : !(purpose==='trim'?isSupportedPcmRate(sampleRate):[44100,48000].includes(sampleRate)) || ![1, 2].includes(channels) ? 'codec-unavailable'
+      : ![44100,48000].includes(sampleRate) || ![1, 2].includes(channels) ? 'codec-unavailable'
       : durationSeconds > 24 * 60 * 60 ? 'limits' : null;
     if (error) throw new AudioEngineError(error);
     return profile;
@@ -303,7 +312,7 @@ export async function convertToWav(
     if(denoise&&(!Number.isFinite(denoise.strength)||denoise.strength<0||denoise.strength>1))throw new AudioEngineError('invalid-range');
     const rangeError = trimRange ? checkTrimRange(trimRange.startSeconds, trimRange.endSeconds, durationSeconds) : null;
     if (rangeError) throw new AudioEngineError(rangeError);
-    const sourceFrames = Math.ceil(durationSeconds * sampleRate);
+    const sourceFrames = pcmFrameCountForDuration(durationSeconds,sampleRate);
     const startFrame = trimRange ? Math.round(trimRange.startSeconds * sampleRate) : 0;
     const endFrame = trimRange ? Math.min(sourceFrames, Math.round(trimRange.endSeconds * sampleRate)) : sourceFrames;
     if (endFrame <= startFrame) throw new AudioEngineError('invalid-range');
@@ -346,8 +355,14 @@ export async function convertToWav(
     const mime = format === 'm4a' ? 'audio/mp4' : format === 'flac' ? 'audio/flac' : format === 'mp3' ? 'audio/mpeg' : format === 'opus' ? 'audio/ogg' : 'audio/wav';
     const extension = format === 'm4a' ? (trimRange?.ringtone?'m4r':'m4a') : format === 'flac' ? 'flac' : format === 'mp3' ? 'mp3' : format === 'opus' ? 'ogg' : 'wav';
     writer = await makeWriter(jobId, mime, extension);
-    const profileError = checkBaselineWav({ ...profile, sampleRate:outputRate, durationSeconds: outputDuration }, writer.storage);
-    if (profileError) throw new AudioEngineError(profileError);
+    // WAV has a predictable PCM size and duration ceiling. Compressed formats
+    // are limited by their actual encoded bytes in the selected writer below.
+    const profileError=checkConversionOutputProfile(
+      {...profile,sampleRate:outputRate,durationSeconds:outputDuration},
+      writer.storage,
+      format==='wav'?'wav':'compressed',
+    );
+    if(profileError)throw new AudioEngineError(profileError);
     throwIfAborted(signal);
     output = new media.Output({
       format: format === 'm4a' ? new media.Mp4OutputFormat({fastStart:false}) : format === 'flac' ? new media.FlacOutputFormat() : format === 'mp3' ? new media.Mp3OutputFormat() : format === 'opus' ? new media.OggOutputFormat() : new media.WavOutputFormat(),
@@ -473,7 +488,7 @@ export async function mergeToWav(
     } finally { input.dispose(); }
   }
   if (!Number.isFinite(totalDuration) || totalDuration <= 0) throw new AudioEngineError('input-invalid');
-  const totalFrames = Math.max(1, Math.ceil(totalDuration * MERGE_SAMPLE_RATE));
+  const totalFrames = Math.max(1, pcmFrameCountForDuration(totalDuration,MERGE_SAMPLE_RATE));
   let writer: OutputWriter | undefined;
   let output: InstanceType<typeof media.Output> | undefined;
   let source: InstanceType<typeof media.AudioSampleSource> | undefined;

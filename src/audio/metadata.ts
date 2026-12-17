@@ -1,5 +1,5 @@
 import {readMp3Metadata,writeMp3Metadata,imageMime,coverMaxBytes,type Mp3Metadata,type MetadataFields,type Cover} from './id3.ts';
-import {safeAudioBaseName} from './limits.ts';
+import {audioLimits,safeAudioBaseName} from './limits.ts';
 export function bindAudioMetadata(lang:'ru'|'en'){
   const root=document.querySelector<HTMLElement>('[data-audio-tool="metadata"]');if(!root)return;
   const ru=lang==='ru';
@@ -28,13 +28,14 @@ export function bindAudioMetadata(lang:'ru'|'en'){
     const token=++generation;coverGeneration++;clearResult();original=undefined;selected=file.files?.[0];cover=undefined;coverFile.value='';sourceName.textContent='';fieldsPanel.hidden=true;legacy.hidden=true;showCover();
     file.value='';
     if(!selected){setStatus('');update();return;}
+    if(selected.size>audioLimits.inputBytes){setStatus(ru?'Файл превышает ограничение 128 МиБ.':'The file exceeds the 128 MiB input limit.',true);update();return;}
     busy=true;update();setStatus(ru?'Читаем теги MP3…':'Reading MP3 tags…');
     try{
       const data=await readMp3Metadata(selected);
       if(token!==generation)return;
       original=data;for(const name of names)inputs[name].value=data.fields[name];sourceName.textContent=selected.name;fieldsPanel.hidden=false;legacy.hidden=!data.legacy;showCover();
       setStatus(ru?'Измените нужные поля.':'Edit the fields you need.');
-    }catch(error){if(token!==generation)return;setStatus(error instanceof Error&&error.message==='unsupported-tag'?(ru?'Эти теги ID3 не поддерживаются. Исходный файл не изменён.':'These ID3 tags are unsupported. The original file is unchanged.'):(ru?'Не удалось прочитать MP3. Проверьте файл и размер до 128 МБ.':'Could not read the MP3. Check the file and 128 MB size limit.'),true);}
+    }catch(error){if(token!==generation)return;setStatus(error instanceof Error&&error.message==='unsupported-tag'?(ru?'Эти теги ID3 не поддерживаются. Исходный файл не изменён.':'These ID3 tags are unsupported. The original file is unchanged.'):(ru?'Не удалось прочитать MP3. Проверьте файл и размер до 128 МиБ.':'Could not read the MP3. Check the file and 128 MiB size limit.'),true);}
     finally{if(token===generation){busy=false;update();}}
   });
   coverFile.addEventListener('change',async()=>{
@@ -47,7 +48,7 @@ export function bindAudioMetadata(lang:'ru'|'en'){
       const img=await createImageBitmap(new Blob([bytes],{type:mime}));img.close();
       if(token!==coverGeneration)return;
       cover={mime,bytes};clearResult();showCover();setStatus((ru?'Выбрана обложка: ':'Cover selected: ')+f.name);
-    }catch{if(token===coverGeneration)setStatus(ru?'Выберите корректное изображение JPG или PNG до 5 МБ.':'Choose a valid JPG or PNG up to 5 MB.',true);}
+    }catch{if(token===coverGeneration)setStatus(ru?'Выберите корректное изображение JPG или PNG до 5 МиБ.':'Choose a valid JPG or PNG up to 5 MiB.',true);}
   });
   remove.addEventListener('click',()=>{coverGeneration++;cover=null;coverFile.value='';clearResult();showCover();});
   for(const name of names)inputs[name].addEventListener('input',clearResult);
@@ -57,7 +58,7 @@ export function bindAudioMetadata(lang:'ru'|'en'){
       const values=Object.fromEntries(names.map(k=>[k,inputs[k].value])) as MetadataFields;
       const blob=writeMp3Metadata(selected,original,values,cover);
       clearResult();resultUrl=URL.createObjectURL(blob);filename=safeAudioBaseName(selected.name)+'-tags.mp3';preview.src=resultUrl;result.hidden=false;
-      details.textContent=(blob.size/1024/1024).toFixed(2)+' MB · MP3';
+      details.textContent=(blob.size/1024/1024).toFixed(2)+' MiB · MP3';
       root.dispatchEvent(new CustomEvent('audio:metadata-result',{detail:{blob,fileName:filename}}));
       setStatus(ru?'Теги сохранены. Звук не перекодирован.':'Tags saved. Audio was not re-encoded.');
     }catch{setStatus(ru?'Не удалось сохранить теги. Проверьте длину полей и обложку.':'Could not save tags. Check field lengths and cover.',true);}

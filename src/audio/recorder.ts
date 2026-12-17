@@ -76,7 +76,7 @@ export function bindAudioRecorder(lang:'ru'|'en'){
         clearResult();url=URL.createObjectURL(blob);
         filename='recording-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+extension;
         preview.src=url;panel.hidden=false;
-        details.textContent=formatRecordingTime(elapsed)+' · '+(blob.size/1024).toFixed(1)+' KB · '+extension.toUpperCase();
+        details.textContent=formatRecordingTime(elapsed)+' · '+(blob.size/1024).toFixed(1)+' KiB · '+extension.toUpperCase();
         root.dispatchEvent(new CustomEvent('audio:record-result',{detail:{blob,fileName:filename,durationSeconds:elapsed}}));
         setStatus(limit?t.limit+' '+t.done:t.done);update();
       };

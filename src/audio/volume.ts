@@ -8,7 +8,7 @@ const messages = {
     analyzing:'Анализируем пиковый уровень…',applying:'Применяем настройки громкости…',finalizing:'Сохраняем WAV…',
     done:'Обработанная запись готова.',noFile:'Сначала выберите аудиофайл.',
     invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
-    unsupported:'Этот формат или аудиокодек не поддерживается данным браузером.',
+    unsupported:'Этот аудиоформат или профиль обработки не поддерживается текущим инструментом.',
     limits:'Файл или результат превышает текущие ограничения. Попробуйте файл меньшего размера или длительности.',
     quota:'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
     engine:'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
@@ -23,7 +23,7 @@ const messages = {
     analyzing:'Analyzing peak level…',applying:'Applying volume settings…',finalizing:'Saving WAV…',
     done:'The processed recording is ready.',noFile:'Choose an audio file first.',
     invalid:'Could not read this audio file. Check its format and integrity.',
-    unsupported:'This format or audio codec is not supported by this browser.',
+    unsupported:'This audio format or processing profile is not supported by this tool.',
     limits:'The file or output exceeds current limits. Try a smaller or shorter file.',
     quota:'Not enough local storage. Free up space and try again.',
     engine:'Could not load the audio engine. Reload the page and try again.',
@@ -37,8 +37,8 @@ const messages = {
 type VolumeMessages={ [K in keyof typeof messages.ru]:string };
 function formatBytes(bytes:number){
   if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
+  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KiB';
+  return (bytes/1024**2).toFixed(1)+' MiB';
 }
 function formatDuration(seconds:number){
   const safe=Math.max(0,Math.floor(seconds));

@@ -23,14 +23,14 @@ try{
     if(!['GET','HEAD'].includes(request.method()))nonGet.push({url:request.url(),method:request.method()});
   });
   for(const route of routes){
-    await page.goto(origin+route,{waitUntil:'networkidle'});
+    await page.goto(origin+route,{waitUntil:'domcontentloaded'});
     assert.equal(await page.locator('.site-header').count(),1,'header missing '+route);
     assert.equal(await page.locator('.site-footer').count(),1,'footer missing '+route);
     assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'),'index,follow');
     assert.ok(await page.locator('link[rel="canonical"]').getAttribute('href'));
     assert.equal(await page.locator('script[type="application/ld+json"]').count(),1);
   }
-  await page.goto(origin+'/',{waitUntil:'networkidle'});
+  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   assert.equal(await page.locator('#section-audio').count(),1,'AUDIO must appear in top navigation');
   assert.equal(await page.locator('#section-images').count(),1,'PHOTO must appear in top navigation');
   assert.equal(await page.locator('#section-documents').count(),1,'DOCUMENTS must appear in top navigation');

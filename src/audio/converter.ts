@@ -1,13 +1,17 @@
 import { AudioDispatcher, AudioError } from './dispatcher.ts';
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
-import { audioLimits } from './limits.ts';
+import { audioLimits, checkBaselineWav } from './limits.ts';
 
 const messages = {
   ru: {
     probing:'Проверяем аудиофайл…', ready:'Файл готов к обработке.', working:'Обработка выполняется в браузере…',
     done:'Аудиофайл готов к скачиванию.', noFile:'Сначала выберите аудиофайл.', invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
-    unsupported:'Этот формат или аудиокодек не поддерживается данным браузером.',
-    limits:'Файл или результат превышает текущие ограничения. Попробуйте файл меньшего размера или длительности.',
+    unsupported:'Этот аудиоформат или профиль обработки не поддерживается текущим инструментом.',
+    limits:'Операция превышает ограничения текущего режима хранения. Проверьте параметры исходного файла и результата.',
+    inputLimit:'Исходный файл должен быть не больше 128 МиБ.',
+    durationLimit:'Длительность исходной записи превышает допустимый предел 24 часа.',
+    wavLimits:'Для WAV: до 10 минут и 128 МиБ в OPFS; в резервной памяти браузера — до 60 секунд и 16 МиБ.',
+    encodedLimits:'Сжатый результат ограничен фактическим размером: до 128 МиБ в OPFS или 16 МиБ в памяти браузера.',
     quota:'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
     engine:'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
     failed:'Не удалось обработать файл. Попробуйте другую запись.', cancelled:'Обработка отменена.',
@@ -17,8 +21,12 @@ const messages = {
   en: {
     probing:'Checking audio file…', ready:'File is ready to process.', working:'Processing locally in your browser…',
     done:'Audio file is ready to download.', noFile:'Choose an audio file first.', invalid:'Could not read this audio file. Check its format and integrity.',
-    unsupported:'This format or audio codec is not supported by this browser.',
-    limits:'The file or output exceeds current limits. Try a smaller or shorter file.',
+    unsupported:'This audio format or processing profile is not supported by this tool.',
+    limits:'The operation exceeds the current browser storage limits. Check the source file and output settings.',
+    inputLimit:'The input file must be 128 MiB or smaller.',
+    durationLimit:'The source recording exceeds the maximum supported duration of 24 hours.',
+    wavLimits:'WAV limits: up to 10 minutes and 128 MiB in OPFS; in browser memory, up to 60 seconds and 16 MiB.',
+    encodedLimits:'Compressed output is limited by its actual size: up to 128 MiB in OPFS or 16 MiB in browser memory.',
     quota:'Not enough local storage. Free up space and try again.',
     engine:'Could not load the audio engine. Reload the page and try again.',
     failed:'Could not process this file. Try another recording.', cancelled:'Processing cancelled.',
@@ -28,8 +36,8 @@ const messages = {
 } as const;
 function formatBytes(bytes:number) {
   if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
+  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KiB';
+  return (bytes/1024**2).toFixed(1)+' MiB';
 }
 function formatDuration(seconds:number) {
   const safe=Math.max(0,Math.floor(seconds));
@@ -120,7 +128,8 @@ export function bindAudioConverter(lang:'ru'|'en') {
     selected=fileInput.files?.[0]??undefined;profile=undefined;info.hidden=true;run.disabled=true;
     fileInput.value='';
     if(!selected){setStatus(t.noFile);return;}
-    if(selected.size<=0||selected.size>audioLimits.inputBytes){setStatus(t.limits,true);return;}
+    if(selected.size<=0){setStatus(t.invalid,true);return;}
+    if(selected.size>audioLimits.inputBytes){setStatus(t.inputLimit,true);return;}
     controller=new AbortController();setBusy(true);setStatus(t.probing);
     try{
       const value=await dispatcher.probe(selected,controller.signal,onProgress,extract?'extract':'convert');
@@ -131,7 +140,10 @@ export function bindAudioConverter(lang:'ru'|'en') {
       profile=value;showProfile(value,selected.name);setStatus(t.ready);run.disabled=false;
     }catch(error){
       if(current!==generation)return;
-      const code=error instanceof AudioError?error.code:'processing';setStatus(extract&&code==='input-invalid'?(lang==='ru'?'Не удалось открыть видео со звуковой дорожкой. Проверьте файл.':'Could not open a video with an audio track. Check the file.'):errorText(code,t),true);
+      const code=error instanceof AudioError?error.code:'processing';
+      const message=extract&&code==='input-invalid'?(lang==='ru'?'Не удалось открыть видео со звуковой дорожкой. Проверьте файл.':'Could not open a video with an audio track. Check the file.')
+        :code==='limits'?t.durationLimit:errorText(code,t);
+      setStatus(message,true);
     }finally{if(current===generation){setBusy(false);controller=undefined;}}
   });
   run.addEventListener('click',async()=>{
@@ -147,6 +159,11 @@ export function bindAudioConverter(lang:'ru'|'en') {
     const rate=targetBytes===undefined?Number(bitrate?.value??96):rates.filter(n=>n<=targetBytes*8*.9/(profile!.durationSeconds*1000)).at(-1)??32;
     const mp3Rate=compress?rate:Number(mp3Bitrate?.value??128);
     if(format?.value==='mp3'&&![32,48,64,96,128,160,192,256,320].includes(mp3Rate)){setStatus(lang==='ru'?'Выберите допустимый битрейт MP3.':'Choose a valid MP3 bitrate.',true);return;}
+    const outputFormat=reverse||pitch||equalizer||denoise||silence?'wav':compress?(format?.value??'opus'):(format?.value??'wav');
+    if(outputFormat==='wav'){
+      const limitError=checkBaselineWav(profile,profile.outputStorage);
+      if(limitError){setStatus(limitError==='limits'?t.wavLimits:errorText(limitError,t),true);return;}
+    }
     clearResult();
     controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.value=0;
     try{
@@ -169,7 +186,9 @@ export function bindAudioConverter(lang:'ru'|'en') {
       }
       resultPanel.hidden=false;setStatus(t.done);
     }catch(error){
-      const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
+      const code=error instanceof AudioError?error.code:'processing';
+      const message=code==='limits'?(outputFormat==='wav'?t.wavLimits:t.encodedLimits):errorText(code,t);
+      setStatus(message,true);
     }finally{setBusy(false);controller=undefined;}
   });
   cancel.addEventListener('click',()=>{controller?.abort();dispatcher.cancel();});

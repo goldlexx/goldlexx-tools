@@ -8,7 +8,7 @@ const messages = {
     probing:'Проверяем аудиофайл…', ready:'Запись готова. Укажите нужный фрагмент.', working:'Обрезаем аудио в браузере…',
     done:'Фрагмент готов к скачиванию.', noFile:'Сначала выберите аудиофайл.',
     invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
-    unsupported:'Этот формат или аудиокодек не поддерживается данным браузером.',
+    unsupported:'Этот аудиоформат или профиль обработки не поддерживается текущим инструментом.',
     limits:'Файл или выбранный фрагмент превышает текущие ограничения.',
     quota:'Недостаточно локального хранилища. Освободите место и попробуйте снова.',
     engine:'Не удалось загрузить аудиодвижок. Обновите страницу и повторите попытку.',
@@ -21,7 +21,7 @@ const messages = {
     probing:'Checking audio file…', ready:'Recording is ready. Choose the section to keep.', working:'Trimming audio in your browser…',
     done:'The trimmed audio is ready to download.', noFile:'Choose an audio file first.',
     invalid:'Could not read this audio file. Check its format and integrity.',
-    unsupported:'This format or audio codec is not supported by this browser.',
+    unsupported:'This audio format or processing profile is not supported by this tool.',
     limits:'The file or selected section exceeds current limits.',
     quota:'Not enough local storage. Free up space and try again.',
     engine:'Could not load the audio engine. Reload the page and try again.',
@@ -34,8 +34,8 @@ const messages = {
 type AudioMessages = { [K in keyof typeof messages.ru]: string };
 function formatBytes(bytes:number) {
   if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
+  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KiB';
+  return (bytes/1024**2).toFixed(1)+' MiB';
 }
 function formatDuration(seconds:number) {
   const safe=Math.max(0,Math.floor(seconds));
@@ -109,8 +109,10 @@ export function bindAudioTrimmer(lang:'ru'|'en') {
     rangeValid=Boolean(profile)&&startText!==''&&endText!==''&&Number.isFinite(start)&&Number.isFinite(end)&&
       start>=0&&end>start&&end<=profile!.durationSeconds;
     const fadesValid=fadeInInput.value!==''&&fadeOutInput.value!==''&&validFades(Number(fadeInInput.value),Number(fadeOutInput.value),end-start);
-    rangeError.textContent=profile&&!rangeValid?t.invalidRange:profile&&!fadesValid?(lang==='ru'?'Сумма плавного начала и затухания не должна превышать длительность фрагмента.':'Combined fades must not exceed the selected duration.'):'';
-    if(ringtone&&rangeValid&&end-start>30.000001){rangeError.textContent=lang==='ru'?'Выберите фрагмент не длиннее 30 секунд.':'Choose a clip no longer than 30 seconds.';rangeValid=false;}
+    let rangeMessage=profile&&!rangeValid?t.invalidRange:profile&&!fadesValid?(lang==='ru'?'Сумма плавного начала и затухания не должна превышать длительность фрагмента.':'Combined fades must not exceed the selected duration.'):'';
+    if(ringtone&&rangeValid&&end-start>30.000001){rangeMessage=lang==='ru'?'Выберите фрагмент не длиннее 30 секунд.':'Choose a clip no longer than 30 seconds.';rangeValid=false;}
+    rangeError.textContent=rangeMessage;
+    rangeError.dataset.state=rangeMessage?'error':'info';
     rangeValid=rangeValid&&fadesValid;
     updateControls();
   };

@@ -6,6 +6,7 @@ import { applyHeaderTheme, bindHeaderMenu, bindPrivatePrivacy } from '../ui/shel
 import { bindToolSearch } from '../ui/tool-search.ts';
 import { readInitialTheme, saveThemePreference } from '../ui/theme.ts';
 import { required } from '../ui/dom.ts';
+import { bindVideoCatalog } from './catalog.ts';
 import { bindVideoInspector } from './inspector.ts';
 import { bindVideoSplit } from './split.ts';
 import { bindSlideshow } from './slideshow.ts';
@@ -23,6 +24,7 @@ toggle.addEventListener('click', () => {
 bindHeaderMenu(required<HTMLButtonElement>('mobile-menu-toggle'), required('mobile-drawer'));
 bindToolSearch(() => lang, import.meta.env.BASE_URL, () => 'video');
 bindPrivatePrivacy(() => lang, 'video');
+bindVideoCatalog(lang, import.meta.env.BASE_URL);
 bindVideoInspector(lang);
 bindVideoConverter(lang);
 bindVideoFrames(lang);
@@ -70,3 +72,4 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     }).then(registration => registration.update().catch(() => undefined)).catch(() => undefined);
   }, { once: true });
 }
+

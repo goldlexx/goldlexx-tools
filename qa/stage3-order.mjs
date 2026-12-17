@@ -46,7 +46,14 @@ try {
         });
         await page.goto(origin+prefix);
         await page.evaluate(()=>document.fonts.ready);
-        const cards=page.locator('.tool-card:visible,.video-tool-card:visible');
+        const cards=page.locator('.catalog-directory .tool-card:visible');
+        const layout=await page.locator('.catalog-directory .tool-card-grid').evaluate(grid=>{
+          const card=grid.querySelector('.tool-card'), title=card.querySelector('h3');
+          return {columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+            titleSize:getComputedStyle(title).fontSize, padding:getComputedStyle(card).paddingTop,
+            overflow:document.documentElement.scrollWidth>innerWidth};
+        });
+        assert.deepEqual(layout,{columns:width===390?1:4,titleSize:'16px',padding:width===390?'12px':'16px',overflow:false},direction+' '+prefix+' '+width);
         const read=()=>cards.evaluateAll(nodes=>nodes.map(a=>a.href));
         assert.deepEqual(await read(),urls);
         assert.equal(await page.locator('.audio-tool-status,[aria-disabled="true"].tool-card').count(),0);

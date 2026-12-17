@@ -1,5 +1,5 @@
 import type { Lang } from '../i18n.ts';
-import { escapeCatalogText as esc, faqBody } from '../ui/catalog-components.ts';
+import { bindCatalogFilters, catalogIntro, catalogSections, catalogTabs, escapeCatalogText as esc, faqBody, type CatalogIds, type CatalogItem } from '../ui/catalog-components.ts';
 import { icon } from '../ui/icons.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../ui/shell.ts';
 import { videoToolCopy, videoTools, videoToolPath, type VideoRoute } from './registry.ts';
@@ -212,24 +212,57 @@ function audioExtractionCard(lang: Lang) {
     '<span class="video-tool-card__arrow">' + icon('arrowRight', 20) + '</span></a>';
 }
 
-function catalogContent(lang: Lang, base: string) {
-  const t = copy[lang];
-  // OpenSEO US monthly search volume, Dec 2026; strongest relevant phrase per
-  // tool, not a sum of overlapping synonyms. Inspector has no measured volume.
+const videoCatalogIds: CatalogIds = {
+  featuredSection: 'video-featured', featuredHeading: 'video-tools-heading',
+  compactGrid: 'video-compact', otherHeading: 'video-count', empty: 'video-empty', reset: 'video-reset',
+};
+const videoCatalogGroups = (lang: Lang) => [
+  { id: 'all', label: lang === 'ru' ? 'Все' : 'All' },
+  { id: 'convert', label: lang === 'ru' ? 'Конвертация' : 'Conversion' },
+  { id: 'edit', label: lang === 'ru' ? 'Редактирование' : 'Editing' },
+  { id: 'inspect', label: lang === 'ru' ? 'Информация' : 'Information' },
+];
+const videoCatalogLabels = (lang: Lang) => ({
+  featured: lang === 'ru' ? 'Все инструменты' : 'All tools',
+  other: (n: number) => lang === 'ru' ? `Инструментов: ${n}` : `Tools: ${n}`,
+  found: (n: number) => lang === 'ru' ? `Найдено: ${n}` : `Found: ${n}`,
+  empty: lang === 'ru' ? 'Инструменты не найдены.' : 'No matching tools.',
+  reset: lang === 'ru' ? 'Сбросить фильтры' : 'Reset filters',
+  action: lang === 'ru' ? 'Открыть' : 'Open',
+});
+function videoCatalogItems(lang: Lang, base: string): CatalogItem[] {
+  // Preserve the accepted catalog order.
   const demandOrder = ['converter', 'video-to-gif', 'compressor', 'trimmer', 'cropper', 'gif-to-video', 'reverse', 'merge', 'speed', 'add-audio', 'resizer', 'subtitles', 'rotator', 'frames', 'watermark', 'mute', 'photo-to-video', 'split', 'loop', 'inspector'];
-  const cards = [...videoTools].sort((a, b) => demandOrder.indexOf(a.route) - demandOrder.indexOf(b.route)).map(tool => {
-    const data = tool[lang];
-    const href = base.slice(0, -1) + videoToolPath(tool.route, lang);
-    return '<a class="video-tool-card" href="' + esc(href) + '">' +
-      '<span class="video-tool-card__icon">' + icon(tool.icon, 26) + '</span><span class="video-tool-card__body"><strong>' + esc(data[0]) + '</strong><span>' + esc(data[1]) + '</span><small>' + esc(data[2]) + '</small></span>' +
-      '<span class="video-tool-card__arrow">' + icon('arrowRight', 20) + '</span></a>';
-  }).join('');
-  return '<main id="main-content" class="video-home" tabindex="-1"><div class="container video-home__inner">' +
-    '<section class="video-intro"><span class="video-eyebrow">GOLDLEXX VIDEO</span><h1 id="video-title">' + esc(t.heading) + '</h1><p>' + esc(t.intro) + '</p>' +
-    '<div class="video-privacy-note">' + icon('shield', 20) + '<span>' + esc(t.privacy) + '</span></div></section>' +
-    '<section class="video-tool-section" aria-labelledby="video-tools-heading"><h2 id="video-tools-heading">' + esc(lang === 'ru' ? 'Инструменты' : 'Tools') + '</h2>' +
-    '<div class="video-tool-grid">' + audioExtractionCard(lang) + cards + '</div></section>' +
-    '<section class="u-faq video-faq">' + faqBody(t.faqTitle, t.faq) + '</section></div></main>';
+  const audio = audioTools.find(item => item.id === 'audio-extract')!;
+  const [_, description, meta] = audio[lang];
+  const title = lang === 'ru' ? 'Извлечение аудио из видео — MP4 в MP3' : 'Extract audio from video — MP4 to MP3';
+  return [{
+    id: audio.id, direction: 'audio', category: 'convert', iconName: audio.icon,
+    href: directionOrigin('audio') + audioToolPath('extract', lang), relatedTool: 'audio-extract',
+    title, description, meta: meta + ' · GOLDLEXX AUDIO', featured: false, searchText: title + ' ' + description,
+  }, ...[...videoTools].sort((a, b) => demandOrder.indexOf(a.route) - demandOrder.indexOf(b.route)).map(tool => {
+    const [title, description, meta] = tool[lang];
+    return { id: tool.id, direction: 'video' as const, category: tool.category, iconName: tool.icon,
+      href: base.slice(0, -1) + videoToolPath(tool.route, lang),
+      title, description, meta, featured: false, searchText: title + ' ' + description };
+  })];
+}
+function catalogContent(lang: Lang, base: string) {
+  const t = copy[lang], items = videoCatalogItems(lang, base), groups = videoCatalogGroups(lang);
+  return '<main id="main-content" class="main-shell" tabindex="-1"><div class="container utility-home video-home" id="video-catalog">' +
+    catalogIntro(t.heading, t.intro) +
+    '<div class="directory-toolbar"><div class="cat-tabs" id="video-categories" role="group" aria-label="' +
+      esc(lang === 'ru' ? 'Категории инструментов' : 'Tool categories') + '">' + catalogTabs(items, groups) + '</div></div>' +
+    catalogSections(items, videoCatalogIds, videoCatalogLabels(lang)) +
+    '<div class="privacy-bar"><span class="privacy-bar__icon">' + icon('shield') + '</span><p>' + esc(t.privacy) + '</p></div>' +
+    '<section class="u-faq home-faq" aria-labelledby="home-faq-title">' + faqBody(t.faqTitle, t.faq, 'home-faq-title') + '</section></div></main>';
+}
+export function bindVideoCatalog(lang: Lang, base: string) {
+  const tabs = document.getElementById('video-categories');
+  if (!tabs) return;
+  const items = videoCatalogItems(lang, base);
+  bindCatalogFilters({ ids: videoCatalogIds, tabs, searchBoxes: [], items: () => items,
+    groups: () => videoCatalogGroups(lang), lang: () => lang, labels: () => videoCatalogLabels(lang), focusReset: 'tab' });
 }
 
 function inspectorContent(lang: Lang, base: string) {

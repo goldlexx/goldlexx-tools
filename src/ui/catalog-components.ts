@@ -19,10 +19,11 @@ type CatalogCard = {
   description: string;
   meta: string;
   badge?: string;
+  relatedTool?: string;
 };
 
 export function catalogCard(item: CatalogCard, featured: boolean, _action: string) {
-  const link = `href="${escapeCatalogText(item.href)}"${item.nav ? ` data-nav="${item.nav}"` : ''}`;
+  const link = `${item.relatedTool ? `data-related-tool="${escapeCatalogText(item.relatedTool)}" ` : ''}href="${escapeCatalogText(item.href)}"${item.nav ? ` data-nav="${item.nav}"` : ''}`;
   return `<a class="tool-card ${featured?'feat-card':'compact-tile'}" ${link}>
     <span class="tool-card__icon">${icon(item.iconName,24)}</span>
     <div class="tool-card__body"><h3 class="compact-tile__title">${escapeCatalogText(item.title)}</h3>
@@ -37,7 +38,7 @@ export function catalogTab(id: string, label: string, count: number, active: boo
 export const catalogSearchText = (value: string, lang: string) => value.trim().toLocaleLowerCase(lang).replaceAll('ё', 'е');
 
 
-export type CatalogItem = CatalogCard & { id:string; direction:UnifiedTool['owner']; featured:boolean; searchText:string };
+export type CatalogItem = CatalogCard & { id:string; direction:UnifiedTool['owner']|'audio'|'video'; featured:boolean; searchText:string };
 export type CatalogGroup = {id:string;label:string};
 export type CatalogIds = {featuredSection:string;featuredHeading:string;featuredGrid?:string;compactGrid:string;otherHeading:string;empty:string;emptyText?:string;reset:string;gridClass?:string};
 export const photoCatalogIds:CatalogIds={featuredSection:'u-featured-section',featuredHeading:'u-featured-heading',featuredGrid:'u-featured-grid',compactGrid:'u-compact-grid',otherHeading:'u-all-heading',empty:'u-empty-state',emptyText:'u-empty-text',reset:'u-reset-filter'};
@@ -107,3 +108,4 @@ export function bindCatalogFilters(c:FilterConfig) {
   get(c.ids.reset).addEventListener('click',()=>{category='all';search='';c.searchBoxes.forEach(b=>b.value='');render();if(c.focusReset==='search')c.searchBoxes[0]?.focus();else c.tabs.querySelector<HTMLButtonElement>('button')?.focus();});
   refresh();return {refresh};
 }
+

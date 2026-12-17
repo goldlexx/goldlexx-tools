@@ -61,8 +61,8 @@ export function audioCatalogContent(lang: Lang, base: string) {
   const cards = [...audioTools].sort((a,b) => order.indexOf(a.route) - order.indexOf(b.route)).map(tool => {
     const [title, description, meta] = tool[lang];
     const attrs = ' data-audio-category="'+tool.category+'"';
-    const footer = '<div class="audio-tool-card__footer"><small>'+esc(meta)+'</small>'+
-      (tool.route ? '' : '<span class="audio-tool-status">'+esc(t.planned)+'</span>')+'</div>';
+    const footer = tool.route ? '<small>'+esc(meta)+'</small>' :
+      '<div class="audio-tool-card__footer"><small>'+esc(meta)+'</small><span class="audio-tool-status">'+esc(t.planned)+'</span></div>';
     const body = '<span class="tool-card__icon">'+icon(tool.icon,24)+'</span><div class="tool-card__body"><h3 class="compact-tile__title">'+esc(title)+'</h3>'+
       '<p>'+esc(description)+'</p>'+footer+'</div>';
     return tool.route
@@ -72,8 +72,8 @@ export function audioCatalogContent(lang: Lang, base: string) {
   const tabs = Object.entries(audioCategories).map(([id, names]) => catalogTab(id,names[lang],id==='all'?audioTools.length:audioTools.filter(tool=>tool.category===id).length,id==='all')).join('');
   return '<div class="container utility-home audio-home" id="audio-catalog">'+catalogIntro(t.title,t.description)+
     '<div class="directory-toolbar"><div class="cat-tabs" id="audio-categories" role="group" aria-label="'+esc(t.filters)+'">'+tabs+'</div></div>'+
-    '<section class="u-section" aria-labelledby="audio-tools-heading"><h2 class="u-section-title" id="audio-tools-heading">'+esc(t.tools)+'</h2>'+
-    '<div class="compact-grid audio-grid">'+cards+'</div><div id="audio-empty" class="u-empty" hidden aria-live="polite"><p>'+esc(t.empty)+'</p><button type="button" class="btn btn--secondary" id="audio-reset-filters">'+esc(t.reset)+'</button></div></section>'+
+    '<section class="u-section catalog-directory" aria-labelledby="audio-tools-heading"><h2 class="u-section-title" id="audio-tools-heading">'+esc(t.tools)+'</h2>'+
+    '<div class="tool-card-grid"><div class="compact-grid audio-grid">'+cards+'</div></div><div id="audio-empty" class="u-empty" hidden aria-live="polite"><p>'+esc(t.empty)+'</p><button type="button" class="btn btn--secondary" id="audio-reset-filters">'+esc(t.reset)+'</button></div></section>'+
     '<div class="privacy-bar"><span class="privacy-bar__icon">'+icon('shield')+'</span><p>'+esc(t.privacy)+'</p></div>'+
     '<section class="u-faq home-faq" aria-labelledby="home-faq-title">'+faqBody(t.faq,faq[lang],'home-faq-title')+'</section></div>';
 }

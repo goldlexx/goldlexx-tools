@@ -948,7 +948,8 @@ html[data-theme="dark"] .u-alert--warn { background: #2b1e08; color: #fde68a; bo
 .documents-home .cat-icon { background: var(--accent-soft); color: var(--accent); }
 .documents-home .cat-tab[aria-pressed="true"],
 .images-home .cat-tab[aria-pressed="true"],
-.audio-home .cat-tab[aria-pressed="true"] {
+.audio-home .cat-tab[aria-pressed="true"],
+.video-home .cat-tab[aria-pressed="true"] {
   background: var(--accent-soft); color: var(--accent); border-color: var(--accent);
 }
 .audio-home .tool-card p { text-wrap: pretty; }
@@ -1126,3 +1127,4 @@ a.direction-card:hover { border-color: var(--direction-ink); }
   color: var(--ink-secondary); font-size: .875rem; text-align: start;
 }
 .search-shortcut span { color: var(--accent); font-weight: 700; }
+

@@ -70,8 +70,9 @@ for (const [prefix, lang] of [['', 'ru'], ['en/', 'en']]) {
 
 for (const prefix of ['', 'en/']) {
   const html = await readFile(new URL(prefix + 'index.html', root), 'utf8');
-  const grid = html.split('<div class="video-tool-grid">')[1].split('</div></section>')[0];
-  const actual = [...grid.matchAll(/<a class="video-tool-card"[^>]*href="([^"]+)"/g)].map(match => match[1]);
+  assert.match(html, /class="container utility-home video-home"/);
+  assert.match(html, /class="tool-card-grid"/);
+  const actual = [...html.matchAll(/<a class="tool-card [^"]+"[^>]*href="([^"]+)"/g)].map(match => match[1]);
   const order = ['converter', 'video-to-gif', 'compressor', 'trimmer', 'cropper', 'gif-to-video', 'reverse', 'merge', 'speed', 'add-audio', 'resizer', 'subtitles', 'rotator', 'frames', 'watermark', 'mute', 'photo-to-video', 'split', 'loop', 'inspector'];
   assert.deepEqual(actual, ['https://audio.goldlexx.ru/' + prefix + 'extract/', ...order.map(route => '/' + prefix + route + '/')]);
 }

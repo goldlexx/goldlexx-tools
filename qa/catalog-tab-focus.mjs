@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const b=await chromium.launch();
 const failures=[];
 try {
-  for(const site of ['audio','documents','photo']){
+  for(const site of ['audio','documents','photo','video']){
     const s=await preview({configFile:false,appType:'mpa',build:{outDir:'dist-'+site},preview:{host:'127.0.0.1',port:0}});
     try {
       for(const path of ['','en/']){

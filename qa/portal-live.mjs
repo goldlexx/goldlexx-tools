@@ -58,11 +58,24 @@ try {
   console.log('Production Chromium verified a fresh visit, CSS/JS and fonts, search, themes, mobile menu and offline RU/EN and notices.');
 
   await context.setOffline(false);
+  // Legacy pre-split routes that existed on tools.goldlexx.ru before PHOTO/DOCUMENTS moved to subdomains.
+  // Tools added after the split (favicon, blur, color-picker, pdf-crop) never existed on the portal domain.
+  const legacyPhotoToolIds = [
+    'compress', 'crop', 'resize', 'convert', 'compress-target', 'heic-to-jpg',
+    'rotate', 'photo-to-pdf', 'watermark', 'remove-exif', 'adjust', 'collage',
+  ];
+  const legacyDocumentIds = [
+    'pdf-merge', 'pdf-split', 'pdf-rotate', 'pdf-organize', 'pdf-to-images',
+    'pdf-text', 'pdf-protect', 'pdf-unlock', 'pdf-compress', 'pdf-compress-target',
+    'pdf-watermark', 'pdf-signature', 'pdf-number',
+  ];
+  for (const id of legacyPhotoToolIds) assert.ok(tools.some(tool => tool.id === id), id);
+  for (const id of legacyDocumentIds) assert.ok(activeDocumentIds.includes(id), id);
   const redirects = ['', '/en'].flatMap(lang => [
     [lang + '/photo/', 'https://photo.goldlexx.ru' + lang + '/'],
-    ...tools.map(({ id }) => [lang + '/' + id + '/', 'https://photo.goldlexx.ru' + lang + '/' + id + '/']),
+    ...legacyPhotoToolIds.map(id => [lang + '/' + id + '/', 'https://photo.goldlexx.ru' + lang + '/' + id + '/']),
     [lang + '/documents/', 'https://docs.goldlexx.ru' + lang + '/'],
-    ...activeDocumentIds.map(id => [lang + '/documents/' + id + '/', 'https://docs.goldlexx.ru' + lang + '/documents/' + id + '/']),
+    ...legacyDocumentIds.map(id => [lang + '/documents/' + id + '/', 'https://docs.goldlexx.ru' + lang + '/documents/' + id + '/']),
   ]);
   assert.equal(redirects.length, 54);
   for (const [path, destination] of redirects) {

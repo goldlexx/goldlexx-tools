@@ -38,6 +38,8 @@ const robots=await readFile(new URL('robots.txt',dir),'utf8');
 assert.ok(robots.includes('User-agent: *'));
 assert.ok(robots.includes('Allow: /'));
 assert.ok(robots.includes('Sitemap: '+origin+'/sitemap.xml'));
+import { formats } from '../../src/format-links.ts';
+for(const slug of Object.values(formats.audio).flat()) urls.push(origin+'/'+slug+'/',origin+'/en/'+slug+'/');
 const sitemap=await readFile(new URL('sitemap.xml',dir),'utf8');
 assert.equal((sitemap.match(/<url>/g)||[]).length,urls.length);
 for(const url of urls)assert.ok(sitemap.includes('<loc>'+url+'</loc>'),'sitemap missing '+url);
@@ -59,6 +61,11 @@ assert.ok(notices.includes('@mediabunny/flac-encoder 1.66.7')&&notices.includes(
 assert.ok(notices.includes('@mediabunny/aac-encoder 1.66.7')&&notices.includes('LGPL'));
 assert.match(worker,/mediabunny-aac-encoder\.worker-[^\s"/]+\.js/);
 assert.ok(worker.includes('AAC-ENCODER-BUILD.txt'));
+for(const archive of ['AAC-ENCODER-SOURCES','AUDIO-RELINK']){
+  for(const suffix of ['.tar.gz','.sha256'])assert.ok(notices.includes('/'+archive+suffix));
+  assert.ok(!worker.includes(archive),'No source archive in offline cache');
+}
+assert.ok(notices.includes('lame-3.100.tar.gz')&&notices.includes('lame-bridge.c'));
 assert.match(worker,/mediabunny-flac-encoder\.worker-[^\s"/]+\.js/);
 assert.match(worker,/mediabunny-mp3-encoder\.worker-[^\s"/]+\.js/);
 assert.ok(notices.includes('RNNoise 0.1')&&notices.includes('Redistribution and use in source and binary forms'));

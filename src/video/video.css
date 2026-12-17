@@ -9,7 +9,7 @@
 .video-tool-section { margin-bottom: 34px; }
 .video-tool-section h2 { margin: 0 0 14px; font-size: 1.35rem; }
 .video-tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.video-tool-card { display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); color: var(--ink-primary); text-decoration: none; transition: border-color var(--tr), transform var(--tr), background var(--tr); }
+.video-tool-card { display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); color: var(--ink-primary); text-decoration: none; transition: border-color var(--tr), transform var(--tr); }
 .video-tool-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 .video-tool-card__icon { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
 .video-tool-card__body { display: grid; gap: 6px; min-width: 0; }
@@ -123,3 +123,8 @@
 .video-converter-settings input[type="text"] { min-height: 46px; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--ink-primary); font: inherit; }
 .video-work-actions .btn, .video-split-list .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .video-split-list, .video-split-list li { grid-template-columns: minmax(0, 1fr); }
+#overlay { min-width: 0; margin: 0; border: 0; padding: 0; }
+/* Force WebKit to recalculate the legend when the viewport shrinks; retain the settings column cap. */
+#overlay > legend { max-width: min(100%, 100vw, 560px); }
+#overlay input, #layer-frame { max-width: 100%; min-width: 0; }
+#layer-frame { width: 100%; height: auto; }

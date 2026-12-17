@@ -324,6 +324,7 @@ export async function buildCollageArtifact(
       options.targetFormat,
       options.targetFormat === 'image/png' ? undefined : options.quality / 100,
     );
+    signal?.throwIfAborted();
     if (blob.size > 128 * 1024 * 1024) throw new ImageError('result-limit');
     progress('export', inspected.length, inspected.length);
 

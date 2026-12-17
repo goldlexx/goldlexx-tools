@@ -65,7 +65,13 @@ try{
   assert.deepEqual(result.subarray(after.audioOffset),input.subarray(before.audioOffset),'MPEG audio must be byte-identical');
   for(const f of before.frames.filter(f=>!['TIT2','TPE1','TALB','TYER','TRCK','TCON','APIC'].includes(f.id)))assert.ok(after.frames.some(g=>g.id===f.id&&Buffer.from(g.raw).equals(Buffer.from(f.raw))),'untouched frame preserved: '+f.id);
   const dl=page.waitForEvent('download');await page.locator('#audio-metadata-download').click();assert.equal((await dl).suggestedFilename(),'fixture-tags.mp3');
-  await page.locator('#audio-cover-remove').click();await page.locator('#audio-metadata-run').click();
+  for (const edit of [()=>page.locator('#audio-meta-title').fill('Revised title'),()=>page.locator('#audio-cover-remove').click()]) {
+    await edit();
+    assert.equal(await page.locator('#audio-metadata-result').isVisible(),false);
+    assert.match(await page.locator('#audio-status').textContent(),/Изменения не сохранены/);
+    await page.locator('#audio-metadata-run').click();
+    assert.match(await page.locator('#audio-status').textContent(),/Теги сохранены/);
+  }
   const removed=new Blob([Buffer.from(await page.evaluate(async()=>Array.from(new Uint8Array(await window.__metadata.blob.arrayBuffer()))))]);
   assert.equal((await readMp3Metadata(removed)).cover,null);
   await page.locator('#audio-file').setInputFiles({name:'bad.mp3',mimeType:'audio/mpeg',buffer:Buffer.from('not an audio file')});

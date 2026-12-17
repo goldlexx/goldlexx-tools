@@ -1,5 +1,6 @@
 import { directionPath } from '../src/directions.ts';
 import { renderPortal } from '../src/portal-content.ts';
+import { verifyAvifAssets } from './verify-avif.mjs';
 import { writeReleaseNotices } from './legal-notices.mjs';
 import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises';
@@ -10,10 +11,10 @@ import { renderPhotoCatalogSections, renderCategoryTabsHtml } from '../src/ui/ca
 import { catalogIntro, faqBody } from '../src/ui/catalog-components.ts';
 import { renderHeader, renderFooter, workspaceHeading } from '../src/ui/shell.ts';
 import { renderCropSsr, renderToolSeoSection } from '../src/ui/workspace.ts';
-import { base, includeDocuments, includePhotos, includePortal, includeAudio, includeVideo, outDir, siteOrigin as origin } from './base.mjs';
+import { direction, base, includeDocuments, includePhotos, includePortal, includeAudio, includeVideo, outDir, siteOrigin as origin } from './base.mjs';
 import { documentToolPath, activeDocumentTools, isActiveDocumentId } from '../src/documents/registry.ts';
 import { renderDocumentHtml } from '../src/documents/catalog.ts';
-import { documentPrivacyHead } from '../src/documents/privacy.ts';
+import { documentCsp, documentPrivacyHead } from '../src/documents/privacy.ts';
 import { verifiedPdfAssets, approvedPdfAssets, sha256 } from './pdf-assets.mjs';
 import { buildPortalStatic } from './portal-static.mjs';
 
@@ -93,7 +94,7 @@ function renderToolSsr(tool, lang) {
           <p class="u-note">${escapeHtml(loc.note)}</p>
         </div>
       </div>
-      ${renderToolSeoSection(tool, lang, base)}
+      ${renderToolSeoSection(tool, lang, base, direction==='photo')}
     </div>`;
 }
 
@@ -260,11 +261,25 @@ function buildSeoHead(lang, tool, isNotFound = false) {
   ].join('\n  ');
 }
 
+// Allow only the pre-existing consent-gated counter, only in configured
+// builds. Photo-to-PDF and format landings always keep the private policy.
+const counter = Number(process.env.VITE_YM_ID);
+// Editors and byte-level verification read local blob URLs. No network host
+// is needed for this, and the stricter document routes remain unchanged.
+const photoPolicy = (Number.isInteger(counter) && counter > 0
+  ? documentCsp
+      .replace("script-src 'self'", "script-src 'self' https://mc.yandex.ru")
+      .replace("img-src 'self'", "img-src 'self' https://mc.yandex.ru")
+      .replace("connect-src 'self'", "connect-src 'self' https://mc.yandex.ru")
+  : documentCsp).replace("connect-src 'self'", "connect-src 'self' blob:");
+const photoPrivacyHead = documentPrivacyHead.replace(documentCsp, photoPolicy);
+
 function buildPageHtml(shellTemplate, lang, tool, isNotFound = false) {
   const localized = applyLocaleToShell(shellTemplate, lang, tool, isNotFound);
   const headMeta = buildSeoHead(lang, tool, isNotFound);
-  const protectedHtml = tool?.id === 'photo-to-pdf' ? localized.replace(/(<head[^>]*>)/i, '$1' + documentPrivacyHead) : localized;
-  if (tool?.id === 'photo-to-pdf' && !protectedHtml.includes('Content-Security-Policy')) throw new Error('Private Photo to PDF CSP missing');
+  const policy = tool?.id === 'photo-to-pdf' ? documentPrivacyHead : photoPrivacyHead;
+  const protectedHtml = localized.replace(/(<head[^>]*>)/i, '$1' + policy);
+  if (!protectedHtml.includes(policy)) throw new Error('Photo CSP missing');
   return protectedHtml.replace('</head>', `  ${headMeta}\n</head>`);
 }
 
@@ -330,6 +345,7 @@ if (includeDocuments) {
   }
   await rm(new URL('documents.html', dist));
 }
+if (includePhotos) await verifyAvifAssets(dist);
 await writeReleaseNotices(dist,origin,base,includeDocuments);
 const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', dist), 'utf8'));
 const portalStatic = await buildPortalStatic(dist, manifest);
@@ -357,7 +373,7 @@ function renderStandaloneNotFound() {
     .join('\n  ');
   const privacyMeta = includePortal ? '' : `\n  ${documentPrivacyHead}`;
   return `<!doctype html>
-<html lang="ru" data-direction="${includePortal ? 'portal' : 'documents'}" data-theme="light">
+<html lang="ru" data-direction="${includePortal ? 'portal' : 'documents'}" data-theme="system">
 <head>
   <meta charset="UTF-8">${privacyMeta}
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -400,11 +416,28 @@ if (portalStatic) {
   await portalStatic.stageShell();
 }
 
-const robotsTxt = `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}sitemap.xml\n`;
+const production = process.env.IMAGE_TOOLS_PREVIEW !== 'true';
+if (!production) {
+  // Explicit preview builds also cover PHOTO/DOCS, which have no per-site release flag.
+  for (const {urlPath} of sitemapEntries) {
+    const file = new URL(urlPath.slice(base.length) + 'index.html', dist);
+    const page = await readFile(file, 'utf8');
+    const robots = '<meta name="robots" content="noindex,nofollow">';
+    await writeFile(file, /<meta name="robots"[^>]*>/.test(page)
+      ? page.replace(/<meta name="robots"[^>]*>/g, robots)
+      : page.replace('</head>', robots + '</head>'));
+  }
+}
+const robotsTxt = !production ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}sitemap.xml\n`;
 await writeFile(new URL('robots.txt', dist), robotsTxt);
 
-const sitemapUrls = sitemapEntries.map(({ id, lang, urlPath }) => {
-  const pathFor = l => id === 'portal' ? directionPath('portal',l) : id === 'home' ? directionPath('images',l) : id === 'documents' ? directionPath('documents',l) : isActiveDocumentId(id) ? documentToolPath(id,l) : localizedToolPath(id, l);
+import { buildFormats } from './format-landings.mjs';
+for(const {path,file,lang,slug} of await buildFormats(direction,dist,base,origin,production)){
+  precache.set(path,file);
+  sitemapEntries.push({slug,lang,urlPath:path});
+}
+const sitemapUrls = sitemapEntries.map(({ id, lang, urlPath, slug }) => {
+  const pathFor = l => slug ? (l==='ru'?'/':'/en/')+slug+'/' : id === 'portal' ? directionPath('portal',l) : id === 'home' ? directionPath('images',l) : id === 'documents' ? directionPath('documents',l) : isActiveDocumentId(id) ? documentToolPath(id,l) : localizedToolPath(id, l);
   const ruHref = origin + base.slice(0, -1) + pathFor('ru');
   const enHref = origin + base.slice(0, -1) + pathFor('en');
   const loc = origin + urlPath;
@@ -423,7 +456,7 @@ const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${sitemapUrls}
 </urlset>\n`;
-await writeFile(new URL('sitemap.xml', dist), sitemapXml);
+if (production) await writeFile(new URL('sitemap.xml', dist), sitemapXml);
 
 for (const staticFile of ['favicon.svg', 'THIRD-PARTY-NOTICES.txt']) {
   if (portalStatic?.urls.has(staticFile)) continue;

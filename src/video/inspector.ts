@@ -19,7 +19,7 @@ const copy: Record<'ru' | 'en', Copy> = {
     invalid: 'Не удалось прочитать видео. Проверьте формат и целостность файла.',
     unsupported: 'Не удалось определить поддерживаемый видеоконтейнер или дорожку.',
     engine: 'Не удалось загрузить видеодвижок. Обновите страницу и повторите попытку.',
-    limits: 'Файл пустой или превышает текущий лимит 8 ГБ.',
+    limits: 'Файл пустой или превышает текущий лимит 8 ГиБ.',
     timeout: 'Проверка заняла слишком много времени. Попробуйте файл меньшего размера.',
     worker: 'Видеодвижок завершился с ошибкой. Обновите страницу и повторите попытку.',
     unknown: 'Не определено', supported: 'Поддерживается', unsupportedDecode: 'Браузер не декодирует эту дорожку',
@@ -35,7 +35,7 @@ const copy: Record<'ru' | 'en', Copy> = {
     invalid: 'Could not read this video. Check its format and file integrity.',
     unsupported: 'Could not identify a supported video container or video track.',
     engine: 'Could not load the video engine. Reload the page and try again.',
-    limits: 'The file is empty or exceeds the current 8 GB limit.',
+    limits: 'The file is empty or exceeds the current 8 GiB limit.',
     timeout: 'Inspection took too long. Try a smaller file.',
     worker: 'The video engine stopped unexpectedly. Reload the page and try again.',
     unknown: 'Unknown', supported: 'Supported', unsupportedDecode: 'This browser cannot decode this track',
@@ -52,8 +52,8 @@ const codecNames: Record<string, string> = {
 
 function codecLabel(codec: string) { return codecNames[codec] ?? codec.toUpperCase(); }
 function formatBytes(bytes: number, lang: 'ru' | 'en') {
-  const units = ['Б', 'КБ', 'МБ', 'ГБ'];
-  const enUnits = ['B', 'KB', 'MB', 'GB'];
+  const units = ['Б', 'КиБ', 'МиБ', 'ГиБ'];
+  const enUnits = ['B', 'KiB', 'MiB', 'GiB'];
   let value = bytes, index = 0;
   while (value >= 1024 && index < 3) { value /= 1024; index++; }
   return new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 2 }).format(value) + ' ' + (lang === 'ru' ? units[index] : enUnits[index]);

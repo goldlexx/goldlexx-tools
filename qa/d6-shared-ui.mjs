@@ -16,7 +16,7 @@ import { renderHeader, renderFooter } from '../src/ui/shell.ts';
 import { documentsPath, documentToolPath } from '../src/documents/registry.ts';
 import { base } from '../scripts/base.mjs';
 
-const expected=['pdf-merge','pdf-compress','photo-to-pdf','pdf-split'];
+const expected=['photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress'];
 const count=(html,re)=>(html.match(re)??[]).length;
 const hrefs=html=>[...html.matchAll(/<a class="tool-card (?:feat-card|compact-tile)" href="([^"]+)"/g)].map(m=>m[1]);
 const template=await readFile(new URL('../documents.html',import.meta.url),'utf8');
@@ -30,21 +30,21 @@ for(const b of ['/','/image-tools/'])for(const lang of ['ru','en']){
  assert.equal(photos.find(x=>x.id==='collage')?.title,lang==='ru'?'Объединение фото в коллаж':'Photo Collage Maker');
  assert.equal(docs.find(x=>x.id==='pdf-protect')?.meta,lang==='ru'?'Отдельный пароль владельца':'Separate owner password');
  assert.equal(docs.find(x=>x.id==='pdf-unlock')?.meta,lang==='ru'?'Подбор пароля не выполняется':'No password guessing');
- assert.equal(getLocale(lang).units.KiB,lang==='ru'?'КБ':'KB');
- assert.equal(getLocale(lang).units.MiB,lang==='ru'?'МБ':'MB');
- assert.deepEqual(featured.map(x=>x.id),expected);assert.equal(compact.length,10);assert.equal(compact[0].id,'pdf-to-images');assert(compact.some(x=>x.id==='pdf-protect'));assert.equal(new Set(docs.map(x=>x.href)).size,14);
- assert.equal(photos.length,12);assert.equal(photos.filter(x=>x.featured).length,4);
+ assert.equal(getLocale(lang).units.KiB,lang==='ru'?'КиБ':'KiB');
+ assert.equal(getLocale(lang).units.MiB,lang==='ru'?'МиБ':'MiB');
+ assert.deepEqual(featured.map(x=>x.id),expected);assert.equal(compact.length,11);assert.equal(compact[0].id,'pdf-split');assert(compact.some(x=>x.id==='pdf-protect'));assert.equal(new Set(docs.map(x=>x.href)).size,15);
+ assert.equal(photos.length,15);assert.equal(photos.filter(x=>x.featured).length,4);
  assert.equal(docs.find(x=>x.id==='photo-to-pdf').href,b.slice(0,-1)+localizedToolPath('photo-to-pdf',lang));
  const html=catalogContent(lang,b);
- assert.deepEqual(hrefs(html).slice(0,4),featured.map(x=>x.href));assert.equal(new Set(hrefs(html)).size,14);
- assert.equal(count(html,/class="tool-card feat-card"/g),4);assert.equal(count(html,/class="tool-card compact-tile"/g),10);
+ assert.deepEqual(hrefs(html).slice(0,4),featured.map(x=>x.href));assert.equal(new Set(hrefs(html)).size,15);
+ assert.equal(count(html,/class="tool-card feat-card"/g),4);assert.equal(count(html,/class="tool-card compact-tile"/g),11);
  assert.equal(count(renderPhotoCatalogSections(lang,b),/class="tool-card feat-card"/g),4);
  pass(b+' '+lang+' catalog order, links and cardinality');
  const filtered=catalogMatches(docs,'security','',lang);
  assert.equal(filtered.showFeatured,false);assert.deepEqual(filtered.visible.map(x=>x.id).sort(),['pdf-protect','pdf-unlock']);
  assert.equal(catalogMatches(docs,'all','__no_matches__',lang).matches.length,0);
- assert(catalogMatches(docs,'all',docs[0].title.toUpperCase(),lang).matches.some(x=>x.id==='pdf-merge'));
- assert.equal(catalogMatches(docs,'all','',lang).visible.length,10);
+ assert(catalogMatches(docs,'all',docs.find(x=>x.id==='pdf-merge').title.toUpperCase(),lang).matches.some(x=>x.id==='pdf-merge'));
+ assert.equal(catalogMatches(docs,'all','',lang).visible.length,11);
  pass(b+' '+lang+' shared search/category model');
  const docHtml=renderDocumentHtml(template,lang,b,'https://tools.goldlexx.ru');
  const toolHtml=renderDocumentHtml(template,lang,b,'https://tools.goldlexx.ru','pdf-merge');
@@ -63,7 +63,7 @@ assert.equal(faqBody('<Q>',[['<script>','x & y']]),'<details class="u-faq__group
 pass('FAQ escapes markup');
 assert.deepEqual(searchTools('ru','/','склеить pdf').map(x=>x.id),['pdf-merge']);
 assert.equal(searchTools('en','/','HEIC').some(x=>x.id==='heic-to-jpg'),true);
-assert.equal(searchTools('en','/','').length,25);
+assert.equal(searchTools('en','/','').length,29);
 pass('global search matches names, synonyms and formats');
 if(process.argv.includes('--static-only')){console.log('D6.2 component checks: '+passed+' PASS');process.exit(0);}
 const { chromium }=await import('playwright');
@@ -137,9 +137,9 @@ try{
     const ordered=documentCatalogItems(lang,base).filter(x=>x.featured).map(x=>x.href);
     assert.deepEqual(await cards.evaluateAll(a=>a.map(x=>x.getAttribute('href'))),ordered);
     assert.equal(await page.locator('#documents-catalog .fast-chip').count(),0);
-    assert.equal(await page.locator('#documents-compact .compact-tile').count(),10);
+    assert.equal(await page.locator('#documents-compact .compact-tile').count(),11);
     await page.locator('#document-categories [data-cat="security"]').click();assert.equal(await page.locator('#documents-compact .compact-tile').count(),2);assert(await page.locator('#documents-featured').isHidden());
-    await page.locator('#tool-search-toggle').click();await page.locator('#global-tool-search').fill('__no_matches__');assert.equal(await page.locator('#tool-search-dialog .search-result').count(),0);await page.locator('#global-tool-search').press('Escape');await page.locator('#document-categories [data-cat=all]').click();assert.equal(await page.locator('#documents-compact .compact-tile').count(),10);
+    await page.locator('#tool-search-toggle').click();await page.locator('#global-tool-search').fill('__no_matches__');assert.equal(await page.locator('#tool-search-dialog .search-result').count(),0);await page.locator('#global-tool-search').press('Escape');await page.locator('#document-categories [data-cat=all]').click();assert.equal(await page.locator('#documents-compact .compact-tile').count(),11);
     assert.equal(await page.locator('#home-faq .u-faq__item').count(),6);
    }
    if(!workspace){const faq=page.locator('#home-faq .u-faq__group'),summary=faq.locator(':scope > summary');await summary.focus();await page.keyboard.press('Enter');assert.equal(await faq.evaluate(x=>x.open),true);await page.keyboard.press('Enter');assert.equal(await faq.evaluate(x=>x.open),false);}

@@ -1,3 +1,4 @@
+import { formats } from '../src/format-links.ts';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -119,7 +120,7 @@ const photo = { name: 'Фото.png', mimeType: 'image/png', buffer: png };
 const corrupt = { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from([137,80,78,71,13,10,26,10,0]) };
 
 try {
-  assert.equal(tools.length, 12);
+  assert.equal(tools.length, 15);
   assert.equal(new Set(tools.map(tool => tool.id)).size, tools.length);
   const ruPaths = ['/', '/photo/', ...tools.map(tool => toolPath(tool.id))];
   const enPaths = ['/en/','/en/photo/', ...tools.map(tool => localizedToolPath(tool.id, 'en'))];
@@ -132,7 +133,7 @@ try {
     report.staticRoutes++;
   }
   await verifySeoArtifacts(dist, base, url);
-  report.flows.push('SEO artifacts verified: 28 RU/EN static HTML pages, canonical/hreflang, JSON-LD, sitemap.xml, robots.txt, LGPL-3.0 notices');
+  report.flows.push('SEO artifacts verified: 34 RU/EN static HTML pages, canonical/hreflang, JSON-LD, sitemap.xml, robots.txt, LGPL-3.0 notices');
   for (const path of ['/unknown/', '/en/unknown/', '/compare/', '/variant-a/', '/variant-c/']) {
     assert.equal((await fetch(url + path)).status, 404, path);
   }
@@ -219,8 +220,8 @@ try {
   assert.equal(await page.locator('#tool-search-dialog .search-result').count(),0);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#u-featured-grid a').count(), 4);
-  await page.getByRole('button', { name: 'Конвертация (2)' }).click();
-  assert.equal(await page.locator('#u-compact-grid a').count(), 2);
+  await page.getByRole('button', { name: 'Конвертация (3)' }).click();
+  assert.equal(await page.locator('#u-compact-grid a').count(), 3);
 
   await page.goto(url + '/compress/');
   await page.locator('#tool-file-input').setInputFiles([photo, { ...photo, name: '<img src=x>.png' }]);
@@ -425,12 +426,13 @@ try {
       return (await cache.keys()).map(request => new URL(request.url).pathname);
     });
     assert.ok(cachePaths.every(path => path.startsWith(base)));
-    const expectedPhotoPages = ['/', '/en/', ...tools.flatMap(t => [toolPath(t.id), localizedToolPath(t.id, 'en')]), '/favicon.svg', '/THIRD-PARTY-NOTICES.txt'].sort();
+    const formatPages = Object.values(formats.photo).flat().flatMap(slug => [`/${slug}/`, `/en/${slug}/`]);
+    const expectedPhotoPages = ['/', '/en/', ...formatPages, ...tools.flatMap(t => [toolPath(t.id), localizedToolPath(t.id, 'en')]), '/favicon.svg', '/THIRD-PARTY-NOTICES.txt'].sort();
     assert.deepEqual(cachePaths.map(path => path.slice(base.length - 1)).filter(path => !/^\/(assets|fonts)\//.test(path)).sort(), expectedPhotoPages);
     await photoOffline.close();
 
     await verifySwUpgrade(photoDist, base, chrome);
-    report.flows.push('PHOTO SW (dist-photo): 26-route offline allowlist, offline HEIC/Compress/AVIF, and 1.x -> 2.0 -> 2.1 non-disruptive upgrade verified');
+    report.flows.push(`PHOTO SW (dist-photo): ${expectedPhotoPages.length - 2}-route offline allowlist, offline HEIC/Compress/AVIF, and 1.x -> 2.0 -> 2.1 non-disruptive upgrade verified`);
   } finally {
     photoServer.closeAllConnections();
     await new Promise(done => photoServer.close(done));

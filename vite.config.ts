@@ -19,6 +19,7 @@ export default defineConfig({
   },
   build: { outDir, manifest: true, rollupOptions: { input: {
     ...(includePortal ? { portal: resolve(import.meta.dirname, 'portal.html') } : {}),
+    ...(!includePortal ? { formatShell: resolve(import.meta.dirname, 'src/format-shell.ts') } : {}),
     ...(includePhotos ? { index: resolve(import.meta.dirname, 'index.html') } : {}),
     ...(includeDocuments ? { documents: resolve(import.meta.dirname, 'documents.html') } : {}),
     ...(includeAudio ? { audio: resolve(import.meta.dirname, 'audio.html') } : {}),

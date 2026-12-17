@@ -34,7 +34,12 @@ async function verify(beforeBytes,afterBytes,pages){
 }
 for(const [op,name,pages,angle] of [['pdf-watermark','geometry.pdf',[1,2,3,4],37],['pdf-signature','d2-p1/rich.pdf',[2],0],['pdf-number','d3/p0-bilingual.pdf',[2],0],['pdf-watermark','d3/mixed.pdf',[1,2,3],-45]])await test(op+' '+name,async()=>{
  const input=await source(name),r=await run(op,input,options(pages,{angle}));
+ if(op==='pdf-signature' && r.ok && process.env.D5_VISUAL_SAMPLE) await (await import('node:fs/promises')).writeFile(process.env.D5_VISUAL_SAMPLE,new Uint8Array(r.outputs[0].bytes));
  assert(r.ok,r.code+' '+r.errorText);assert(r.clean);assert.equal(r.networkCalls,0);assert.equal(r.outputs.length,1);await verify(input,new Uint8Array(r.outputs[0].bytes),pages);
+});
+await test('visual signature refuses an already signed PDF',async()=>{
+ const result=await run('pdf-signature',await source('d2-p1/signed.pdf'),options([1]));
+ assert.equal(result.code,'signed-pdf');assert(!result.ok);assert(result.clean);
 });
 for(const [name,code] of [['signed.pdf','signed-pdf'],['input-encrypted.pdf','password-required'],['recoverable.pdf','recovery-required'],['damaged.pdf','invalid-pdf']])await test('reject '+name,async()=>{
  const r=await run('pdf-watermark',await source('d2-p1/'+name),options([1]));assert.equal(r.code,code,r.errorText);assert(!r.ok);assert(r.clean);assert.equal(r.networkCalls,0);

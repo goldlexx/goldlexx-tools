@@ -17,7 +17,11 @@ const keywords: Record<string,string> = {
   'collage':'соединить объединить фото фото сетка combine pictures',
   'heic-to-jpg':'айфон iphone heif heic jpeg jpg',
   'photo-to-pdf':'фото в пдф jpg jpeg png webp скан images pdf',
-  'remove-exif':'удалить геолокацию метаданные гпс gps exif metadata',
+  'watermark':'добавить наложить водяной знак фото',
+  'pdf-watermark':'добавить наложить водяной знак',
+  'video-watermark':'добавить наложить водяной знак',
+  'video-subtitles':'наложить добавить субтитры вшить embed subtitles',
+  'remove-exif':'скрыть hide удалить геолокацию метаданные гпс gps exif metadata',
   'pdf-merge':'склеить соединить объединить собрать пдф combine join concatenate pdf',
   'pdf-split':'разбить разделить извлечь страницы пдф extract split pdf',
   'pdf-compress':'сжать уменьшить вес пдф shrink reduce compress pdf',
@@ -76,7 +80,8 @@ export function searchTools(lang:Lang,base:string,query:string,preferred:Directi
     :preferred==='audio'?[...audio,...photos,...docs,...video]
     :preferred==='video'?[...video,...photos,...docs,...audio]
     :[...photos,...docs,...audio,...video];
-  const words=catalogSearchText(query,lang).split(/\s+/).filter(Boolean);
+  // A standalone typographic dash separates the title and format on cross-link cards.
+  const words=catalogSearchText(query,lang).split(/\s+/).filter(word=>word&&word!=='—'&&word!=='–');
   return ordered.filter((item,index)=>ordered.findIndex(candidate=>candidate.id===item.id)===index&&
     words.every(word=>catalogSearchText(item.searchText+' '+item.id+' '+(keywords[item.id]??'')+
       (item.direction==='documents'?' pdf пдф':item.direction==='video'?' видео video':item.direction==='audio'?' аудио audio звук sound':' изображения photo image'),lang).includes(word)));
@@ -109,12 +114,33 @@ export function bindPortalSearch(lang:Lang,base:string) {
   if(input&&results)bindResults(input,results,lang,base,'portal',false);
 }
 export function bindToolSearch(lang:()=>Lang,base:string,direction:()=>Direction,spa=false) {
+  // WCAG 2.1.4: keep the existing shortcut, but let users of speech input turn it off.
+  const key='goldlexx.search-slash-off';
+  let shortcut=true;
+  try { shortcut=localStorage.getItem(key)!=='1'; } catch { /* Optional preference. */ }
   function open(){
     if(document.querySelector('dialog[open]'))return;
     const language=lang(),t=getLocale(language),dialog=document.createElement('dialog');
     dialog.id='tool-search-dialog';dialog.className='u-dialog tool-search-dialog';dialog.setAttribute('aria-labelledby','tool-search-title');
     dialog.innerHTML='<div class="tool-search-dialog__title"><h2 id="tool-search-title">'+esc(t.searchLabel)+'</h2><form method="dialog"><button class="icon-btn" aria-label="'+(language==='ru'?'Закрыть':'Close')+'">'+icon('close')+'</button></form></div>'+
-      searchField('global-tool-search',t.searchLabel,language==='ru'?'Название инструмента или формат':'Tool name or file format')+'<div class="search-results" aria-live="polite"></div>';
+      searchField('global-tool-search',t.searchLabel,language==='ru'?'Название инструмента или формат':'Tool name or file format')+
+      '<button type="button" class="search-shortcut" role="switch">'+
+      (language==='ru'?'Поиск по клавише «/»':'Search with the / key')+'<span aria-hidden="true"></span></button>'+
+      '<div class="search-results" aria-live="polite"></div>';
+    const toggle=dialog.querySelector<HTMLButtonElement>('.search-shortcut')!;
+    const sync=()=>{
+      toggle.setAttribute('aria-checked',String(shortcut));
+      toggle.querySelector('span')!.textContent=language==='ru'?(shortcut?'Вкл.':'Выкл.'):(shortcut?'On':'Off');
+    };
+    sync();
+    toggle.addEventListener('click',()=>{
+      shortcut=!shortcut;
+      sync();
+      try {
+        if(shortcut)localStorage.removeItem(key);
+        else localStorage.setItem(key,'1');
+      } catch { /* The preference still applies in this document. */ }
+    });
     document.body.append(dialog);
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     dialog.addEventListener('keydown',event=>{
@@ -129,7 +155,7 @@ export function bindToolSearch(lang:()=>Lang,base:string,direction:()=>Direction
   }
   document.getElementById('tool-search-toggle')?.addEventListener('click',open);
   document.addEventListener('keydown',event=>{
-    if(event.key==='/'&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!(event.target as Element).closest('input, textarea, select, [contenteditable], dialog')){
+    if(shortcut&&!event.isComposing&&event.key==='/'&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!(event.target as Element).closest('input, textarea, select, [contenteditable], dialog')){
       event.preventDefault();open();
     }
   });

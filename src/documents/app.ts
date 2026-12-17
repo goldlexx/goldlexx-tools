@@ -62,3 +62,42 @@ if(workspace&&tool&&isOverlayDocumentId(tool)) {
 if (document.getElementById('documents-catalog')) {
   mountDocumentCatalog(lang,basePath);
 }
+
+// On short screens Run may be the last visible row. Reveal only clipped
+// feedback, never move focus or follow the user away from their current view.
+if (workspace && tool) {
+  let feedback: MutationObserver | undefined;
+  workspace.addEventListener('click', event => {
+    const run = event.target instanceof Element && event.target.closest('[data-doc-run]');
+    if (!run) return;
+    feedback?.disconnect();
+    if (!matchMedia('(max-width: 768px)').matches) return;
+    const find = (key: string) => workspace.querySelector<HTMLElement>(`[data-doc-${key}]`)!;
+    const error = find('error'), results = find('results'), progress = find('progress'), status = find('status');
+    const cancel = find('cancel') as HTMLButtonElement;
+    let position = scrollY;
+    const observer = new MutationObserver(() => {
+      const first = results.querySelector('button');
+      if (first || error.textContent || cancel.disabled) observer.disconnect();
+      if (!first && !error.textContent && progress.hidden) return;
+      const anchor = run.getBoundingClientRect();
+      if (Math.abs(scrollY - position) > 2 || anchor.bottom <= 0 || anchor.top >= innerHeight) {
+        observer.disconnect();
+        return;
+      }
+      const target = first || (error.textContent ? error : status);
+      const bottom = target.getBoundingClientRect().bottom;
+      // Preserve the beginning of a long preview instead of skipping over it.
+      const distance = Math.min(bottom - innerHeight + 12, (error.textContent ? error : status).getBoundingClientRect().top - 72);
+      if (distance > 0) {
+        window.scrollBy({top: distance, behavior: 'instant'});
+        position = scrollY;
+      }
+    });
+    feedback = observer;
+    observer.observe(cancel, {attributes:true, attributeFilter:['disabled']});
+    observer.observe(progress, {attributes:true, attributeFilter:['hidden']});
+    observer.observe(error, {childList:true});
+    observer.observe(results, {childList:true});
+  }, true);
+}

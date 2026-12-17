@@ -7,7 +7,7 @@ import { audioTools } from '../src/audio/registry.ts';
 if (!includeAudio) throw new Error('Audio static build must run in audio mode');
 const dist = new URL('../'+outDir+'/',import.meta.url);
 const template=await readFile(new URL('audio.html',dist),'utf8');
-const production=process.env.AUDIO_PRODUCTION==='true';
+const production=process.env.AUDIO_PRODUCTION==='true' && process.env.IMAGE_TOOLS_PREVIEW !== 'true';
 const routes=['',...audioTools.flatMap(tool=>tool.route?[tool.route+'/']:[])];
 const sitemapEntries=[];
 for(const lang of ['ru','en']){
@@ -20,6 +20,8 @@ for(const lang of ['ru','en']){
     sitemapEntries.push({path:base.slice(0,-1)+'/'+rel,file:rel+'index.html'});
   }
 }
+import { buildFormats } from './format-landings.mjs';
+sitemapEntries.push(...await buildFormats('audio',dist,base,siteOrigin,production));
 await writeFile(new URL('404.html',dist),renderAudioHtml(template,'ru',base,true,undefined,false,siteOrigin));
 
 const robots=production
@@ -29,7 +31,7 @@ await writeFile(new URL('robots.txt',dist),robots);
 
 if(production){
   const entries=sitemapEntries.map(({path})=>{
-    const route=path.startsWith('/en/')?path.slice(4):path.slice(1);
+    const route=path.slice(base.length).startsWith('en/')?path.slice(base.length+3):path.slice(base.length);
     const ruPath=base.slice(0,-1)+'/'+route;
     const enPath=base.slice(0,-1)+'/en/'+route;
     const loc=siteOrigin+path;
@@ -82,7 +84,7 @@ const fontLicense=await readFile(new URL('fonts/manrope-LICENSE.txt',dist),'utf8
 await writeFile(new URL('THIRD-PARTY-NOTICES.txt',dist),
   'GOLDLEXX AUDIO TOOLS\n'+
   'Mediabunny 1.66.7 — MPL-2.0. Source: https://github.com/Vanilagy/mediabunny/tree/v1.66.7\n'+
-  '@mediabunny/mp3-encoder 1.66.7 — MPL-2.0; LAME 3.100 — LGPL v2 or later.\nSource and build instructions: https://github.com/Vanilagy/mediabunny/tree/v1.66.7/packages/mp3-encoder\nLAME source: https://lame.sourceforge.io/download.php\nThe separately hosted MP3 worker is replaceable; rebuild it using the upstream instructions.\n'+mp3LicenseTexts.join('\n\n')+'\n'+lameLicenseTexts.join('\n\n')+'\n\n'+
+  '@mediabunny/mp3-encoder 1.66.7 — MPL-2.0; LAME 3.100 — LGPL v2 or later.\nSource and build instructions: https://github.com/Vanilagy/mediabunny/tree/v1.66.7/packages/mp3-encoder\nLAME source: https://lame.sourceforge.io/download.php\nExact LAME source (lame-3.100.tar.gz), lame-bridge.c, licenses and MP3 rebuild instructions are also in /AAC-ENCODER-SOURCES.tar.gz (SHA-256: /AAC-ENCODER-SOURCES.sha256).\nApplication source for replacing MP3 and AAC workers: /AUDIO-RELINK.tar.gz (SHA-256: /AUDIO-RELINK.sha256). See README.txt in the encoder archive. Modification for your own use and reverse engineering to debug such modifications are permitted. These notices do not limit open-source rights.\n'+mp3LicenseTexts.join('\n\n')+'\n'+lameLicenseTexts.join('\n\n')+'\n\n'+
   '@mediabunny/flac-encoder 1.66.7 — MPL-2.0; libFLAC — Xiph BSD-style license.\nSource and build: https://github.com/Vanilagy/mediabunny/tree/v1.66.7/packages/flac-encoder\n'+flacLicenseTexts.join('\n\n')+'\n'+libflacLicenseTexts.join('\n\n')+'\n\n'+
   '@mediabunny/aac-encoder 1.66.7 — MPL-2.0; FFmpeg AAC encoder LGPL v2.1 or later.\nSource: https://github.com/Vanilagy/mediabunny/tree/v1.66.7/packages/aac-encoder\nSee AAC-ENCODER-BUILD.txt for upstream build provenance and instructions.\nCorresponding source archive: /AAC-ENCODER-SOURCES.tar.gz (SHA-256: /AAC-ENCODER-SOURCES.sha256). The archive is not included in the offline cache.\n'+aacLicense+'\n'+ffmpegLicenses.join('\n\n')+'\n\n'+
   'RNNoise 0.1 (Xiph), WASM build from Jitsi.\nSource: https://github.com/jitsi/rnnoise-wasm/tree/76193e87d99f1ae45b81ba2ba351ea6aa3c56b22\nRNNoise source: https://github.com/xiph/rnnoise/tree/9acc1e5a633e0961a5895a73204df24744f199b6\n'+await readFile(new URL('../src/audio/vendor/JITSI-LICENSE.txt',import.meta.url),'utf8')+'\n'+await readFile(new URL('../src/audio/vendor/RNNOISE-LICENSE.txt',import.meta.url),'utf8')+'\n\n'+

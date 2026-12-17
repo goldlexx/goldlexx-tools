@@ -4,7 +4,7 @@ import { sourceLimit, sideLimit } from './headers.ts';
 
 const messagesRu: Record<ErrorCode, string> = {
   'empty-file': 'Файл пуст.',
-  'file-too-large': 'Файл больше 50 МБ.',
+  'file-too-large': 'Файл больше 50 МиБ.',
   'file-limit': 'Достигнут лимит файлов для этого инструмента.',
   'unsupported-format': 'Формат файла отличается от поддерживаемых.',
   'file-read': 'Не удалось прочитать файл.',
@@ -56,12 +56,12 @@ const messagesRu: Record<ErrorCode, string> = {
   'codec-load-failed': 'Не удалось загрузить кодек обработки (WASM). Проверьте подключение к интернету и повторите попытку.',
   'worker-resize-required': 'В этом браузере выберите ширину, при которой результат будет не больше 4 Мп. Начните с 1200 px.',
   'width-required': 'Фото больше 12 Мп. Явно выберите меньшую ширину результата.',
-  'result-limit': 'Суммарный размер результатов превысил 128 МБ. Скачайте готовые файлы и обработайте остальные меньшими пакетами.',
+  'result-limit': 'Суммарный размер результатов превысил 128 МиБ. Скачайте готовые файлы и обработайте остальные меньшими пакетами.',
 };
 
 const messagesEn: Record<ErrorCode, string> = {
   'empty-file': 'File is empty.',
-  'file-too-large': 'File exceeds 50 MB.',
+  'file-too-large': 'File exceeds 50 MiB.',
   'file-limit': 'Maximum file count reached for this tool.',
   'unsupported-format': 'File format is not supported by this tool.',
   'file-read': 'Could not read the file.',
@@ -113,7 +113,7 @@ const messagesEn: Record<ErrorCode, string> = {
   'codec-load-failed': 'Could not load the processing codec (WASM). Check your connection and try again.',
   'worker-resize-required': 'In this browser, select a max width that keeps output at 4 MP or less (start with 1200 px).',
   'width-required': 'Photo exceeds 12 MP. Select a smaller output width explicitly.',
-  'result-limit': 'Total retained output exceeded 128 MB. Download finished files and process the rest in smaller batches.',
+  'result-limit': 'Total retained output exceeded 128 MiB. Download finished files and process the rest in smaller batches.',
 };
 
 export function describeIssue(issue: FileIssue, lang: Lang = 'ru') {

@@ -5,6 +5,7 @@ import { loadPdfLib } from './engines.ts';
 import { readHeader } from '../core/headers.ts';
 import { sniff } from '../core/files.ts';
 
+import {validMargins,cropRect} from './crop.ts';
 type Lib=typeof import('pdf-lib');
 type Obj=import('pdf-lib').PDFObject;
 type Doc=import('pdf-lib').PDFDocument;
@@ -67,6 +68,30 @@ function compare(before:Map<string,string>,after:Map<string,string>,exact=false)
 }
 function pdfNumber(n:number){return n.toFixed(8).replace(/\.?0+$/,'')||'0';}
 export async function executeOverlayPdf(job:DocumentRequest,factory:QpdfFactory,wasmUrl:string,progress:(p:DocumentProgress)=>void):Promise<DocumentResult>{
+ if(job.operation==='pdf-crop'){
+  const {pages,margins,acknowledge}=job.options;
+  if(acknowledge!==true)throw new DocumentError('acknowledgement-required');
+  if(!validMargins(margins))throw new DocumentError('invalid-range');
+  const name=safeArtifactName(job.files[0]?.name.replace(/\.pdf$/i,'')??'document').slice(0,110)+'-cropped.pdf';
+  return executeBasicPdf({id:job.id,operation:'pdf-info',files:job.files,options:{}},factory,wasmUrl,progress,{
+   pages,name,margins,create:async file=>{
+    const lib=await loadPdfLib();
+    const load=(bytes:ArrayBuffer|Uint8Array)=>lib.PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true});
+    const doc=await load(await file.arrayBuffer());
+    if(doc.catalog.get(lib.PDFName.of('Version'))?.toString()==='/2.0')throw new DocumentError('unsupported');
+    for(const n of pages){
+     const page=doc.getPage(n-1);
+     const corners=({x,y,width,height}:ReturnType<typeof page.getCropBox>)=>[x,y,x+width,y+height];
+     const rect=cropRect(corners(page.getMediaBox()),corners(page.getCropBox()),(page.getRotation().angle%360+360)%360,margins);
+     page.node.set(lib.PDFName.of('CropBox'),doc.context.obj(rect));
+    }
+    const expected=await snapshot(doc,lib);
+    const bytes=await doc.save({useObjectStreams:false,addDefaultPage:false,updateFieldAppearances:false});
+    compare(expected,await snapshot(await load(bytes),lib),true);
+    return bytes;
+   }
+  });
+ }
  if(job.operation!=='pdf-watermark'&&job.operation!=='pdf-signature'&&job.operation!=='pdf-number')throw new DocumentError('unsupported');
  await validatePdfInputs(job.files,overlayLimits.inputBytes);
  if(job.files.length!==1||job.files[0].size>overlayLimits.inputBytes)throw new DocumentError('input-limit');

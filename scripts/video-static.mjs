@@ -8,7 +8,7 @@ if (!includeVideo) throw new Error('VIDEO static build must run in video mode');
 
 const dist = new URL('../' + outDir + '/', import.meta.url);
 const template = await readFile(new URL('video.html', dist), 'utf8');
-const production = process.env.VIDEO_PRODUCTION === 'true';
+const production = process.env.VIDEO_PRODUCTION === 'true' && process.env.IMAGE_TOOLS_PREVIEW !== 'true';
 const routes = ['', ...videoTools.map(tool => tool.route + '/')];
 const sitemapEntries = [];
 
@@ -26,6 +26,8 @@ for (const lang of ['ru', 'en']) {
   }
 }
 
+import { buildFormats } from './format-landings.mjs';
+sitemapEntries.push(...await buildFormats('video',dist,base,siteOrigin,production));
 await writeFile(new URL('404.html', dist), renderVideoHtml(template, 'ru', base, true, undefined, production, siteOrigin));
 
 const robots = production
@@ -35,7 +37,7 @@ await writeFile(new URL('robots.txt', dist), robots);
 
 if (production) {
   const entries = sitemapEntries.map(({ path }) => {
-    const route = path.startsWith('/en/') ? path.slice(4) : path.slice(1);
+    const route = path.slice(base.length).startsWith('en/') ? path.slice(base.length+3) : path.slice(base.length);
     const ruPath = base.slice(0, -1) + '/' + route;
     const enPath = base.slice(0, -1) + '/en/' + route;
     return '  <url>\n' +

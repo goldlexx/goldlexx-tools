@@ -825,6 +825,7 @@ export async function encodeTargetPhoto(decoded: DecodedPhoto, original: File, o
         progress('encode');
         await yieldFrame(mainThread, signal);
         const blob = await encodeChecked(canvas, 'image/png');
+        signal?.throwIfAborted();
         const resized = current.width !== source.width || current.height !== source.height;
         if (blob.size <= options.targetBytes && (blob.size <= original.size || resized || orientation !== 1)) {
           progress('export');
@@ -838,6 +839,7 @@ export async function encodeTargetPhoto(decoded: DecodedPhoto, original: File, o
       } else {
         progress('search');
         const found = await searchQuality(canvas, mime, options.targetBytes, mainThread, signal);
+        signal?.throwIfAborted();
         if ('blob' in found) {
           progress('export');
           return buildArtifact(original, mime, current, found.blob, found.quality, originalPreview);

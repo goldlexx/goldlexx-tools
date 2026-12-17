@@ -4,7 +4,7 @@ export const MiB = 1024 * 1024;
 export const documentLimits = { files: 8, totalBytes: 32 * MiB, pages: 100, resultBytes: 64 * MiB, timeoutMs: 45000 } as const;
 // Candidate limits: keep the original diagnostic defaults and enforce each operation separately.
 export const documentInputMB = {
-  inspect:32, 'pdf-info':128, 'pdf-merge':128, 'pdf-split':128, 'pdf-rotate':128,
+  inspect:32, 'pdf-crop':64, 'pdf-info':128, 'pdf-merge':128, 'pdf-split':128, 'pdf-rotate':128,
   'pdf-organize':64, 'pdf-protect':64, 'pdf-unlock':64, 'pdf-compress':64,
   'pdf-compress-target':64, 'pdf-watermark':64, 'pdf-signature':64,
   'pdf-number':64, 'pdf-to-images':32, 'pdf-text':64,
@@ -17,7 +17,7 @@ export function documentResultLimit(operation:DocumentOperation):number {
     // Encryption verification retains a 96 MB cumulative base64 stream budget.
     // Limit input to 64 MB and allow modest output overhead without weakening that check.
     case 'pdf-protect': case 'pdf-unlock': return 80*MiB;
-    case 'pdf-organize': case 'pdf-watermark': case 'pdf-signature': case 'pdf-number': return 80*MiB;
+    case 'pdf-crop': case 'pdf-organize': case 'pdf-watermark': case 'pdf-signature': case 'pdf-number': return 80*MiB;
     default: return documentLimits.resultBytes;
   }
 }
@@ -45,6 +45,7 @@ export interface DocumentOptionsMap {
   'pdf-split': { mode: 'extract' | 'pages' | 'ranges'; ranges: string; acknowledge: boolean };
   'pdf-to-images': { format: 'image/jpeg' | 'image/png'; dpi: number; quality: number; pages: readonly number[] };
   'pdf-organize': { pages: readonly { source: number; rotation: 0 | 90 | 180 | 270 }[]; acknowledge: boolean };
+  'pdf-crop': { pages: readonly number[]; margins: readonly number[]; acknowledge: boolean };
   'pdf-rotate': { pages: readonly number[]; degrees: 90 | 180 | 270; acknowledge: boolean };
   'pdf-protect': { userPassword: string; ownerPassword: string };
   'pdf-unlock': { password: string };

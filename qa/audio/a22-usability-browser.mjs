@@ -163,7 +163,7 @@ try{
    const oversize=join(oversizeDir,'oversize.wav');const fd=await open(oversize,'w');await fd.truncate(128*1024*1024+1);await fd.close();
    await page.locator('#audio-file').setInputFiles(oversize);
    await page.locator('#audio-status[data-state="error"]').waitFor();
-   assert.match(await page.locator('#audio-status').textContent(),/128\s*МБ/);
+   assert.match(await page.locator('#audio-status').textContent(),/128\s*МиБ/);
  }finally{await rm(oversizeDir,{recursive:true,force:true});}
  await prepare('speed','#audio-speed-run');await processAudio('#audio-speed-run','#audio-speed-result');
  await page.locator('[data-speed-preset="1.5"]').click();assert.equal(await page.locator('#audio-speed-result').isVisible(),false);

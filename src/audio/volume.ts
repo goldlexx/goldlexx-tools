@@ -1,3 +1,4 @@
+import { formatAudioBytes } from './format-bytes.ts';
 import { AudioDispatcher, AudioError } from './dispatcher.ts';
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
 import { audioLimits } from './limits.ts';
@@ -35,11 +36,6 @@ const messages = {
   },
 } as const;
 type VolumeMessages={ [K in keyof typeof messages.ru]:string };
-function formatBytes(bytes:number){
-  if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
-}
 function formatDuration(seconds:number){
   const safe=Math.max(0,Math.floor(seconds));
   return Math.floor(safe/60)+':'+String(safe%60).padStart(2,'0');
@@ -66,6 +62,8 @@ export function bindAudioVolume(lang:'ru'|'en'){
   const sourcePreview=root.querySelector<HTMLAudioElement>('#audio-volume-source-preview')!;
   const gainMode=root.querySelector<HTMLInputElement>('#audio-volume-mode-gain')!;
   const normalizeMode=root.querySelector<HTMLInputElement>('#audio-volume-mode-normalize')!;
+  const lufsMode=root.querySelector<HTMLInputElement>('#audio-volume-mode-lufs')!;
+  const lufsInfo=root.querySelector<HTMLElement>('#audio-volume-lufs-info')!;
   const gainControl=root.querySelector<HTMLElement>('#audio-volume-gain-control')!;
   const gainInput=root.querySelector<HTMLInputElement>('#audio-volume-gain')!;
   const gainValue=root.querySelector<HTMLOutputElement>('#audio-volume-gain-value')!;
@@ -91,16 +89,18 @@ export function bindAudioVolume(lang:'ru'|'en'){
   };
   const updateControls=()=>{
     fileInput.disabled=busy;
-    gainMode.disabled=busy;normalizeMode.disabled=busy;
-    gainInput.disabled=busy||normalizeMode.checked;
+    gainMode.disabled=busy;normalizeMode.disabled=lufsMode.disabled=busy;
+    gainInput.disabled=busy||!gainMode.checked;
     targetInput.disabled=busy||!normalizeMode.checked;
-    protectInput.disabled=busy;
+    protectInput.disabled=busy||lufsMode.checked;
     run.disabled=busy||!profile;
     cancel.hidden=!busy;
   };
   const setBusy=(value:boolean)=>{busy=value;updateControls();if(!busy)progress.hidden=true;};
   const updateMode=()=>{
-    gainControl.hidden=normalizeMode.checked;
+    gainControl.hidden=!gainMode.checked;
+    lufsInfo.hidden=!lufsMode.checked;
+    protectInput.closest('label')!.hidden=lufsMode.checked;
     targetControl.hidden=!normalizeMode.checked;
     updateControls();
   };
@@ -115,7 +115,7 @@ export function bindAudioVolume(lang:'ru'|'en'){
   const showProfile=(value:AudioInputProfile,name:string)=>{
     root.querySelector<HTMLElement>('#audio-info-name')!.textContent=name;
     info.hidden=false;controls.hidden=false;
-    root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatBytes(value.fileBytes);
+    root.querySelector<HTMLElement>('#audio-info-size')!.textContent=formatAudioBytes(lang, value.fileBytes);
     root.querySelector<HTMLElement>('#audio-info-duration')!.textContent=formatDuration(value.durationSeconds);
     root.querySelector<HTMLElement>('#audio-info-rate')!.textContent=value.sampleRate.toLocaleString(lang==='ru'?'ru-RU':'en-US')+' Hz';
     root.querySelector<HTMLElement>('#audio-info-channels')!.textContent=value.channels===1?t.mono:value.channels===2?t.stereo:String(value.channels);
@@ -138,25 +138,26 @@ export function bindAudioVolume(lang:'ru'|'en'){
       profile=value;showProfile(value,selected.name);setStatus(t.ready);
     }catch(error){
       if(current!==generation)return;
-      const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
+      const code=error instanceof AudioError?error.code:'processing';setStatus(code==='loudness-unavailable'?(lang==='ru'?'Для LUFS нужно от 0,4 с звука. Запись слишком короткая или тихая.':'LUFS requires at least 0.4 s of audio. Recording too short or quiet.'):errorText(code,t),true);
     }finally{if(current===generation){setBusy(false);controller=undefined;}}
   });
   const invalidateResult=()=>{if(result){clearResult();setStatus(t.ready);}};
   gainInput.addEventListener('input',()=>{gainValue.value=formatDb(Number(gainInput.value),t.dB);invalidateResult();});
   targetInput.addEventListener('input',invalidateResult);protectInput.addEventListener('change',invalidateResult);
   gainMode.addEventListener('change',()=>{updateMode();invalidateResult();});
+  lufsMode.addEventListener('change',()=>{updateMode();invalidateResult();});
   normalizeMode.addEventListener('change',()=>{updateMode();invalidateResult();});
   run.addEventListener('click',async()=>{
     if(!selected||!profile){setStatus(t.noFile,true);return;}
     const normalizePeak=normalizeMode.checked;
-    const targetPeakDb=Number(targetInput.value);
-    const gainDb=normalizePeak?0:Number(gainInput.value);
+    const targetPeakDb=normalizePeak?Number(targetInput.value):-1;
+    const gainDb=!gainMode.checked?0:Number(gainInput.value);
     if(normalizePeak&&(!Number.isFinite(targetPeakDb)||targetPeakDb< -12||targetPeakDb> -0.1)){
       setStatus(lang==='ru'?'Укажите целевой пик от −12 до −0,1 dBFS.':'Choose a target peak between −12 and −0.1 dBFS.',true);return;
     }
     clearResult();controller=new AbortController();setBusy(true);setStatus(t.working);progress.hidden=false;progress.removeAttribute('value');
     try{
-      const value=await dispatcher.volumeToWav(selected,{gainDb,normalizePeak,targetPeakDb,protectClipping:protectInput.checked},controller.signal,onProgress);
+      const value=await dispatcher.volumeToWav(selected,{gainDb,normalizePeak,targetPeakDb,normalizeLufs:lufsMode.checked,protectClipping:lufsMode.checked||protectInput.checked},controller.signal,onProgress);
       result=value;
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{
         blob:value.blob,fileName:value.fileName,bytes:value.bytes,appliedGainDb:value.appliedGainDb,
@@ -167,14 +168,15 @@ export function bindAudioVolume(lang:'ru'|'en'){
         t.sourcePeak+': '+formatDb(value.sourcePeakDb??Number.NEGATIVE_INFINITY,t.dBFS),
         t.outputPeak+': '+formatDb(value.outputPeakDb??Number.NEGATIVE_INFINITY,t.dBFS),
         t.appliedGain+': '+formatDb(value.appliedGainDb??0,t.dB),
-        value.clippingPrevented?t.clippingPrevented:protectInput.checked?'':t.noClip,
+        value.sourceLufs!==undefined ? value.sourceLufs.toFixed(1)+' → '+(value.outputLufs?.toFixed(1)??'—')+' LUFS' : '',
+        lufsMode.checked ? (value.clippingPrevented?(lang==='ru'?'Усиление ограничено':'Gain limited'):'') : value.clippingPrevented?t.clippingPrevented:protectInput.checked?'':t.noClip,
         value.sourcePeakDb===Number.NEGATIVE_INFINITY?t.silent:'',
-        formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer),
+        formatAudioBytes(lang, value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer),
       ].filter(Boolean);
       root.querySelector<HTMLElement>('#audio-volume-result-details')!.textContent=parts.join(' · ');
       resultPanel.hidden=false;setStatus(t.done);
     }catch(error){
-      const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);
+      const code=error instanceof AudioError?error.code:'processing';setStatus(code==='loudness-unavailable'?(lang==='ru'?'Для LUFS нужно от 0,4 с звука. Запись слишком короткая или тихая.':'LUFS requires at least 0.4 s of audio. Recording too short or quiet.'):errorText(code,t),true);
     }finally{setBusy(false);controller=undefined;}
   });
   cancel.addEventListener('click',()=>{controller?.abort();dispatcher.cancel();});

@@ -7,11 +7,14 @@ import { base } from './routes.ts';
 
 type CatalogTool = typeof tools[number];
 const photoDetails = {
+  'favicon': ['', ''],
+  'blur': ['', ''],
+  'color-picker': ['', ''],
   compress: ['Несколько файлов — в ZIP', 'Multiple files in a ZIP'],
   crop: ['1:1 · 4:3 · 16:9 · 9:16', '1:1 · 4:3 · 16:9 · 9:16'],
   resize: ['Пресеты размеров', 'Size presets'],
   convert: ['', ''],
-  'compress-target': ['Пресеты 50–500 КБ', '50–500 KB presets'],
+  'compress-target': ['Пресеты 50–500 КиБ', '50–500 KiB presets'],
   'heic-to-jpg': ['Качество 15–100%', 'Quality 15–100%'],
   rotate: ['90° · 180° · 270°', '90° · 180° · 270°'],
   watermark: ['Прозрачность · Угол', 'Opacity · Angle'],
@@ -28,7 +31,13 @@ function photoItem(tool:CatalogTool,lang:Lang,basePath:string):CatalogItem{
     iconName:tool.icon,category:tool.category,title:loc.title,description:loc.description,meta,badge:loc.badge,featured:tool.featured,
     searchText:[loc.title,loc.description,loc.formats,getLocale('ru').tools[tool.id].title,getLocale('en').tools[tool.id].title].join(' ')};
 }
-export const photoCatalogItems=(lang:Lang,basePath:string)=>tools.map(tool=>photoItem(tool,lang,basePath));
+const photoOrder: readonly CatalogTool['id'][] = [
+  'resize','heic-to-jpg','photo-to-pdf','convert','compress','crop','color-picker','blur','collage',
+  'rotate','favicon','watermark','remove-exif','compress-target','adjust',
+];
+export const photoCatalogItems=(lang:Lang,basePath:string)=>[...tools]
+  .sort((a,b)=>photoOrder.indexOf(a.id)-photoOrder.indexOf(b.id))
+  .map(tool=>photoItem(tool,lang,basePath));
 export const photoCatalogGroups=(lang:Lang)=>categories.map(([id])=>({id,label:getLocale(lang).categories[id]}));
 export function photoCatalogLabels(lang:Lang){const t=getLocale(lang);return {featured:lang==='ru'?'Все инструменты':'All tools',other:t.otherToolsCount,found:t.foundCount,empty:t.emptySearch,reset:t.resetFilters,action:t.openWorkspace};}
 export function renderCatalogCard(tool:CatalogTool,featured:boolean,lang:Lang,basePath:string){return catalogCard(photoItem(tool,lang,basePath),featured,getLocale(lang).openWorkspace);}

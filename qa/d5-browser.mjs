@@ -1,3 +1,4 @@
+import { formats } from '../src/format-links.ts';
 import {EventEmitter, once} from 'node:events';
 import {toggleTheme} from './theme.mjs';
 import assert from 'node:assert/strict';
@@ -53,7 +54,7 @@ async function pagePreview(page,index){
  await sel(page,'preview-page').selectOption(String(index));await page.waitForFunction(()=>document.querySelector('[data-doc-cancel]').disabled&&document.querySelector('[data-doc-preview-canvas]').width>0,null,{timeout:55000});assert.equal(await sel(page,'error').innerText(),'');
 }
 try{
- await record('static','28 documents URLs and 14 document cards',async()=>{const sitemap=await(await fetch(root+'sitemap.xml')).text();assert.equal((sitemap.match(/<loc>/g)??[]).length,28);for(const lang of ['ru','en'])for(const id of overlayDocumentIds){assert(sitemap.includes(documentToolPath(id,lang)));assert.equal((await fetch(route(id,lang))).status,200);}});
+ await record('static','34 documents URLs and 15 document cards',async()=>{const sitemap=await(await fetch(root+'sitemap.xml')).text();assert.equal((sitemap.match(/<loc>/g)??[]).length,30+2*formats.documents['documents/pdf-to-images'].length);for(const lang of ['ru','en'])for(const id of overlayDocumentIds){assert(sitemap.includes(documentToolPath(id,lang)));assert.equal((await fetch(route(id,lang))).status,200);}});
  for(const [name,type] of Object.entries({chromium,firefox,webkit})){
   if(process.env.D5_BROWSER&&process.env.D5_BROWSER!==name)continue;let browser,ctx;release=1;
   try{

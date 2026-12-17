@@ -455,9 +455,9 @@ export const locales: Record<Lang, LocalePack> = {
     mobileCrop: 'Обрезать фото',
     langSwitchAria: 'Выбор языка',
     homeTitle: 'Каталог · IMAGE TOOLS',
-    homeSeoTitle: 'IMAGE TOOLS — 12 бесплатных инструментов для фото в браузере',
+    homeSeoTitle: 'IMAGE TOOLS — 15 бесплатных инструментов для фото в браузере',
     homeSeoDescription: 'Сжатие, обрезка, изменение размера, конвертация JPG, PNG, WebP, AVIF и HEIC, удаление EXIF и GPS, водяные знаки, PDF и коллажи — бесплатно и локально.',
-    ogImageAlt: 'IMAGE TOOLS — 12 онлайн-инструментов для обработки фото в браузере без загрузки на сервер',
+    ogImageAlt: 'IMAGE TOOLS — 15 онлайн-инструментов для обработки фото в браузере без загрузки на сервер',
     confirmLanguageReset: 'При смене языка список фото, настройки и результаты будут сброшены. Исходные файлы на устройстве не изменятся. Сменить язык?',
     homeH1: 'Инструменты для фото в браузере',
     homeSub: 'Бесплатно, без регистрации. Файлы остаются на вашем устройстве.',
@@ -478,9 +478,9 @@ export const locales: Record<Lang, LocalePack> = {
     privacyBody: 'Фотоинструменты работают без интернета после того, как браузер сохранит нужную страницу и компоненты.',
     faqTitle: 'Частые вопросы',
     homeFaq: [
-      ['Передаются ли фотографии на сервер?', 'Нет. Все 12 инструментов работают полностью локально в вашем браузере через File API, Canvas 2D, Web Workers и WebAssembly. Фотографии никогда не покидают ваше устройство.'],
+      ['Передаются ли фотографии на сервер?', 'Нет. Все 15 фотоинструментов обрабатывают фотографии в браузере на вашем устройстве. Сайт не отправляет снимки на сервер.'],
       ['Работает ли сервис без интернета?', 'Да. Откройте нужную страницу фотоинструмента с интернетом и дождитесь её полной загрузки. Фотоинструменты доступны офлайн после того, как браузер сохранит страницы и компоненты. После очистки кеша откройте нужную страницу снова с интернетом.'],
-      ['Какие ограничения действуют при обработке?', 'До 50 МБ на один файл, до 24 Мп и 8192 px по стороне для исходного снимка и до 12 Мп для результата. Можно обрабатывать пакеты до 20 фото (для коллажа — от 2 до 9).'],
+      ['Какие ограничения действуют при обработке?', 'До 50 МиБ на один файл, до 24 Мп и 8192 px по стороне для исходного снимка и до 12 Мп для результата. Можно обрабатывать пакеты до 20 фото (для коллажа — от 2 до 9).'],
       ['Как скачать сразу несколько обработанных файлов?', 'При обработке двух и более фотографий появляется кнопка «Скачать все (N)» для сохранения единым ZIP-архивом без повторного перекодирования, а также доступно скачивание по одному файлу.'],
     ],
     notFoundTitle: 'Страница не найдена',
@@ -529,8 +529,8 @@ export const locales: Record<Lang, LocalePack> = {
         ],
         faq: [
           ['Сохраняется ли формат исходного файла?', 'Да. JPEG, PNG и WebP сохраняются в исходном формате с сохранением прозрачности PNG и WebP.'],
-          ['Почему для PNG скрыт ползунок качества?', 'PNG — формат сжатия без потерь (lossless). Чтобы заметно уменьшить размер PNG-файла, ограничьте максимальную ширину или переведите изображение в WebP/JPG.'],
-          ['Влияет ли уменьшение ширины на качество деталей?', 'При уменьшении разрешения снимок пропорционально перерисовывается, за счёт чего размер файла падает заметно сильнее, чем от одного снижения качества.'],
+          ['Почему для PNG скрыт ползунок качества?', 'PNG сжимает изображение без потерь. Чтобы заметно уменьшить размер PNG-файла, ограничьте максимальную ширину или переведите изображение в WebP/JPG.'],
+          ['Влияет ли уменьшение ширины на качество деталей?', 'Да. При уменьшении ширины пропорционально уменьшается высота, а мелкие детали могут стать менее заметными. Сравните результат с оригиналом перед скачиванием.'],
         ],
       },
       crop: {
@@ -560,12 +560,12 @@ export const locales: Record<Lang, LocalePack> = {
         heading: 'Изменение размера фото',
         badge: 'px · % · Пресеты',
         formats: 'px · % · Пресеты',
-        description: 'Задайте точную ширину, высоту или масштаб в процентах с сохранением пропорций.',
+        description: 'Задайте ширину и высоту в пикселях или выберите масштаб в процентах. В режиме «Пиксели» сохранение пропорций можно отключить.',
         seoTitle: 'Изменить размер фото в пикселях и процентах · IMAGE TOOLS',
         seoDescription: 'Уменьшение и масштабирование фотографий JPG, PNG и WebP по ширине/высоте, процентам или готовым пресетам HD, Full HD и Story. До 20 файлов локально.',
         actionLabel: 'Изменить размер',
         downloadLabel: 'Скачать результат',
-        note: 'Сохраняет исходный формат и прозрачность без кадрирования. При масштабе 100% без изменений файл возвращается напрямую; иначе перекодируется в целевом разрешении.',
+        note: 'Формат и прозрачность сохраняются, края не обрезаются. Если размеры не изменились и качество не задано вручную, инструмент возвращает исходный файл.',
         steps: [
           'Загрузите от 1 до 20 изображений JPG, PNG или WebP в очередь.',
           'Выберите режим: точные пиксели (с привязкой пропорций), процент масштаба или готовый ограничитель (HD, Full HD, Квадрат, Портрет, Сторис).',
@@ -574,7 +574,7 @@ export const locales: Record<Lang, LocalePack> = {
         faq: [
           ['Обрезает ли инструмент края при выборе пресетов?', 'Нет. Пресеты задают максимальные границы по ширине и высоте — пропорции исходного кадра полностью сохраняются.'],
           ['Можно ли задать дробный масштаб в процентах?', 'Да, поле масштаба поддерживает значения от 1 до 1000% с точкой или запятой.'],
-          ['Можно ли увеличить небольшое фото?', 'Да, инструмент допускает масштабирование вверх в пределах лимита результата 12 МП, однако мелкие детали при увеличении не дорисовываются.'],
+          ['Можно ли увеличить небольшое фото?', 'Да, инструмент допускает масштабирование вверх в пределах лимита результата 12 Мп, однако мелкие детали при увеличении не дорисовываются.'],
         ],
       },
       convert: {
@@ -594,7 +594,7 @@ export const locales: Record<Lang, LocalePack> = {
           'Запустите конвертацию — готовые файлы можно скачать по отдельности или единым ZIP-архивом.',
         ],
         faq: [
-          ['Нужен ли интернет для конвертации AVIF?', 'После первой загрузки страницы и кодека WebAssembly конвертация AVIF работает полностью офлайн.'],
+          ['Нужен ли интернет для конвертации AVIF?', 'Заранее откройте конвертер с интернетом. Для работы офлайн браузер должен сохранить страницу и кодек AVIF. После очистки кеша загрузите их снова.'],
           ['Что происходит с прозрачным фоном при переводе в JPG?', 'Формат JPG не поддерживает прозрачность, поэтому прозрачные области аккуратно заполняются белым цветом.'],
           ['Когда стоит выбирать AVIF или WebP вместо JPG?', 'AVIF и WebP обычно дают меньший размер файла при сопоставимом визуальном качестве и поддерживают альфа-прозрачность.'],
         ],
@@ -602,21 +602,21 @@ export const locales: Record<Lang, LocalePack> = {
       'compress-target': {
         title: 'Сжатие до заданного размера',
         heading: 'Сжатие до заданного размера',
-        badge: 'Лимит в КБ / МБ',
-        formats: 'До 100 КБ · 500 КБ · 2 МБ',
+        badge: 'Лимит в КиБ / МиБ',
+        formats: 'До 100 КиБ · 500 КиБ · 2 МиБ',
         description: 'Подберите лучшее качество под заданный размер файла.',
-        seoTitle: 'Сжать фото до заданного размера (КБ и МБ) онлайн · IMAGE TOOLS',
-        seoDescription: 'Подберите качество сжатия JPG и WebP под заданный размер файла в КБ или МБ (50, 100, 200, 500 КБ и другие значения). Помогает уложиться в ограничения порталов и анкет.',
+        seoTitle: 'Сжать фото до заданного размера (КиБ и МиБ) онлайн · IMAGE TOOLS',
+        seoDescription: 'Подберите качество сжатия JPG и WebP под заданный размер файла в КиБ или МиБ (50, 100, 200, 500 КиБ и другие значения). Помогает уложиться в ограничения порталов и анкет.',
         actionLabel: 'Подобрать и сжать',
         downloadLabel: 'Скачать результат',
         note: 'Подбирает максимально возможное качество в пределах лимита байтов. Разрешение не уменьшается без вашего согласия.',
         steps: [
           'Загрузите до 20 изображений, размер которых нужно уменьшить.',
-          'Выберите готовый лимит (500, 300, 200, 100 или 50 КБ) или введите свой порог в КБ или МБ.',
+          'Выберите готовый лимит (500, 300, 200, 100 или 50 КиБ) или введите свой порог в КиБ или МиБ.',
           'Нажмите «Подобрать и сжать»; если файл в полном разрешении не помещается даже на минимальном качестве, инструмент предложит разрешить уменьшение разрешения.',
         ],
         faq: [
-          ['Как рассчитывается размер в КБ и МБ?', 'В расчёте 1 КБ = 1024 байта, 1 МБ = 1024 КБ. Лимит проверяется в байтах.'],
+          ['Как рассчитывается размер в КиБ и МиБ?', '1 КиБ = 1024 байта, 1 МиБ = 1024 КиБ. Если на сайте указан лимит 100 КБ (100 000 байт), выберите 97 КиБ (99 328 байт) или меньше. Лимит проверяется в байтах.'],
           ['Что если исходник не укладывается даже на минимальном качестве?', 'Инструмент не уменьшает разрешение тайно — вы сами решаете, разрешить ли пропорциональное уменьшение и повторить подбор.'],
           ['Почему PNG сложнее уменьшить до заданного размера файла?', 'PNG использует сжатие без потерь, поэтому для крупных фотографий часто требуется уменьшить разрешение или перевести изображение в JPEG/WebP.'],
         ],
@@ -753,6 +753,87 @@ export const locales: Record<Lang, LocalePack> = {
           ['Сохраняется ли прозрачность при цветокоррекции?', 'Да, альфа-канал у PNG и WebP не изменяется цветовой матрицей и сохраняется полностью.'],
         ],
       },
+      'color-picker': {
+        "title": "Пипетка",
+        "heading": "Пипетка",
+        "description": "Определите цвет пикселя по фото и скопируйте код HEX или RGB с указанием прозрачности.",
+        "badge": "HEX · RGB · α",
+        "formats": "HEX · RGB · α",
+        "seoTitle": "Пипетка онлайн · IMAGE TOOLS",
+        "seoDescription": "Определите цвет пикселя по фото и скопируйте код HEX или RGB с указанием прозрачности.",
+        "actionLabel": "Копировать",
+        "downloadLabel": "Копировать",
+        "note": "Ноль означает полную прозрачность. У такого пикселя исходный скрытый цвет не читается. Полупрозрачные цвета могут округляться при декодировании.",
+        "steps": [
+          "Добавьте JPG, PNG или WebP.",
+          "Увеличьте фото и коснитесь точки или используйте стрелки.",
+          "Скопируйте нужное значение."
+        ],
+        "faq": [
+          [
+            "Что означает α?",
+            "Ноль означает полную прозрачность. У такого пикселя исходный скрытый цвет не читается. Полупрозрачные цвета могут округляться при декодировании."
+          ],
+          [
+            "Куда отправляется фото?",
+            "Фото обрабатывается в браузере без загрузки на сервер."
+          ]
+        ]
+      },
+      'blur': {
+        "title": "Размытие и пикселизация",
+        "heading": "Размытие и пикселизация",
+        "description": "Размойте область фотографии или закройте её мозаикой с настройкой интенсивности.",
+        "badge": "PNG",
+        "formats": "PNG",
+        "seoTitle": "Размытие и пикселизация онлайн · IMAGE TOOLS",
+        "seoDescription": "Размойте область фотографии или закройте её мозаикой с настройкой интенсивности.",
+        "actionLabel": "Скачать PNG",
+        "downloadLabel": "Скачать PNG",
+        "note": "Эффект не гарантирует сокрытие данных. Для секретных сведений лучше обрезать фото. Экспорт до 12 Мп.",
+        "steps": [
+          "Добавьте JPG, PNG или WebP.",
+          "Выделите прямоугольник или введите координаты.",
+          "Настройте эффект и сохраните PNG."
+        ],
+        "faq": [
+          [
+            "Безопасно ли так скрывать данные?",
+            "Эффект не гарантирует сокрытие данных. Для секретных сведений лучше обрезать фото. Экспорт до 12 Мп."
+          ],
+          [
+            "Куда отправляется фото?",
+            "Фото обрабатывается в браузере без загрузки на сервер."
+          ]
+        ]
+      },
+      'favicon': {
+        "title": "Генератор favicon",
+        "heading": "Генератор favicon",
+        "description": "Создайте иконки сайта из фотографии или логотипа: ICO и шесть размеров PNG в ZIP.",
+        "badge": "ICO · PNG · ZIP",
+        "formats": "ICO · PNG · ZIP",
+        "seoTitle": "Генератор favicon онлайн · IMAGE TOOLS",
+        "seoDescription": "Создайте иконки сайта из фотографии или логотипа: ICO и шесть размеров PNG в ZIP.",
+        "actionLabel": "Скачать ZIP",
+        "downloadLabel": "Скачать ZIP",
+        "note": "PNG 16, 32, 48, 180, 192 и 512 px. ICO содержит первые три размера. Пропорции сохраняются, поля прозрачные.",
+        "steps": [
+          "Добавьте JPG, PNG или WebP.",
+          "Проверьте вписывание в квадрат.",
+          "Скачайте архив с иконками."
+        ],
+        "faq": [
+          [
+            "Какие размеры входят в архив?",
+            "PNG 16, 32, 48, 180, 192 и 512 px. ICO содержит первые три размера. Пропорции сохраняются, поля прозрачные."
+          ],
+          [
+            "Куда отправляется фото?",
+            "Фото обрабатывается в браузере без загрузки на сервер."
+          ]
+        ]
+      },
       collage: {
         title: 'Объединение фото в коллаж',
         heading: 'Объединение фото в коллаж',
@@ -776,7 +857,7 @@ export const locales: Record<Lang, LocalePack> = {
         ],
       },
     },
-    units: { B: 'Б', KB: 'КБ', MB: 'МБ', KiB: 'КБ', MiB: 'МБ', px: 'px', mm: 'мм' },
+    units: { B: 'Б', KB: 'КиБ', MB: 'МиБ', KiB: 'КиБ', MiB: 'МиБ', px: 'px', mm: 'мм' },
     ws: {
       queueAria: 'Список выбранных файлов',
       queueTabsAria: 'Выбрать файл для просмотра',
@@ -789,7 +870,7 @@ export const locales: Record<Lang, LocalePack> = {
       addMore: '+ Добавить',
       dropHeading: 'Выберите или перетащите фото',
       collageRangeHint: ' · От 2 до 9 фото',
-      upTo50Mb: ' · До 50 МБ на файл',
+      upTo50Mb: ' · До 50 МиБ на файл',
       chooseOne: 'Выбрать фото',
       chooseMany: 'Выбрать файлы',
       comparisonAria: 'Граница сравнения',
@@ -933,7 +1014,7 @@ export const locales: Record<Lang, LocalePack> = {
       warnResultLarger: 'Результат больше оригинала.',
       warnCompressionKeptOriginal: 'Уменьшить размер файла при выбранных настройках не удалось. Возвращён исходный файл без изменений, включая метаданные.',
       warnResultEqual: 'Размер результата равен оригиналу.',
-      invalidTargetRange: 'Укажите целевой размер от 1 КБ до 50 МБ.',
+      invalidTargetRange: 'Укажите целевой размер от 1 КиБ до 50 МиБ.',
       zipPacking: 'Упаковка ZIP…',
       zipFailed: 'Не удалось собрать ZIP-архив: превышен лимит памяти или ошибка чтения.',
     },
@@ -1065,7 +1146,7 @@ export const locales: Record<Lang, LocalePack> = {
         positionAria: 'Положение водяного знака',
         advanced: 'Дополнительные параметры',
         qualityLabel: 'Качество JPEG и WebP',
-        logoUnsupported: 'Поддерживаются JPG, PNG или WebP до 50 МБ.',
+        logoUnsupported: 'Поддерживаются JPG, PNG или WebP до 50 МиБ.',
         logoOpenFailed: 'Не удалось открыть изображение логотипа.',
         errText: 'Введите текст водяного знака.',
         errLogo: 'Выберите изображение логотипа.',
@@ -1143,9 +1224,9 @@ export const locales: Record<Lang, LocalePack> = {
     mobileCrop: 'Crop photo',
     langSwitchAria: 'Language switcher',
     homeTitle: 'Catalog · IMAGE TOOLS',
-    homeSeoTitle: 'IMAGE TOOLS — 12 Free Browser Photo Utilities',
-    homeSeoDescription: 'Compress, crop, resize, convert JPG/PNG/WebP/AVIF/HEIC, strip EXIF/GPS metadata, add watermarks, build PDFs and collages — 100% local and offline-ready.',
-    ogImageAlt: 'IMAGE TOOLS — 12 free client-side photo tools running locally in your browser',
+    homeSeoTitle: 'IMAGE TOOLS — 15 Free Browser Photo Utilities',
+    homeSeoDescription: 'Compress, crop, resize, convert JPG/PNG/WebP/AVIF/HEIC, strip EXIF/GPS metadata, add watermarks, build PDFs and collages — right in your browser.',
+    ogImageAlt: 'IMAGE TOOLS — 15 free client-side photo tools running locally in your browser',
     confirmLanguageReset: 'Switching languages will clear the photo queue, settings and results. Original files on your device stay unchanged. Switch languages?',
     homeH1: 'Browser photo tools, zero uploads',
     homeSub: 'Free, no sign-up. Files stay on your device.',
@@ -1166,9 +1247,9 @@ export const locales: Record<Lang, LocalePack> = {
     privacyBody: 'Photo tools work offline once your browser has saved the page and its components.',
     faqTitle: 'Frequently asked questions',
     homeFaq: [
-      ['Are my photos uploaded to a server?', 'No. All 12 tools run entirely inside your browser using File API, Canvas 2D, Web Workers, and WebAssembly. Your images never leave your device.'],
+      ['Are my photos uploaded to a server?', 'No. All 15 photo tools process images in your browser without uploading them to a server.'],
       ['Does it work offline?', 'Yes. Open the photo tool while online and let the page finish loading. Photo tools are available offline once the browser has saved the pages and components. If you clear the cache, open the tool again while online.'],
-      ['What file limits apply?', 'Up to 50 MB per file, up to 24 MP and 8192 px per side for input images, and up to 12 MP for output. Batch tools support up to 20 files (2–9 for Collage).'],
+      ['What file limits apply?', 'Up to 50 MiB per file, up to 24 MP and 8192 px per side for input images, and up to 12 MP for output. Batch tools support up to 20 files (2–9 for Collage).'],
       ['How can I download multiple processed images at once?', 'When 2 or more images finish processing, a "Download all (N ZIP)" button appears to save everything in a single ZIP archive, alongside individual downloads.'],
     ],
     notFoundTitle: 'Page not found',
@@ -1248,12 +1329,12 @@ export const locales: Record<Lang, LocalePack> = {
         heading: 'Resize photos',
         badge: 'px · % · Presets',
         formats: 'px · % · Presets',
-        description: 'Set exact width, height, or percentage scale while keeping aspect ratio intact.',
+        description: 'Set the width and height in pixels or choose a percentage scale. In Pixels mode, you can turn off the aspect ratio lock.',
         seoTitle: 'Resize Images by Pixels, Percent or Presets · IMAGE TOOLS',
         seoDescription: 'Batch resize up to 20 JPG, PNG, or WebP images locally by exact pixels, percentage scale, or HD / Full HD / Square / Story presets.',
         actionLabel: 'Resize images',
         downloadLabel: 'Download result',
-        note: 'Preserves original format and transparency without cropping. At 100% scale with unchanged dimensions, the file passes through untouched; otherwise it re-encodes at target dimensions.',
+        note: 'The original format and transparency are preserved without cropping. If the dimensions stay the same and you leave the quality setting at its default, the tool returns the original file.',
         steps: [
           'Add 1 to 20 JPG, PNG, or WebP images to the queue.',
           'Choose exact pixel dimensions (with optional aspect lock), percentage scale, or a target bounding preset (HD, Full HD, Square, Portrait, Story).',
@@ -1282,7 +1363,7 @@ export const locales: Record<Lang, LocalePack> = {
           'Click "Convert" and save converted images one by one or together in a ZIP archive.',
         ],
         faq: [
-          ['Does AVIF conversion work offline?', 'Yes. Once the page and AVIF WebAssembly codecs have loaded once, conversion works completely offline.'],
+          ['Does AVIF conversion work offline?', 'Open the converter while online so your browser can cache the page and the AVIF codec. If you clear the cache, load them again before going offline.'],
           ['What happens to transparency when converting to JPG?', 'JPG does not support an alpha channel, so transparent regions are cleanly filled with solid white.'],
           ['When should I prefer AVIF or WebP over JPG?', 'AVIF and WebP typically produce smaller files at similar visual fidelity and keep transparent backgrounds intact.'],
         ],
@@ -1290,23 +1371,23 @@ export const locales: Record<Lang, LocalePack> = {
       'compress-target': {
         title: 'Compress to Target Size',
         heading: 'Compress to target size',
-        badge: 'KB / MB limit',
-        formats: '100 KB · 500 KB · 2 MB',
+        badge: 'KiB / MiB limit',
+        formats: '100 KiB · 500 KiB · 2 MiB',
         description: 'Find the highest quality that fits your file-size limit.',
-        seoTitle: 'Compress Images to a KB or MB Limit Online · IMAGE TOOLS',
-        seoDescription: 'Optimize JPEG, WebP, and PNG files to fit a 50 KB, 100 KB, 200 KB, 500 KB or custom size limit without silent resolution changes.',
+        seoTitle: 'Compress Images to a KiB or MiB Limit Online · IMAGE TOOLS',
+        seoDescription: 'Optimize JPEG, WebP, and PNG files to fit a 50 KiB, 100 KiB, 200 KiB, 500 KiB or custom size limit without silent resolution changes.',
         actionLabel: 'Fit & compress',
         downloadLabel: 'Download result',
         note: 'Finds the highest quality under your byte limit. Resolution is never reduced without your permission.',
         steps: [
           'Upload up to 20 photos that need to meet a file size limit.',
-          'Select a preset limit (500, 300, 200, 100 or 50 KB) or enter your own limit in KB or MB.',
+          'Select a preset limit (500, 300, 200, 100 or 50 KiB) or enter your own limit in KiB or MiB.',
           'Click "Fit & compress". If the file is still too large at minimum quality, choose whether to allow proportional downscaling.',
         ],
         faq: [
-          ['How are KB and MB calculated?', 'Binary units are used (1 KB = 1024 bytes, 1 MB = 1024 × 1024 bytes) and the output may be smaller than or equal to the selected limit.'],
+          ['How are KiB and MiB calculated?', '1 KiB is 1,024 bytes and 1 MiB is 1,024 KiB. For a 100 KB limit (100,000 bytes), choose 97 KiB (99,328 bytes) or less.'],
           ['What if the target is unreachable at full resolution?', 'The tool never downscales silently — it asks for your explicit permission to resize and retry.'],
-          ['Why is it harder to shrink large PNG photos to a small KB target?', 'PNG compression is lossless, so high-megapixel PNG files typically require width downscaling or conversion to JPEG/WebP.'],
+          ['Why is it harder to shrink large PNG photos to a small KiB target?', 'PNG compression is lossless, so high-megapixel PNG files typically require width downscaling or conversion to JPEG/WebP.'],
         ],
       },
       'heic-to-jpg': {
@@ -1441,6 +1522,87 @@ export const locales: Record<Lang, LocalePack> = {
           ['Is PNG or WebP transparency kept during color edits?', 'Yes. Alpha values remain completely untouched by the luminance/saturation matrix.'],
         ],
       },
+      'color-picker': {
+        "title": "Color picker",
+        "heading": "Color picker",
+        "description": "Pick a pixel from a photo and copy its HEX or RGB value with opacity information.",
+        "badge": "HEX · RGB · α",
+        "formats": "HEX · RGB · α",
+        "seoTitle": "Color picker online · IMAGE TOOLS",
+        "seoDescription": "Pick a pixel from a photo and copy its HEX or RGB value with opacity information.",
+        "actionLabel": "Copy",
+        "downloadLabel": "Copy",
+        "note": "Zero means fully transparent. Hidden RGB is unavailable there. Semitransparent colours may round during decoding.",
+        "steps": [
+          "Choose a JPG, PNG or WebP.",
+          "Zoom in and tap a point or use the arrow keys.",
+          "Copy the desired value."
+        ],
+        "faq": [
+          [
+            "What does α mean?",
+            "Zero means fully transparent. Hidden RGB is unavailable there. Semitransparent colours may round during decoding."
+          ],
+          [
+            "Where is my file sent?",
+            "Processing stays in your browser without uploading the photo."
+          ]
+        ]
+      },
+      'blur': {
+        "title": "Blur and pixelate",
+        "heading": "Blur and pixelate",
+        "description": "Blur a selected area or add a mosaic with adjustable strength to your photo.",
+        "badge": "PNG",
+        "formats": "PNG",
+        "seoTitle": "Blur and pixelate online · IMAGE TOOLS",
+        "seoDescription": "Blur a selected area or add a mosaic with adjustable strength to your photo.",
+        "actionLabel": "Download PNG",
+        "downloadLabel": "Download PNG",
+        "note": "Effects do not guarantee concealment. Crop out sensitive details instead. Export up to 12 MP.",
+        "steps": [
+          "Choose a JPG, PNG or WebP.",
+          "Drag a rectangle or enter coordinates.",
+          "Adjust the effect and save a PNG."
+        ],
+        "faq": [
+          [
+            "Can I hide sensitive information?",
+            "Effects do not guarantee concealment. Crop out sensitive details instead. Export up to 12 MP."
+          ],
+          [
+            "Where is my file sent?",
+            "Processing stays in your browser without uploading the photo."
+          ]
+        ]
+      },
+      'favicon': {
+        "title": "Favicon generator",
+        "heading": "Favicon generator",
+        "description": "Create website icons from a photo or logo: a multi-size ICO and six PNGs in one ZIP archive.",
+        "badge": "ICO · PNG · ZIP",
+        "formats": "ICO · PNG · ZIP",
+        "seoTitle": "Favicon generator online · IMAGE TOOLS",
+        "seoDescription": "Create website icons from a photo or logo: a multi-size ICO and six PNGs in one ZIP archive.",
+        "actionLabel": "Download ZIP",
+        "downloadLabel": "Download ZIP",
+        "note": "PNG at 16, 32, 48, 180, 192 and 512 px. ICO contains the first three sizes. Aspect ratio is preserved with transparent padding.",
+        "steps": [
+          "Choose a JPG, PNG or WebP.",
+          "Check the square preview.",
+          "Download the icon archive."
+        ],
+        "faq": [
+          [
+            "Which sizes are included?",
+            "PNG at 16, 32, 48, 180, 192 and 512 px. ICO contains the first three sizes. Aspect ratio is preserved with transparent padding."
+          ],
+          [
+            "Where is my file sent?",
+            "Processing stays in your browser without uploading the photo."
+          ]
+        ]
+      },
       collage: {
         title: 'Photo Collage Maker',
         heading: 'Photo collage maker',
@@ -1464,7 +1626,7 @@ export const locales: Record<Lang, LocalePack> = {
         ],
       },
     },
-    units: { B: 'B', KB: 'KB', MB: 'MB', KiB: 'KB', MiB: 'MB', px: 'px', mm: 'mm' },
+    units: { B: 'B', KB: 'KiB', MB: 'MiB', KiB: 'KiB', MiB: 'MiB', px: 'px', mm: 'mm' },
     ws: {
       queueAria: 'Selected files queue',
       queueTabsAria: 'Select a file to preview',
@@ -1477,7 +1639,7 @@ export const locales: Record<Lang, LocalePack> = {
       addMore: '+ Add',
       dropHeading: 'Select or drop photos',
       collageRangeHint: ' · 2 to 9 photos',
-      upTo50Mb: ' · Up to 50 MB per file',
+      upTo50Mb: ' · Up to 50 MiB per file',
       chooseOne: 'Choose photo',
       chooseMany: 'Choose files',
       comparisonAria: 'Comparison divider',
@@ -1596,7 +1758,7 @@ export const locales: Record<Lang, LocalePack> = {
       inCollage: 'In collage',
       pdfPageProgress: (idx, total) => `Page ${idx} of ${total}`,
       collagePhotoProgress: (idx, total) => `Photo ${idx} of ${total}`,
-      pdfReady: n => `PDF ready · ${n} pages`,
+      pdfReady: n => `PDF ready · ${n} ${n === 1 ? 'page' : 'pages'}`,
       collageReady: n => `Collage ready · ${n} photos`,
       pdfCountInit: n => `Pages: ${n}`,
       collageCountInit: n => `Photos: ${n}`,
@@ -1621,7 +1783,7 @@ export const locales: Record<Lang, LocalePack> = {
       warnResultLarger: 'Output is larger than original.',
       warnCompressionKeptOriginal: 'The file could not be made smaller at the current settings. The original, including its metadata, is returned unchanged.',
       warnResultEqual: 'Output size equals original.',
-      invalidTargetRange: 'Enter a target size between 1 KB and 50 MB.',
+      invalidTargetRange: 'Enter a target size between 1 KiB and 50 MiB.',
       zipPacking: 'Packing ZIP…',
       zipFailed: 'Could not build ZIP archive: memory limit exceeded or read failure.',
     },
@@ -1753,7 +1915,7 @@ export const locales: Record<Lang, LocalePack> = {
         positionAria: 'Watermark position',
         advanced: 'Advanced options',
         qualityLabel: 'JPEG & WebP quality',
-        logoUnsupported: 'Only JPG, PNG, or WebP up to 50 MB are supported.',
+        logoUnsupported: 'Only JPG, PNG, or WebP up to 50 MiB are supported.',
         logoOpenFailed: 'Could not decode logo image.',
         errText: 'Enter watermark text.',
         errLogo: 'Select a logo image.',

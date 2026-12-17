@@ -59,6 +59,37 @@ for(const [name,op,files,opts,code] of [
  ['merge single','pdf-merge',['small.pdf'],ack,'input-limit'],['too many files','pdf-merge',Array(9).fill('small.pdf'),ack,'input-limit'],['aggregate pages limit','pdf-merge',['pages.pdf','small.pdf'],ack,'page-limit'],['document pages limit','pdf-rotate',['over-pages.pdf'],{...ack,pages:[1],degrees:90},'page-limit'],['signature in second input','pdf-merge',['small.pdf','signed.pdf'],ack,'signed-pdf'],['unsupported signature','pdf-info',['unsupported.bin'],{},'invalid-pdf'],['requires acknowledgment','pdf-merge',['small.pdf','rich.pdf'],{acknowledge:false},'acknowledgement-required'],['invalid angle','pdf-rotate',['rich.pdf'],{...ack,pages:[1],degrees:45},'invalid-range'],['duplicate selection','pdf-rotate',['rich.pdf'],{...ack,pages:[1,1],degrees:90},'invalid-range']
 ])await record(name,async()=>{const r=await job(op,files,opts);assert.equal(r.code,code);assert.equal(r.artifacts.length,0);return metrics(r);});
 await record('valid-but-wrong output rejected (fault injection, real QPDF)',async()=>{const r=await job('pdf-split',['rich.pdf'],{...ack,mode:'extract',ranges:'1'},{fault:await fixture('small.pdf')});assert.equal(r.code,'verification-failed');assert.equal(r.artifacts.length,0);return metrics(r);});
+await record('reject changed stream bytes in an otherwise valid rotated PDF',async()=>{
+ const marker='content-verification-marker-A';
+ const stream='q Q\n% '+marker+'\n';
+ const objects=[
+  '<< /Type /Catalog /Pages 2 0 R >>',
+  '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 4 0 R >>',
+  '<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream',
+ ];
+ let pdf='%PDF-1.7\n';const offsets=[];
+ for(const [i,object] of objects.entries()){
+  offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+object+'\nendobj\n';
+ }
+ const xref=pdf.length;
+ pdf+='xref\n0 5\n0000000000 65535 f \n'+offsets.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+
+  'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+ const file=(bytes)=>({name:'stream.pdf',bytes});
+ const request={id:'stream',operation:'pdf-rotate',files:[file(Buffer.from(pdf))],options:{...ack,pages:[1],degrees:90}};
+ const baseline=await launch(request);assert(baseline.ok,baseline.errorText);
+ const changed=Buffer.from(baseline.artifacts[0].bytes);
+ const at=changed.indexOf(marker);
+ assert.ok(at>=0);
+ changed[at+marker.length-1]='B'.charCodeAt(0);
+ const info=await launch({id:'stream-info',operation:'pdf-info',files:[file(changed)],options:{}});
+ assert(info.ok,info.errorText);
+ assert.equal(info.documents[0].pages[0].rotation,90);
+ const rejected=await launch(request,{fault:changed});
+ assert.equal(rejected.code,'verification-failed');
+ assert.equal(rejected.artifacts.length,0);
+ return metrics(rejected);
+});
 await record('cancel live Node worker during verification and retry',async()=>{const r=await job('pdf-split',['pages.pdf'],{...ack,mode:'pages',ranges:''},{cancel:true});assert.equal(r.code,'cancelled');assert(r.terminated);const retry=await job('pdf-split',['rich.pdf'],{...ack,mode:'extract',ranges:'1'});assert(retry.ok);return {cancelStage:r.cancelStage,retry:metrics(retry)};});
 await record('real split outputs in shared STORE ZIP',async()=>{const r=await job('pdf-split',['rich.pdf'],{...ack,mode:'pages',ranges:''});assert(r.ok);const zip=await buildZipBlob(r.artifacts.map(a=>({name:a.name,blob:new Blob([a.bytes])})));const data=Buffer.from(await zip.arrayBuffer());assert.equal(data.readUInt32LE(0),0x04034b50);await writeFile(resolve(out,'outputs','split.zip'),data);return {...metrics(r),zipBytes:data.length};});
 await writeFile(resolve(out,'oracle.json'),JSON.stringify({fixtures,outputs:oracle},null,2));await writeFile(resolve(out,'results.json'),JSON.stringify({runtime:process.version,checks},null,2));

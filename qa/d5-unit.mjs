@@ -54,8 +54,8 @@ test('validated worker options and byte limits',()=>{
  assert.throws(()=>validateOverlayOptions({...options,stamps:[{...options.stamps[0],image:new Blob([new Uint8Array(overlayLimits.stampBytes+1)],{type:'image/png'})}]},2),{code:'input-limit'});
 });
 const template=await readFile('documents.html','utf8');
-for(const lang of ['ru','en'])for(const base of ['/','/image-tools/'])test('14 document cards and D5 private routes '+base+lang,()=>{
- assert.equal(activeDocumentIds.length,13);assert.equal(plannedDocumentTools.length,0);const catalog=catalogContent(lang,base);assert.equal((catalog.match(/class="tool-card feat-card"/g)??[]).length,4);assert.equal((catalog.match(/class="tool-card compact-tile"/g)??[]).length,10);
+for(const lang of ['ru','en'])for(const base of ['/','/image-tools/'])test('15 document cards and D5 private routes '+base+lang,()=>{
+ assert.equal(activeDocumentIds.length,14);assert.equal(plannedDocumentTools.length,0);const catalog=catalogContent(lang,base);assert.equal((catalog.match(/class="tool-card feat-card"/g)??[]).length,4);assert.equal((catalog.match(/class="tool-card compact-tile"/g)??[]).length,11);
  for(const id of overlayDocumentIds){const html=renderDocumentHtml(template,lang,base,'https://tools.goldlexx.ru',id);assert(html.includes('Content-Security-Policy'));assert(html.includes('no-referrer'));assert(html.includes('https://tools.goldlexx.ru'+base.slice(0,-1)+documentToolPath(id,lang)));assert(html.includes('data-document-tool="'+id+'"'));}
 });
 const lock=JSON.parse(await readFile('package-lock.json','utf8'));

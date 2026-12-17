@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { initialVideoRate, retryRates } from '../../src/video/target-size.ts';
+
+assert.equal(initialVideoRate(10_000, 3.02, true), undefined);
+assert.equal(initialVideoRate(150_000, 3, false), 376_000);
+assert.equal(initialVideoRate(100_000, 3.02, true), 121_006);
+assert.equal(initialVideoRate(500_000_000, 1, true), undefined);
+assert.equal(initialVideoRate(100_000, 0, true), undefined);
+const first = { video: 121_006, audio: 128_000 };
+const measured = { video: 64_375, audio: 48_791, container: 2_163, channels: 1 };
+const retry = retryRates(100_000, measured, first);
+assert.ok(retry.video >= 64_000 && retry.video < first.video);
+assert.ok(retry.audio >= 64_000 && retry.audio < first.audio);
+assert.equal(retryRates(100_000, { ...measured, channels: 2 }, first).audio, 96_000);
+assert.equal(retryRates(100_000, { ...measured, channels: 6 }, first).audio, first.audio);
+assert.equal(retryRates(90_000, { ...measured, audio: 0, video: 95_000, channels: 0 }, first).audio, first.audio);
+assert.equal(retryRates(115_329, measured, first), undefined);
+assert.equal(retryRates(450_000, measured, first), undefined);
+assert.equal(retryRates(1_000, measured, first), undefined);
+assert.equal(retryRates(100_000, { ...measured, video: NaN }, first), undefined);
+console.log('PASS: first-pass bounds; exact target and overshoot; mono, stereo, multichannel and silent budgets; invalid or exhausted budget');

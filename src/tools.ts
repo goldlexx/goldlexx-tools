@@ -11,6 +11,9 @@ export type Category = typeof categories[number][0];
 type Setting = readonly [label: string, control: 'number' | 'checkbox' | 'select' | 'range' | 'text', value: string];
 
 export type ToolId =
+  | 'favicon'
+  | 'blur'
+  | 'color-picker'
   | 'compress'
   | 'crop'
   | 'compress-target'
@@ -47,7 +50,7 @@ export const tools = [
     description: "Уменьшите размер файлов JPG, PNG и WebP для сайта, мессенджеров и маркетплейсов с настройкой качества и ширины.",
     icon: "compress",
     heading: "Сжать фото",
-    featured: true,
+    featured: false,
     input: "batch",
     panel: "web",
   },
@@ -59,7 +62,7 @@ export const tools = [
     description: "Кадрируйте изображение вручную или выберите готовые пропорции для карточек товаров и соцсетей.",
     icon: "crop",
     heading: "Обрезать фото",
-    featured: true,
+    featured: false,
     input: "single",
     panel: "crop",
   },
@@ -68,7 +71,7 @@ export const tools = [
     title: "Изменение размера фото",
     category: "geometry",
     formats: "px · % · Пресеты",
-    description: "Задайте точную ширину, высоту или масштаб в процентах с сохранением пропорций.",
+    description: "Задайте ширину и высоту в пикселях или выберите масштаб в процентах. В режиме «Пиксели» сохранение пропорций можно отключить.",
     icon: "resize",
     featured: true,
     input: "batch",
@@ -89,7 +92,7 @@ export const tools = [
     id: "compress-target",
     title: "Сжатие до заданного размера",
     category: "optimize",
-    formats: "До 100 КБ · 500 КБ · 2 МБ",
+    formats: "До 100 КиБ · 500 КиБ · 2 МиБ",
     description: "Автоматический подбор качества под строгий лимит размера файла для анкет, порталов и объявлений.",
     icon: "target",
     featured: false,
@@ -103,7 +106,7 @@ export const tools = [
     formats: "Фото с iPhone → JPG",
     description: "Преобразуйте снимки HEIC с iPhone и iPad в JPG.",
     icon: "iphone",
-    featured: false,
+    featured: true,
     input: "batch",
     fields: [["Формат результата", "select", "JPG"], ["Качество JPG", "range", "90"]],
   },
@@ -125,7 +128,7 @@ export const tools = [
     formats: "A4 · По размеру фото · Поля",
     description: "Объедините несколько фотографий документов или чеков в один аккуратный PDF-файл.",
     icon: "photoPdf",
-    featured: false,
+    featured: true,
     input: "aggregate",
     fields: [["Формат страницы", "select", "A4|По размеру фото"], ["Поля, мм", "number", "10"]],
   },
@@ -172,6 +175,36 @@ export const tools = [
     featured: false,
     input: "aggregate",
     fields: [["Макет", "select", "Ряд|Столбец|Сетка"], ["Отступы, px", "number", "12"]],
+  },
+  {
+    "id": "color-picker",
+    "title": "Пипетка",
+    "description": "Определите цвет пикселя по фото и скопируйте код HEX или RGB с указанием прозрачности.",
+    "category": "color",
+    "icon": "adjust",
+    "formats": "HEX · RGB · α",
+    "input": "single",
+    "featured": false
+  },
+  {
+    "id": "blur",
+    "title": "Размытие и пикселизация",
+    "description": "Размойте область фотографии или закройте её мозаикой с настройкой интенсивности.",
+    "category": "protect",
+    "icon": "crop",
+    "formats": "PNG",
+    "input": "single",
+    "featured": false
+  },
+  {
+    "id": "favicon",
+    "title": "Генератор favicon",
+    "description": "Создайте иконки сайта из фотографии или логотипа: ICO и шесть размеров PNG в ZIP.",
+    "category": "convert",
+    "icon": "resize",
+    "formats": "ICO · PNG · ZIP",
+    "input": "single",
+    "featured": false
   },
 ] as const satisfies readonly Tool[];
 

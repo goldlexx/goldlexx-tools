@@ -70,7 +70,18 @@ export function relatedLinks(title:string,items:readonly {href:string;title:stri
     items.map(item=>'<a class="u-related__link" href="'+escapeCatalogText(item.href)+'"'+(item.nav?' data-nav="'+escapeCatalogText(item.nav)+'"':'')+'>'+icon(item.iconName,20)+'<strong>'+escapeCatalogText(item.title)+'</strong></a>').join('')+'</div></nav>';
 }
 type FilterConfig = {ids:CatalogIds;tabs:HTMLElement;searchBoxes:HTMLInputElement[];items:()=>readonly CatalogItem[];groups:()=>readonly CatalogGroup[];lang:()=>string;labels:()=>CatalogLabels;onSearch?:()=>void;resetCategoryOnSearch?:boolean;focusReset?:'search'|'tab'};
+// Native Tab can leave just a sliver of the next category visible.
+export function bindCategoryFocus(tabs:HTMLElement) {
+  tabs.addEventListener('focusin',event=>{
+    const button=event.target;
+    if(!(button instanceof HTMLButtonElement)||!button.matches('[data-cat]:focus-visible')||tabs.scrollWidth<=tabs.clientWidth)return;
+    const strip=tabs.getBoundingClientRect(),item=button.getBoundingClientRect();
+    const left=item.left-strip.left-4,right=item.right-strip.right+4;
+    if(left<0||right>0)tabs.scrollBy({left:left<0?left:right,behavior:'instant'});
+  });
+}
 export function bindCatalogFilters(c:FilterConfig) {
+  bindCategoryFocus(c.tabs);
   const get=(id:string)=>document.getElementById(id)!;
   let category='all',search=c.searchBoxes[0]?.value??'';
   function render(){

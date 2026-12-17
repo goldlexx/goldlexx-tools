@@ -4,12 +4,24 @@ import { isValidVideoResize } from '../../src/video/resize-options.ts';
 import { planVideoSplit } from '../../src/video/split-options.ts';
 import { VideoDispatcher, VideoError } from '../../src/video/dispatcher.ts';
 
+import { videoOutputTimestamp } from '../../src/video/output-storage.ts';
+
 let checks = 0;
 async function test(name, fn) {
   await fn();
   checks++;
   console.log('PASS', name);
 }
+
+await test('OPFS cleanup only recognizes VIDEO output names', () => {
+  const now = Date.now();
+  const base = 'goldlexx-video-tmp-' + now + '-';
+  const id = crypto.randomUUID();
+  assert.equal(videoOutputTimestamp(base + id + '.tmp'), now);
+  for (const other of [base + 'notes.txt', base + 'notes.tmp', base + id + '.txt', 'other-' + base + id + '.tmp']) {
+    assert.equal(videoOutputTimestamp(other), undefined);
+  }
+});
 
 const inputFile = new File(['small-webm-fixture'], 'source.webm', { type: 'video/webm' });
 const outputFile = new File(['converted-output'], 'source.mp4', { type: 'video/mp4' });

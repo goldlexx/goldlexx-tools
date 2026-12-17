@@ -33,7 +33,7 @@ workerScope.addEventListener('message', event => {
   const emitComplete = (result: {
     fileName: string; bytes: number; durationSeconds: number; sampleRate: number; channels: number;
     output: { kind: 'blob'; blob: Blob } | { kind: 'opfs'; key: string };
-  }, extras?: { appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean }) => {
+  }, extras?: { sourceLufs?: number; outputLufs?: number; appliedGainDb: number; sourcePeakDb: number; outputPeakDb: number; clippingPrevented: boolean }) => {
     if (signal.aborted) return;
     emit({
       type: 'complete', jobId: request.jobId, fileName: result.fileName, mime: (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : (request.type === 'convert-m4a' || request.type === 'ringtone-m4r') ? 'audio/mp4' : request.type === 'convert-flac' ? 'audio/flac' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav',
@@ -69,7 +69,7 @@ workerScope.addEventListener('message', event => {
       } else if (request.type === 'volume-wav') {
         const result = await volumeToWav(request.file, request.jobId, signal, progress, request);
         emitComplete(result, {
-          appliedGainDb: result.appliedGainDb, sourcePeakDb: result.sourcePeakDb,
+          sourceLufs: result.sourceLufs, outputLufs: result.outputLufs, appliedGainDb: result.appliedGainDb, sourcePeakDb: result.sourcePeakDb,
           outputPeakDb: result.outputPeakDb, clippingPrevented: result.clippingPrevented,
         });
       } else {

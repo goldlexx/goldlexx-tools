@@ -46,11 +46,11 @@ export function bindAudioSplitter(lang:'ru'|'en'){
     }
     file.disabled=busy;mode.disabled=busy;value.disabled=busy;run.disabled=busy||!ranges.length;cancel.hidden=!busy;zip.disabled=busy;
     const maxMb=Math.round(maxBytes/(1024*1024));
-    hint.textContent=!profile?'':ranges.length?(ru?'Частей: ':'Parts: ')+ranges.length:tooLarge?(ru?'Общий размер частей превышает лимит обработки '+maxMb+' МБ.':'Total size of parts exceeds the '+maxMb+' MB processing limit.'):(ru?'Укажите 2–20 частей или подходящую длительность.':'Choose 2–20 parts or a suitable duration.');
+    hint.textContent=!profile?'':ranges.length?(ru?'Частей: ':'Parts: ')+ranges.length:tooLarge?(ru?'Общий размер частей превышает лимит обработки '+maxMb+' МиБ.':'Total size of parts exceeds the '+maxMb+' MiB processing limit.'):(ru?'Укажите 2–20 частей или подходящую длительность.':'Choose 2–20 parts or a suitable duration.');
   };
   const setBusy=(state:boolean)=>{busy=state;update();if(!state)progress.hidden=true;};
   const download=(url:string,name:string)=>{const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();};
-  const fail=(e:unknown)=>setStatus(e instanceof AudioError&&e.code==='cancelled'?(ru?'Обработка отменена.':'Processing cancelled.'):e instanceof AudioError&&e.code==='limits'?(ru?'Файл или результат превышает ограничение размера (до 128 МБ) или длительности. Выберите файл меньше.':'The file or output exceeds the size (up to 128 MB) or duration limit. Choose a smaller or shorter file.'):(ru?'Не удалось обработать запись. Проверьте формат и ограничения.':'Could not process recording. Check its format and limits.'),true);
+  const fail=(e:unknown)=>setStatus(e instanceof AudioError&&e.code==='cancelled'?(ru?'Обработка отменена.':'Processing cancelled.'):e instanceof AudioError&&e.code==='limits'?(ru?'Файл или результат превышает ограничение размера (до 128 МиБ) или длительности. Выберите файл меньше.':'The file or output exceeds the size (up to 128 MiB) or duration limit. Choose a smaller or shorter file.'):(ru?'Не удалось обработать запись. Проверьте формат и ограничения.':'Could not process recording. Check its format and limits.'),true);
   file.addEventListener('change',async()=>{
     if(busy)return;
     const picked=file.files?.[0];
@@ -62,7 +62,7 @@ export function bindAudioSplitter(lang:'ru'|'en'){
       profile=undefined;selected=picked;controls.hidden=true;
       if(!selected)return;
       if(selected.size>audioLimits.inputBytes){
-        setStatus(ru?'Файл превышает ограничение 128 МБ. Выберите файл меньшего размера.':'File exceeds the 128 MB limit. Choose a smaller file.',true);
+        setStatus(ru?'Файл превышает ограничение 128 МиБ. Выберите файл меньшего размера.':'File exceeds the 128 MiB limit. Choose a smaller file.',true);
         return;
       }
       controller=new AbortController();setStatus(ru?'Проверяем аудиофайл…':'Checking audio file…');
@@ -100,7 +100,7 @@ export function bindAudioSplitter(lang:'ru'|'en'){
         const li=document.createElement('li');li.className='audio-merge-item';
         const text=document.createElement('span');text.className='audio-merge-item__detail';
         const name=document.createElement('strong');name.textContent=part.name;
-        const meta=document.createElement('small');meta.textContent=part.result.durationSeconds.toFixed(2)+(ru?' сек.':' sec.')+' · '+(part.result.bytes/1024).toFixed(1)+' KiB';
+        const meta=document.createElement('small');meta.textContent=part.result.durationSeconds.toFixed(2)+(ru?' сек.':' sec.')+' · '+(part.result.bytes/1024).toFixed(1)+(ru?' КиБ':' KiB');
         text.append(name,meta);
         const a=document.createElement('a');a.className='btn btn--secondary btn--sm';a.href=part.url;a.download=part.name;a.textContent=ru?'Скачать':'Download';a.setAttribute('aria-label',a.textContent+' '+part.name);
         li.append(text,a);list.append(li);

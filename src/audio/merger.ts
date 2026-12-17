@@ -1,3 +1,4 @@
+import { formatAudioBytes } from './format-bytes.ts';
 import { AudioDispatcher, AudioError } from './dispatcher.ts';
 import type { AudioErrorCode, AudioInputProfile, AudioProgress, AudioResult } from './contracts.ts';
 import { audioLimits } from './limits.ts';
@@ -7,7 +8,7 @@ const messages = {
     checking:'Проверяем файл',ready:'Файлы готовы к объединению.',working:'Объединяем записи в браузере…',
     done:'Объединённая запись готова к скачиванию.',noFiles:'Сначала выберите аудиофайлы.',
     atLeast:'Выберите не менее двух аудиофайлов.',tooMany:'Можно объединить не более 20 файлов за один раз.',
-    tooLarge:'Общий размер выбранных файлов не должен превышать 128 МБ.',
+    tooLarge:'Общий размер выбранных файлов не должен превышать 128 МиБ.',
     invalid:'Не удалось прочитать аудиофайл. Проверьте формат и целостность файла.',
     unsupported:'Этот формат или аудиокодек не поддерживается данным браузером.',
     limits:'Общий файл превышает ограничения локальной обработки. Уменьшите число файлов или их длительность.',
@@ -24,7 +25,7 @@ const messages = {
     checking:'Checking file',ready:'Files are ready to merge.',working:'Merging recordings in your browser…',
     done:'The merged recording is ready to download.',noFiles:'Choose audio files first.',
     atLeast:'Choose at least two audio files.',tooMany:'You can merge up to 20 files at a time.',
-    tooLarge:'The total size of selected files must not exceed 128 MB.',
+    tooLarge:'The total size of selected files must not exceed 128 MiB.',
     invalid:'Could not read this audio file. Check its format and integrity.',
     unsupported:'This format or audio codec is not supported by this browser.',
     limits:'The merged file exceeds local processing limits. Reduce the number or duration of files.',
@@ -40,11 +41,6 @@ const messages = {
 } as const;
 type MergeMessages = { [K in keyof typeof messages.ru]: string };
 type MergeItem = { file: File; profile?: AudioInputProfile; error?: string };
-function formatBytes(bytes:number) {
-  if(bytes<1024)return bytes+' B';
-  if(bytes<1024**2)return (bytes/1024).toFixed(1)+' KB';
-  return (bytes/1024**2).toFixed(1)+' MB';
-}
 function formatDuration(seconds:number) {
   const safe=Math.max(0,Math.floor(seconds));
   return Math.floor(safe/60)+':'+String(safe%60).padStart(2,'0');
@@ -99,7 +95,7 @@ export function bindAudioMerger(lang:'ru'|'en') {
   const renderSummary=()=>{
     const bytes=items.reduce((sum,item)=>sum+item.file.size,0);
     const seconds=items.reduce((sum,item)=>sum+(item.profile?.durationSeconds??0),0);
-    summary.textContent=t.summary.replace('{count}',String(items.length)).replace('{size}',formatBytes(bytes)).replace('{duration}',formatDuration(seconds));
+    summary.textContent=t.summary.replace('{count}',String(items.length)).replace('{size}',formatAudioBytes(lang, bytes)).replace('{duration}',formatDuration(seconds));
   };
   const renderList=()=>{
     controls.hidden=items.length===0;
@@ -112,8 +108,8 @@ export function bindAudioMerger(lang:'ru'|'en') {
       if(item.error)meta.textContent=item.error;
       else if(item.profile){
         const channels=item.profile.channels===1?t.mono:item.profile.channels===2?t.stereo:String(item.profile.channels);
-        meta.textContent=formatBytes(item.file.size)+' · '+formatDuration(item.profile.durationSeconds)+' · '+(item.profile.sampleRate/1000)+' kHz · '+channels;
-      }else meta.textContent=formatBytes(item.file.size);
+        meta.textContent=formatAudioBytes(lang, item.file.size)+' · '+formatDuration(item.profile.durationSeconds)+' · '+(item.profile.sampleRate/1000)+' kHz · '+channels;
+      }else meta.textContent=formatAudioBytes(lang, item.file.size);
       detail.append(name,meta);
       const actions=document.createElement('div');actions.className='audio-merge-item__actions';
       const up=document.createElement('button');up.type='button';up.className='audio-merge-move';up.textContent='↑';
@@ -195,7 +191,7 @@ export function bindAudioMerger(lang:'ru'|'en') {
       root.dispatchEvent(new CustomEvent('audio:result',{detail:{blob:value.blob,fileName:value.fileName,bytes:value.bytes}}));
       objectUrl=URL.createObjectURL(value.blob);preview.src=objectUrl;
       root.querySelector<HTMLElement>('#audio-result-details')!.textContent=
-        t.done+' '+formatBytes(value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
+        t.done+' '+formatAudioBytes(lang, value.bytes)+' · '+formatDuration(value.durationSeconds)+' · '+value.sampleRate+' Hz · '+(value.storage==='opfs'?t.opfs:t.buffer);
       resultPanel.hidden=false;setStatus(t.done);
     }catch(error){
       const code=error instanceof AudioError?error.code:'processing';setStatus(errorText(code,t),true);

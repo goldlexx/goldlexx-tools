@@ -57,7 +57,7 @@ async function record(browser,name,fn){
   }
 }
 try {
-  const sitemap=await (await fetch(url+'/sitemap.xml')).text(); assert.equal((sitemap.match(/<loc>/g)??[]).length,56);
+  const sitemap=await (await fetch(url+'/sitemap.xml')).text(); assert.equal((sitemap.match(/<loc>/g)??[]).length,64);
   for(const tool of plannedDocumentTools){assert.ok(!sitemap.includes('/documents/'+tool.id+'/'));assert.equal((await fetch(url+'/documents/'+tool.id+'/')).status,404);}
   for(const lang of ['ru','en'])for(const tool of tools){const rel=(lang==='en'?'/en/':'/')+tool.id+'/';assert.equal((await fetch(url+rel)).status,200);}
   for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
@@ -100,10 +100,10 @@ try {
       await record(name,`catalog ${lang} ${width}px ${theme}`,async()=>{
         requests.length=0;errors.length=0;await page.setViewportSize({width,height:900});await page.goto(url+docPath(lang));
         await page.evaluate(t=>localStorage.setItem('image-tools-theme',t),theme);await page.reload();await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
-        assert.equal(await page.locator('html').getAttribute('lang'),lang);assert.equal(await page.locator('.documents-grid .feat-card').count(),4);assert.equal(await page.locator('.documents-grid .compact-tile').count(),10);
+        assert.equal(await page.locator('html').getAttribute('lang'),lang);assert.equal(await page.locator('.documents-grid .feat-card').count(),4);assert.equal(await page.locator('.documents-grid .compact-tile').count(),11);
         const hrefs=await page.locator('.documents-grid :is(.feat-card, .compact-tile)').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
         const langBase=base+(lang==='en'?'en/':'');
-        assert.deepEqual([...hrefs].sort(),['photo-to-pdf/','documents/pdf-merge/','documents/pdf-split/','documents/pdf-rotate/','documents/pdf-organize/','documents/pdf-to-images/','documents/pdf-text/','documents/pdf-protect/','documents/pdf-unlock/','documents/pdf-compress/','documents/pdf-compress-target/','documents/pdf-watermark/','documents/pdf-signature/','documents/pdf-number/'].map(path=>langBase+path).sort());
+        assert.deepEqual([...hrefs].sort(),['photo-to-pdf/','documents/pdf-merge/','documents/pdf-split/','documents/pdf-rotate/','documents/pdf-crop/','documents/pdf-organize/','documents/pdf-to-images/','documents/pdf-text/','documents/pdf-protect/','documents/pdf-unlock/','documents/pdf-compress/','documents/pdf-compress-target/','documents/pdf-watermark/','documents/pdf-signature/','documents/pdf-number/'].map(path=>langBase+path).sort());
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         assert.ok(requests.every(r=>r.startsWith(origin+'/')));assert.ok(!requests.some(r=>r.includes('/pdf-engines/')));assert.deepEqual(errors,[]);
         await page.evaluate(async()=>{
@@ -201,7 +201,7 @@ try {
         for(const rel of ['/','/en/','/documents/pdf-merge/'])assert.ok(cached.includes(base.slice(0,-1)+rel), rel);
         assert.ok(!cached.some(path=>path.includes('/pdf-engines/')));assert.ok(!net.some(path=>path.includes('/pdf-engines/')));
         await c.setOffline(true);
-        await p.goto(dUrl+'/');assert.equal(await p.locator('.documents-grid :is(.feat-card, .compact-tile)').count(),14);
+        await p.goto(dUrl+'/');assert.equal(await p.locator('.documents-grid :is(.feat-card, .compact-tile)').count(),15);
         await p.goto(dUrl+'/documents/pdf-merge/');await p.locator('#doc-file-input').waitFor({state:'attached'});
       }finally{await c.close();srv.closeAllConnections();await new Promise(r=>srv.close(r));}
     });

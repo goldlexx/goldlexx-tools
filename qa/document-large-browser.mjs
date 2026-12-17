@@ -96,11 +96,24 @@ async function runCase(operation,mb){
   if(operation==='pdf-signature'){await sel(page,'mode').selectOption('image');await sel(page,'image').setInputFiles(resolve('qa/fixtures/alpha.png'));}
   if(await sel(page,'ack').count())await sel(page,'ack').check();
   await page.waitForFunction(()=>!document.querySelector('[data-doc-run]').disabled);
-  phase='process';const processStart=performance.now();await sel(page,'run').click();
-  await page.waitForFunction(()=>document.querySelector('[data-doc-error]').textContent||document.querySelector('[data-doc-results] button'),null,{timeout:65000});
-  await page.waitForFunction(()=>document.querySelector('[data-doc-cancel]').disabled,null,{timeout:65000});
-  assert.equal(await sel(page,'error').innerText(),'');
-  const processMs=Math.round(performance.now()-processStart);
+  const repeat = profile === 'mobile' && ((operation === 'pdf-rotate' && mb === 128) || operation === 'pdf-protect');
+  if (repeat) {
+   const cdp = await ctx.newCDPSession(page);
+   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+  }
+  const processTimes=[];
+  for(let attempt=0;attempt<(repeat?2:1);attempt++){
+   if(attempt && operation==='pdf-protect'){
+    await sel(page,'password').fill(password);
+    await sel(page,'confirmation').fill(password);
+   }
+   phase=attempt===0?'process':'repeat';const processStart=performance.now();await sel(page,'run').click();
+   await page.waitForFunction(()=>document.querySelector('[data-doc-error]').textContent||document.querySelector('[data-doc-results] button'),null,{timeout:65000});
+   await page.waitForFunction(()=>document.querySelector('[data-doc-cancel]').disabled,null,{timeout:65000});
+   assert.equal(await sel(page,'error').innerText(),'');
+   processTimes.push(Math.round(performance.now()-processStart));
+  }
+  const [processMs,repeatProcessMs]=processTimes;
   if(operation==='pdf-text')assert.match(await sel(page,'text').inputValue(),/Large PDF QA/);
   phase='download';
   const [download]=await Promise.all([page.waitForEvent('download'),sel(page,'results').locator('button').first().click()]);
@@ -110,7 +123,7 @@ async function runCase(operation,mb){
    if(!['pdf-text','pdf-to-images'].includes(operation))assert.equal(head.toString(),'%PDF-');
   }finally{await fd.close();}
   assert.deepEqual(errors,[]);
-  return {operation,mb,inputBytes,status:'PASS',uploadMs,processMs,outputBytes:bytes,elapsedMs:Math.round(performance.now()-started)};
+  return {operation,mb,inputBytes,status:'PASS',uploadMs,processMs,repeatProcessMs,outputBytes:bytes,elapsedMs:Math.round(performance.now()-started)};
  }catch(e){return {operation,mb,inputBytes,status:'FAIL',phase,error:String(e.stack??e),pageErrors:errors,elapsedMs:Math.round(performance.now()-started)};}
  finally{await ctx?.close().catch(()=>{});await browser?.close().catch(()=>{});}
 }

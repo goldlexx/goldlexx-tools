@@ -1,3 +1,4 @@
+import { formats } from '../src/format-links.ts';
 import {toggleTheme} from './theme.mjs';
 // Actual production build QA, never run against the public domain. npm run build first.
 // D2_BROWSER=chromium|firefox|webkit restricts the matrix; default is all three.
@@ -75,8 +76,8 @@ async function inspect(page,bytes){return page.evaluate(async({data,base})=>{
  },{data:Array.from(bytes),base});}
 function zipEntries(buffer){let offset=0;const out=[];while(offset+30<=buffer.length&&buffer.readUInt32LE(offset)===0x04034b50){assert.equal(buffer.readUInt16LE(offset+8),0);const size=buffer.readUInt32LE(offset+18),n=buffer.readUInt16LE(offset+26),extra=buffer.readUInt16LE(offset+28);const start=offset+30+n+extra;out.push({name:buffer.subarray(offset+30,offset+30+n).toString('utf8'),bytes:buffer.subarray(start,start+size)});offset=start+size;}assert.equal(buffer.readUInt32LE(offset),0x02014b50);return out;}
 try{
- await record('build complete, approved assets, 28 documents sitemap URLs and no unfinished routes',async()=>{
-  const sitemap=await(await fetch(root+'sitemap.xml')).text();assert.equal((sitemap.match(/<loc>/g)??[]).length,28);
+ await record('build complete, approved assets, 34 documents sitemap URLs and no unfinished routes',async()=>{
+  const sitemap=await(await fetch(root+'sitemap.xml')).text();assert.equal((sitemap.match(/<loc>/g)??[]).length,30+2*formats.documents['documents/pdf-to-images'].length);
   for(const lang of ['ru','en']){for(const id of basicDocumentIds){const html=await(await fetch(route(id,lang))).text();assert(html.includes(`data-document-tool="${id}"`));assert(html.includes('Content-Security-Policy'));assert(sitemap.includes(documentToolPath(id,lang)));}for(const t of plannedDocumentTools){assert.equal((await fetch(prefix+documentToolPath(t.id,lang))).status,404);assert(!sitemap.includes(documentToolPath(t.id,lang)));}}
   const manifest=JSON.parse(await readFile(resolve(dist,'pdf-engine-manifest.json'),'utf8'));assert.deepEqual([...manifest].sort(),Object.keys(approvedPdfAssets).sort());for(const path of manifest)assert.equal(sha256(await readFile(resolve(dist,'pdf-engines',path))),approvedPdfAssets[path]);
   const sw=await readFile(resolve(dist,'sw.js'),'utf8');for(const name of ['shellPrecache','photoPrecache'])assert(!JSON.parse(new RegExp('^const '+name+' = (\\[.*\\]);$','m').exec(sw)[1]).some(x=>x.includes('/pdf-engines/')));assert.match(sw,/const pdfPackVersion = "[0-9a-f]{16}"/);
@@ -148,7 +149,7 @@ try{
    await record('merge file counts, keyboard/mouse reorder, removal, PDF download, independent PDF.js comparison',async()=>{
     await page.setViewportSize({width:1024,height:900});await open(page,'pdf-merge');await pick(page,['rich.pdf','small.pdf']);
     const names=()=>page.locator('.doc-file-name').allTextContents();assert.deepEqual(await names(),['rich.pdf','small.pdf']);
-    assert.match(await sel(page,'files').innerText(),/3 pages/);assert.match(await sel(page,'files').innerText(),/1 pages/);
+    assert.match(await sel(page,'files').innerText(),/3 pages/);assert.match(await sel(page,'files').innerText(),/\b1 page\b/);
     await page.locator('[data-index="1"] [data-control="up"]').click();assert.deepEqual(await names(),['small.pdf','rich.pdf']);
     await page.locator('[data-index="0"] [data-control="drag"]').focus();await page.keyboard.press('ArrowDown');assert.deepEqual(await names(),['rich.pdf','small.pdf']);
     const handle=await page.locator('[data-index="1"] [data-control="drag"]').boundingBox(),target=await page.locator('[data-index="0"]').boundingBox();await page.mouse.move(handle.x+handle.width/2,handle.y+handle.height/2);await page.mouse.down();await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:10});await page.mouse.up();assert.deepEqual(await names(),['small.pdf','rich.pdf']);

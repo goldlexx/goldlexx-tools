@@ -32,7 +32,7 @@ const catalogGroups = {
 } as const;
 type DocumentCategory = Exclude<keyof typeof catalogGroups, 'all'>;
 const toolCategories = {
-  'pdf-merge': 'pages', 'pdf-split': 'pages', 'pdf-rotate': 'pages', 'pdf-organize': 'pages',
+  'pdf-merge': 'pages', 'pdf-split': 'pages', 'pdf-crop': 'pages', 'pdf-rotate': 'pages', 'pdf-organize': 'pages',
   'pdf-to-images': 'convert', 'pdf-text': 'convert',
   'pdf-compress': 'optimize', 'pdf-compress-target': 'optimize',
   'pdf-protect': 'security', 'pdf-unlock': 'security',
@@ -41,6 +41,7 @@ const toolCategories = {
 const documentDetails = {
   'pdf-merge': ['2–8 файлов', '2–8 files'],
   'pdf-split': ['Результат в ZIP-архиве', 'Results in a ZIP archive'],
+  'pdf-crop': ['Границы страниц', 'Page margins'],
   'pdf-rotate': ['Миниатюры', 'Page thumbnails'],
   'pdf-organize': ['Выбор нескольких страниц', 'Multi-page selection'],
   'pdf-to-images': ['96 / 150 / 300 DPI · ZIP', '96 / 150 / 300 DPI · ZIP'],
@@ -54,9 +55,10 @@ const documentDetails = {
   'pdf-number': ['Начальный номер · Цвет', 'Starting number · Color'],
 } satisfies Record<ActiveDocumentId, readonly [string, string]>;
 
-export const documentFeaturedIds = ['pdf-merge','pdf-compress','photo-to-pdf','pdf-split'] as const;
+export const documentFeaturedIds = ['photo-to-pdf','pdf-merge','pdf-to-images','pdf-compress'] as const;
 const featuredIds:readonly string[]=documentFeaturedIds;
-const priority:readonly string[]=[...featuredIds,'pdf-to-images'];
+const priority:readonly string[]=[...featuredIds,'pdf-split','pdf-signature','pdf-unlock','pdf-text',
+  'pdf-rotate','pdf-crop','pdf-organize','pdf-watermark','pdf-protect','pdf-number','pdf-compress-target'];
 
 export function documentCatalogItems(lang: Lang, base: string) {
   const items = allTools.flatMap<CatalogItem>(item => {
@@ -94,7 +96,7 @@ export const documentFaq = {
     ['Бесплатны ли инструменты?', 'Да. Все доступные инструменты бесплатны, без регистрации и подписки.'],
     ['Загружаются ли документы на сервер?', 'Нет. Документы и пароли обрабатываются на вашем устройстве. Документные рабочие области не используют аналитику и не сохраняют ваши файлы в браузерных хранилищах.'],
     ['Можно ли работать без интернета?', 'Пока есть интернет, откройте нужный PDF-инструмент, нажмите «Подготовить офлайн» и дождитесь подтверждения. Браузер сохранит компоненты обработки. Документы и пароли в кеш не попадают. После очистки кеша подготовку нужно повторить.'],
-    ['Какие ограничения существуют?', 'Лимиты зависят от операции: до 100 страниц PDF, до 8 файлов и 128 МБ суммарно для объединения, от 32 до 128 МБ в зависимости от инструмента. Есть ограничения памяти и размера результата. Подписанные PDF не переписываются; повреждённые или неподдерживаемые структуры могут быть отклонены. Точные лимиты указаны в каждом инструменте.'],
+    ['Какие ограничения существуют?', 'Лимиты зависят от операции: до 100 страниц PDF, до 8 файлов и 128 МиБ суммарно для объединения, от 32 до 128 МиБ в зависимости от инструмента. Есть ограничения памяти и размера результата. Подписанные PDF не переписываются; повреждённые или неподдерживаемые структуры могут быть отклонены. Точные лимиты указаны в каждом инструменте.'],
     ['Можно ли снять пароль с PDF?', 'Да, если вы знаете действующий пароль. Инструмент снимает поддерживаемое шифрование с новой копии документа, не подбирает пароли и не переписывает подписанные PDF.'],
     ['Сохраняется ли качество исходного документа?', 'При операциях со страницами исходное содержимое не растрируется, а структурное сжатие не ухудшает качество изображений. При выбранном JPEG-сжатии с потерями качество может снижаться. Конвертация PDF в изображения зависит от выбранного разрешения и формата. Всегда сохраняйте оригинал.'],
   ],
@@ -102,7 +104,7 @@ export const documentFaq = {
     ['Are the tools free?', 'Yes. All available tools are free, without registration or subscriptions.'],
     ['Are documents uploaded to a server?', 'No. Documents and passwords are processed on your device. Document workspaces do not use analytics or store your files in browser storage.'],
     ['Can I work offline?', 'While online, open the PDF tool you need, select “Prepare offline,” and wait for confirmation. The browser saves the processing components. Documents and passwords are never cached. If you clear the cache, prepare the tool again.'],
-    ['What limits apply?', 'Limits depend on the operation: up to 100 PDF pages, up to 8 files and 128 MB total for merging, and 32 to 128 MB depending on the tool. Memory and output-size limits apply. Signed PDFs are not rewritten; damaged or unsupported structures may be rejected. Check each tool for its exact limits.'],
+    ['What limits apply?', 'Limits depend on the operation: up to 100 PDF pages, up to 8 files and 128 MiB total for merging, and 32 to 128 MiB depending on the tool. Memory and output-size limits apply. Signed PDFs are not rewritten; damaged or unsupported structures may be rejected. Check each tool for its exact limits.'],
     ['Can I remove a PDF password?', 'Yes, if you know a valid password. The tool removes supported encryption from a new copy, does not guess passwords, and does not rewrite signed PDFs.'],
     ['Is the original document quality preserved?', 'Page operations do not rasterize original content, and structural compression does not reduce image quality. If you choose lossy JPEG compression, quality may decrease. PDF-to-image conversion depends on the chosen resolution and format. Always keep the original.'],
   ],

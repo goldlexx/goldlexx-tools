@@ -79,7 +79,7 @@ app=output/('goldlexx-'+sha+'.tar.gz')
 subprocess.run(['git','archive','--format=tar.gz','--prefix=goldlexx/','--output='+str(app),'HEAD'],cwd=root,check=True)
 if not all(has(archive_names(app),p) for p in ['src/core/heif.ts','package-lock.json','vite.config.ts','vendor/legal/RELINKING.md','scripts/static.mjs']):
     raise RuntimeError('Application source archive incomplete')
-record(app,'https://github.com/goldlexx/image-tools/tree/'+sha,sha)
+record(app,'https://github.com/goldlexx/goldlexx-tools/tree/'+sha,sha)
 (output/'manifest.json').write_text(json.dumps({'applicationCommit':sha,'sources':manifest},indent=2)+'\n')
 # Every archive in the manifest is accessible from the single existing notice.
 notice=(dist/'THIRD-PARTY-NOTICES.txt').read_text()

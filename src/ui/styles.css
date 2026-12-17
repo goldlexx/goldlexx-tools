@@ -1066,6 +1066,35 @@ a.direction-card:hover { border-color: var(--direction-ink); }
 .search-result__icon, .search-result > svg { color: var(--accent); }
 .search-result[data-tool-kind="pdf"] .search-result__icon, .search-result[data-tool-kind="pdf"] > svg { color: var(--document-ink); }
 .search-result small { color: var(--ink-muted); font-size: .75rem; font-weight: 600; }
+
+/* Popular tools use their destination's workspace accent, not the portal accent. */
+.portal-popular .search-result { --popular-accent: var(--accent); }
+.portal-popular .search-result[data-tool-kind="pdf"] { --popular-accent: var(--document-ink); }
+.portal-popular .search-result[data-tool-kind="audio"] { --popular-accent: #0f766e; }
+.portal-popular .search-result[data-tool-kind="video"] { --popular-accent: #a13d08; }
+[data-theme="dark"] .portal-popular .search-result[data-tool-kind="audio"] { --popular-accent: #5eead4; }
+[data-theme="dark"] .portal-popular .search-result[data-tool-kind="video"] { --popular-accent: #fdba74; }
+.portal-popular .search-result .search-result__icon,
+.portal-popular .search-result > svg,
+.portal-popular .search-result small { color: var(--popular-accent); }
+.portal-popular .search-result:focus-visible {
+  outline-color: var(--popular-accent);
+  border-color: var(--popular-accent);
+  background: color-mix(in srgb, var(--bg-surface) 93%, var(--popular-accent));
+}
+@media (hover: hover) {
+  .portal-popular .search-result:hover {
+    border-color: var(--popular-accent);
+    background: color-mix(in srgb, var(--bg-surface) 93%, var(--popular-accent));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portal-popular .search-result { transition: border-color var(--tr), background-color var(--tr); }
+  .portal-popular .search-result > svg { transition: transform var(--tr); }
+  @media (hover: hover) {
+    .portal-popular .search-result:hover > svg { transform: translateX(2px); }
+  }
+}
 .search-results { display: grid; gap: 6px; margin-top: 10px; }
 .tool-search-dialog { width: min(620px, calc(100vw - 28px)); max-height: 82vh; overflow: auto; }
 .tool-search-dialog__title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }

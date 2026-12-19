@@ -1,3 +1,4 @@
+import { referrerOrigin } from './referrer.ts';
 import { isDocumentPath } from '../documents/privacy.ts';
 import type { ToolId } from '../tools.ts';
 
@@ -26,7 +27,7 @@ const privatePath = (path = typeof location === 'undefined' ? '' : location.path
 // Capture the document boundary at startup, even if a future route mistakenly uses pushState.
 const privateRealm = privatePath();
 const counterId = privateRealm ? undefined : readCounterId();
-const initialReferrer = typeof document !== 'undefined' ? document.referrer.split(/[?#]/, 1)[0] : '';
+const initialReferrer = typeof document !== 'undefined' ? referrerOrigin(document.referrer) : '';
 
 let scriptEl: HTMLScriptElement | undefined;
 let loaded = false;

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { test } from 'node:test';
 const {outputFiles} = await build({entryPoints:['src/core/analytics.ts'],bundle:true,format:'cjs',platform:'browser',write:false,define:{'import.meta.env':JSON.stringify({BASE_URL:'/',VITE_YM_ID:'123456789',VITE_YM_PROFILE:'photo-opt-in'})}});
-function fixture(url='https://photo.goldlexx.ru/', stored=null) {
+function fixture(url='https://photo.goldlexx.ru/', stored=null, source='https://example.test/') {
  const location=new URL(url), requests=[], calls=[], events={};
- const exports={}, window={addEventListener:(name,fn)=>{events[name]=fn;},ym:(...args)=>calls.push(args)}, document={referrer:'https://example.test/secret?token=redacted',head:{append:x=>requests.push(x)},createElement:()=>({remove(){}})};
+ const exports={}, window={addEventListener:(name,fn)=>{events[name]=fn;},ym:(...args)=>calls.push(args)}, document={referrer:source,head:{append:x=>requests.push(x)},createElement:()=>({remove(){}})};
  const ctx={URL,module:{exports},exports,window,document,location,localStorage:{getItem:()=>stored,setItem:(k,v)=>{stored=v;}}};
  vm.runInNewContext(outputFiles[0].text,ctx);
- return {api:ctx.module.exports,requests,calls,location,events};
+ return {api:ctx.module.exports,requests,calls,location,events,setStored:value=>{stored=value;}};
 }
 test('consent, single init/hit, sanitized metadata, revoke',()=>{
  const {api,requests,calls}=fixture();
@@ -38,5 +38,19 @@ test('same-document hash/popstate and SPA route change stop the counter',()=>{
   if (event) events[event](); else api.trackPageView(location.pathname);
   assert.deepEqual(calls.map(x=>x[1]),['init','hit','destruct']);
   api.trackGoal('support_click');assert.equal(calls.length,3);
+ }
+});
+
+test('SDK bootstrap never receives an unsafe document referrer',()=>{
+ for (const ref of ['https://example.test/file?token=PRIVATE','https://example.test/#q','https://user:pw@example.test/', 'file:///local/private.txt']) {
+  const {api,requests}=fixture('https://photo.goldlexx.ru/crop/','allowed',ref);
+  api.trackPageView('/crop/'); assert.equal(api.isCounterConfigured(),false); assert.equal(requests.length,0);
+ }
+});
+test('revocation and clear in another tab destroy an active SDK',()=>{
+ for (const [key,newValue] of [['image-tools.analytics-consent.v1','denied'],[null,null]]) {
+  const {api,requests,calls,events,setStored}=fixture('https://photo.goldlexx.ru/', 'allowed');
+  api.trackPageView('/'); requests[0].onload(); setStored(newValue); events.storage({key});
+  api.trackGoal('support_click'); assert.equal(calls.at(-1)[1],'destruct'); assert.equal(calls.length,3);
  }
 });

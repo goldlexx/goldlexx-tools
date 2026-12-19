@@ -38,9 +38,16 @@ function readCounterId(): number | undefined {
 
 const privatePath = (path = typeof location === 'undefined' ? '' : location.pathname) => isDocumentPath(path.split('?')[0], import.meta.env?.BASE_URL ?? '/');
 // Capture the document boundary at startup, even if a future route mistakenly uses pushState.
-const privateRealm = privatePath() || !scopeOK();
+// Even with defer=true the official SDK sends a bootstrap request using the
+// unmodified document.referrer. Do not initialize if that value contains more
+// than a bare HTTP(S) origin. Normal cross-origin search referrals retain it.
+const sourceRef = typeof document === 'undefined' ? '' : document.referrer;
+const originRef = referrerOrigin(sourceRef);
+const unsafeInitialRef = !!sourceRef && (!originRef ||
+  (sourceRef !== originRef && sourceRef !== originRef + '/'));
+const privateRealm = privatePath() || !scopeOK() || (strictPhoto && unsafeInitialRef);
 const counterId = privateRealm ? undefined : readCounterId();
-const initialReferrer = typeof document !== 'undefined' ? referrerOrigin(document.referrer) : '';
+const initialReferrer = originRef;
 
 let scriptEl: HTMLScriptElement | undefined;
 let loaded = false;
@@ -86,6 +93,11 @@ if (strictPhoto && counterId) {
   function stopOutsidePhotoScope() {
     if (!scopeOK()) stopMetrica();
   }
+  // Revocation or deletion in a different same-origin tab must tear down
+  // the SDK here too. Do not automatically start tracking in other tabs.
+  window.addEventListener('storage', (event) => {
+    if ((event.key === CONSENT_STORAGE_KEY || event.key === null) && getAnalyticsConsent() !== 'allowed') stopMetrica();
+  });
   window.addEventListener('hashchange', stopOutsidePhotoScope);
   window.addEventListener('popstate', stopOutsidePhotoScope);
 }

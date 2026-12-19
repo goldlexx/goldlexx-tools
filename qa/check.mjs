@@ -167,6 +167,22 @@ try {
   await missing.getByRole('link',{name:'Все инструменты',exact:true}).click();
   await missing.waitForURL(url + '/photo/');
   await missing.close();
+  // The card background must switch on the same frame as the foreground,
+  // otherwise newly selected dark accent text can land on the white transition.
+  const contrastContext = await chrome.newContext({ colorScheme: 'light', serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+  try {
+    const contrastPage = await contrastContext.newPage();
+    await contrastPage.goto(url + '/en/');
+    const surfaces = await contrastPage.locator('.portal-popular .search-result').evaluateAll(cards => {
+      const first = cards.map(card => getComputedStyle(card).backgroundColor);
+      document.querySelector('#theme-toggle').click();
+      return {theme:document.documentElement.dataset.theme, first, next: cards.map(card => getComputedStyle(card).backgroundColor)};
+    });
+    assert.equal(surfaces.theme, 'dark');
+    assert.ok(surfaces.first.length > 0);
+    assert.ok(surfaces.next.every((color, i) => color !== surfaces.first[i]), 'Popular card backgrounds change on the same frame as theme');
+    await axeCheck(contrastPage, 'English popular cards after light-to-dark switch');
+  } finally { await contrastContext.close(); }
   const paths = ['/', '/photo/', '/en/photo/', ...tools.map(tool => toolPath(tool.id)), '/en/', '/en/compress/', '/en/crop/', '/en/heic-to-jpg/'];
   for (const dark of [false, true]) {
     const context = await chrome.newContext({ colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });

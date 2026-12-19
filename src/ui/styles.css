@@ -1089,7 +1089,7 @@ a.direction-card:hover { border-color: var(--direction-ink); }
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .portal-popular .search-result { transition: border-color var(--tr), background-color var(--tr); }
+  .portal-popular .search-result { transition: border-color var(--tr); }
   .portal-popular .search-result > svg { transition: transform var(--tr); }
   @media (hover: hover) {
     .portal-popular .search-result:hover > svg { transform: translateX(2px); }

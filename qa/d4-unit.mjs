@@ -18,4 +18,29 @@ test('P2 JPEG header guards unknown and ICC APP2',()=>{assert.equal(jpegMarkerGu
 for(const lang of ['ru','en'])test('truthful unmet summary '+lang,()=>{const summary=compressionSummary({originalBytes:1000,resultBytes:600,profile:'structural',status:'unreachable',targetBytes:500,imageGuards:['COLORSPACE'],attempts:[]},lang);assert.match(summary.status,lang==='ru'?/недостижима/:/cannot be reached/);assert(summary.details.some(x=>x.includes('600')));assert(summary.details.some(x=>x.includes('400')));assert(summary.details.some(x=>x.includes('ICC')));});
 const template=await readFile('documents.html','utf8');for(const lang of ['ru','en'])for(const base of ['/','/image-tools/'])test(`private D4 SSR ${lang} ${base}`,()=>{assert.equal(activeDocumentIds.length,14);assert.equal(plannedDocumentTools.length,0);for(const id of securityDocumentIds){const html=renderDocumentHtml(template,lang,base,'https://tools.goldlexx.ru',id);assert(html.includes('Content-Security-Policy'));assert(html.includes('no-referrer'));assert(html.includes(`data-document-tool="${id}"`));assert(html.includes('https://tools.goldlexx.ru'+base.slice(0,-1)+documentToolPath(id,lang)));}});
 const hashes=JSON.parse(await readFile('qa/fixtures/d4/SHA256.json','utf8'));for(const [file,hash] of Object.entries(hashes)){const actual=createHash('sha256').update(await readFile('qa/fixtures/d4/'+file)).digest('hex');test('fixture SHA256 '+file,()=>assert.equal(actual,hash));}
+// The transport is synthetic only to control time. QPDF content tests run
+// separately in d4-engine and the browser suite.
+const {mock}=await import('node:test');
+const {DocumentDispatcher}=await import('../src/documents/dispatcher.ts');
+async function deadlineCase(name,operation,check){
+  mock.timers.enable({apis:['setTimeout']});
+  let transport;
+  const dispatcher=new DocumentDispatcher(()=>transport={postMessage(){},terminate(){this.terminated=true;}});
+  try{
+    const pending=dispatcher.run({id:'deadline',operation,files:[],options:{}}),expired=assert.rejects(pending,{code:'timeout'});
+    const progress=(completed,total=null)=>transport.onmessage?.({data:{id:'deadline',type:'progress',progress:{stage:'verify',completed,total}}});
+    check(progress,ms=>mock.timers.tick(ms),dispatcher);
+    assert(!dispatcher.busy&&transport.terminated);await expired;n++;console.log('PASS',name);
+  }finally{dispatcher.dispose();mock.timers.reset();}
+}
+await deadlineCase('stalled PDF verification expires despite repeated, regressing and changed-total events','pdf-compress',(p,t,d)=>{
+  t(40000);p(3);t(20000);p(3,10);p(2);t(24999);assert(d.busy);t(1);
+});
+await deadlineCase('real PDF progress extends the idle deadline but not the hard deadline','pdf-compress-target',(p,t,d)=>{
+  for(let i=1;i<=3;i++){t(40000);p(i);assert(d.busy);}
+  t(14999);assert(d.busy);t(1);
+});
+await deadlineCase('unrelated document deadlines remain unchanged','inspect',(p,t,d)=>{
+  t(40000);p(1);t(4999);assert(d.busy);t(1);
+});
 console.log(`D4 unit: ${n} PASS`);

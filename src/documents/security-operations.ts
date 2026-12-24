@@ -1,3 +1,4 @@
+import { compressionStreams } from './compression-streams.ts';
 import { documentInputLimit, documentResultLimit, DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type CompressionProfile, type CompressionResult, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
 import type { Qpdf, QpdfFactory } from './qpdf-operations.ts';
 import { validPassword, validateProtection } from './security-settings.ts';
@@ -124,9 +125,25 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
   // fonts and content streams. Generalized filters are decoded by QPDF, so structural
   // recompression is compared by decoded bytes, not compressed representation.
   // Cycles are represented by deterministic traversal IDs; non-reachable objects may disappear.
+  // Share only digests and small dictionaries between exact and JPEG views of
+  // the same input. A rewritten output always gets its own Probe/cache.
+  const compressionReaders=new WeakMap<Probe,ReturnType<typeof compressionStreams>>();
+  let verifiedStreams=0;
   async function snapshot(doc:Probe,lossy:boolean,security:boolean):Promise<Snapshot>{
     const visited=new Map<string,number>(),images:{raw:string;filters:Json;dict:string}[]=[];
     let streamBytes=0;
+    const trailer=dict(dict(doc.objects.trailer).value);
+    if(!trailer['/Root'])return fail('verification-failed');
+    let reader=security?undefined:compressionReaders.get(doc);
+    if(!security&&!reader){
+      let last=0;
+      reader=compressionStreams(q,doc.objects,doc.file,a=>json(a),sha,n=>{
+        verifiedStreams+=n-last;last=n;
+        progress({stage:'verify',completed:verifiedStreams,total:null});
+      });
+      compressionReaders.set(doc,reader);
+      await reader.prefetch([trailer['/Root'],trailer['/Info']??null]);
+    }
     async function walk(v:Json|undefined,depth=0):Promise<string>{
       if(depth>96)return fail('unsafe-structure');
       if(typeof v==='string'&&refPattern.test(v)){
@@ -135,21 +152,33 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
         const index=visited.size;visited.set(v,index);
         const obj=dict(doc.objects['obj:'+v]);if(!Object.keys(obj).length)return fail('verification-failed');
         if(obj.stream){
-          const [number,generation]=v.split(' ',2), prefix='/job/snapshot';
-          const parsed=json(['--password='+doc.password,'--json','--json-key=qpdf','--json-object='+number+','+generation,
-            '--decode-level=generalized','--json-stream-data=file','--json-stream-prefix='+prefix,doc.file]);
-          const stream=dict(dict(dict(arr(parsed.qpdf)[1])['obj:'+v]).stream),sd=dict(stream.dict);
-          const path=prefix+'-'+number;
-          if(stream.datafile!==path)return fail('verification-failed');
-          // Preserve the per-stream and cumulative verification budgets, including
-          // base64 padding, while hashing decoded bytes directly from MEMFS.
-          const encodedSize=Math.ceil(q.FS.stat(path).size/3)*4;
-          streamBytes+=encodedSize;
-          if(encodedSize>24*1024*1024||streamBytes>96*1024*1024)return fail('result-limit');
-          const bytes=q.FS.readFile(path);
-          q.FS.unlink(path);
-          const digest=await sha(bytes),isImage=sd['/Subtype']==='/Image';
+          let sd:Dict,digest:string;
+          if(reader){
+            const entry=reader.get(v);sd={...entry.dict};digest=entry.digest;
+          }else{
+            const [number,generation]=v.split(' ',2), prefix='/job/snapshot';
+            const parsed=json(['--password='+doc.password,'--json','--json-key=qpdf','--json-object='+number+','+generation,
+              '--decode-level=generalized','--json-stream-data=file','--json-stream-prefix='+prefix,doc.file]);
+            const stream=dict(dict(dict(arr(parsed.qpdf)[1])['obj:'+v]).stream);sd=dict(stream.dict);
+            const path=prefix+'-'+number;
+            if(stream.datafile!==path)return fail('verification-failed');
+            // Preserve the per-stream and cumulative verification budgets, including
+            // base64 padding, while hashing decoded bytes directly from MEMFS.
+            const encodedSize=Math.ceil(q.FS.stat(path).size/3)*4;
+            streamBytes+=encodedSize;
+            if(encodedSize>24*1024*1024||streamBytes>96*1024*1024)return fail('result-limit');
+            const bytes=q.FS.readFile(path);
+            q.FS.unlink(path);
+            digest=await sha(bytes);
+          }
+          const isImage=sd['/Subtype']==='/Image';
           delete sd['/Length'];
+          if(reader){
+            // Exact snapshots include filters; lossy image identity omits only
+            // the same two representation keys as the existing canonicalizer.
+            const discover=lossy&&isImage?Object.fromEntries(Object.entries(sd).filter(([k])=>k!=='/Filter'&&k!=='/DecodeParms')):sd;
+            await reader.prefetch([discover]);
+          }
           if(lossy&&isImage){const filter=sd['/Filter']??null;delete sd['/Filter'];delete sd['/DecodeParms'];const key=await walk(sd,depth+1);images.push({raw:digest,filters:filter,dict:key});return '@'+index+':image:'+key;}
           return '@'+index+':stream:'+digest+':'+await walk(sd,depth+1);
         }
@@ -171,8 +200,6 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
       }
       return JSON.stringify(v??null);
     }
-    const trailer=dict(dict(doc.objects.trailer).value);
-    if(!trailer['/Root'])return fail('verification-failed');
     const graph=await sha(await walk(trailer['/Root'])+'\n'+await walk(trailer['/Info']));
     return {graph,images};
   }
@@ -214,7 +241,7 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
       progress({stage:'export',completed:1,total:1});
       return {pageCount:doc.pages.length,artifacts:[{name:`${stem}-${protect?'protected':'unlocked'}.pdf`,blob:new Blob([new Uint8Array(q.FS.readFile(output))],{type:'application/pdf'})}]};
     }
-    const reasons=target&&file.size<=goal!?[]:imageGuards(doc);
+    const reasons=!allowImages||(target&&file.size<=goal!)?[]:imageGuards(doc);
     let bestProfile:CompressionProfile='original', bestSize=file.size,bestBlob:Blob=file;
     const attempts:CompressionResult['attempts'][number][]=[];
     const done=(status:CompressionResult['status']):DocumentResult=>({pageCount:doc.pages.length,artifacts:[{name:bestProfile==='original'?safeArtifactName(file.name):`${stem}-compressed.pdf`,blob:bestBlob}],compression:{originalBytes:file.size,resultBytes:bestSize,profile:bestProfile,status,targetBytes:goal,imageGuards:allowImages?reasons:[],attempts}});
@@ -236,7 +263,7 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
           if(after.encrypt.encrypted!==false||after.pages.length!==doc.pages.length)return fail('verification-failed');
           if(lossy){lossySnapshot??=await snapshot(doc,true,false);const changes=await verify(lossySnapshot,after,true,false);if(!changes)applied='structural';}
           else await verify(exact,after,false,false);
-          bestBlob=new Blob([new Uint8Array(q.FS.readFile(output))],{type:'application/pdf'});bestSize=size;bestProfile=applied;accepted=true;
+          bestBlob=new Blob([q.FS.readFile(output)],{type:'application/pdf'});bestSize=size;bestProfile=applied;accepted=true;
         }
         if(!lossy)structuralBest={profile:bestProfile,size:bestSize,blob:bestBlob};
       } catch(error) {

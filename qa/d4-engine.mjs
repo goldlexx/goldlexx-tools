@@ -10,7 +10,7 @@ const corpus=JSON.parse(await readFile('qa/fixtures/d4/corpus.json','utf8'));con
 const sha=b=>createHash('sha256').update(b).digest('hex');const get=async f=>Buffer.isBuffer(f)?f:readFile(corpus[f]??f);
 const user='Привет 😀 пароль',owner='Owner-отдельный-🔐';
 async function launch(f,operation,options,extra={}){const bytes=await get(f);return new Promise((resolve,reject)=>{
- const worker=new Worker(new URL('./d4-engine-worker.mjs',import.meta.url),{workerData:{job:{operation,id:'1',files:[{name:typeof f==='string'?f.split('/').at(-1):'fixture.pdf',bytes}],options},fault:extra.fault,faultJpegOnly:extra.faultJpegOnly}});
+ const worker=new Worker(new URL('./d4-engine-worker.mjs',import.meta.url),{workerData:{job:{operation,id:'1',files:[{name:typeof f==='string'?f.split('/').at(-1):'fixture.pdf',bytes}],options},fault:extra.fault,faultJpegOnly:extra.faultJpegOnly,traceCompression:extra.traceCompression}});
  let settled=false;const finish=async(e,r)=>{if(settled)return;settled=true;clearTimeout(timer);await worker.terminate();e?reject(e):resolve(r);};const timer=setTimeout(()=>void finish(Error('timeout')),documentLimits.timeoutMs);
  worker.on('error',e=>void finish(e));worker.on('exit',c=>{if(!settled)void finish(Error('worker exited '+c));});worker.on('message',m=>{if(extra.cancel&&m.type==='progress'&&m.progress.stage==='engine')void finish(null,{cancelled:true});else if(m.type==='complete')void finish(null,m);});});}
 async function record(name,fn){try{const evidence=await fn();checks.push({name,status:'PASS',evidence});console.log('PASS',name);}catch(e){checks.push({name,status:'FAIL',error:String(e.stack??e)});console.error('FAIL',name,e.message);}}
@@ -43,4 +43,29 @@ await record('reject invalid target and oversized input',async()=>{for(const goa
 await record('injected wrong candidate cannot replace original content',async()=>{const r=await launch('rich.pdf','pdf-compress',{profile:'structural'},{fault:await get('small.pdf')});assert.equal(r.code,'verification-failed');assert.equal(r.artifacts.length,0);});
 await record('injected JPEG verification failure safely falls back to structural',async()=>{const r=await launch('photo-flate.pdf','pdf-compress-target',{targetBytes:10000,allowLossy:true},{fault:await get('small.pdf'),faultJpegOnly:true});good(r);assert.equal(r.compression.profile,'structural');assert.equal(r.compression.status,'unreachable');assert(r.compression.imageGuards.includes('JPEG_VERIFICATION_FAILED'));return r.compression;});
 await record('cancel real worker and retry',async()=>{assert((await launch('scan.pdf','pdf-compress',{profile:'jpeg55'},{cancel:true})).cancelled);const r=await launch('small.pdf','pdf-compress',{profile:'structural'});good(r);return r.metrics;});
+// The fixtures are generated locally, not downloaded or committed as large binaries.
+const {streamPdf}=await import('./pdf-compression-fixture.mjs');
+await record('compression batches reachable streams in bounded QPDF calls',async()=>{
+ const r=await launch(streamPdf(256,400,false),'pdf-compress',{profile:'structural'},{traceCompression:true});
+ good(r);const groups=r.metrics.snapshotGroups;
+ assert(groups.includes(32));assert(Math.max(...groups)<=32);assert(groups.length<40,JSON.stringify(groups));return groups;
+});
+await record('expanded group splits and retries with the preserved stream digests',async()=>{
+ const r=await launch(streamPdf(4,800000,true),'pdf-compress',{profile:'structural'},{traceCompression:true});
+ good(r);assert.deepEqual(r.metrics.snapshotGroups.slice(0,3),[4,2,2]);return r.metrics;
+});
+await record('expanded single stream still fails closed at the original 18 MiB budget',async()=>{
+ const r=await launch(streamPdf(1,18*1024*1024+1,true),'pdf-compress',{profile:'structural'});
+ assert.equal(r.code,'result-limit');assert.equal(r.artifacts.length,0);assert(r.metrics.clean);return r.metrics;
+});
+await record('cumulative decoded budget is shared across batches and split retries',async()=>{
+ const r=await launch(streamPdf(5,15*1024*1024,true),'pdf-compress',{profile:'structural'});
+ assert.equal(r.code,'result-limit');assert.equal(r.artifacts.length,0);assert(r.metrics.clean);return r.metrics;
+});
+await record('equal-length content substitution inside a batch never passes',async()=>{
+ const source=streamPdf(32,4000,false),fault=streamPdf(32,4000,true,true);
+ assert(fault.length<source.length);const r=await launch(source,'pdf-compress',{profile:'structural'},{fault,traceCompression:true});
+ assert.equal(r.code,'verification-failed');assert.equal(r.artifacts.length,0);assert(r.metrics.clean);
+ assert(r.metrics.snapshotGroups.includes(32));return r.metrics;
+});
 await writeFile(resolve(out,'results.json'),JSON.stringify({checks,outputs},null,2));const passed=checks.filter(x=>x.status==='PASS').length;console.log(`${passed}/${checks.length} real-WASM scenarios PASS`);if(passed!==checks.length)process.exitCode=1;

@@ -17,7 +17,7 @@ export class DocumentDispatcher {
       const finish = (error?: DocumentError, result?: DocumentResult) => {
         if (settled) return;
         settled = true;
-        clearTimeout(timer);
+        clearTimeout(timer); clearTimeout(hardTimer);
         signal?.removeEventListener('abort', cancel);
         worker.onmessage = null; worker.onerror = null; worker.onmessageerror = null;
         worker.terminate();
@@ -25,7 +25,14 @@ export class DocumentDispatcher {
         if (error) reject(error); else resolve(result!);
       };
       const cancel = () => finish(new DocumentError('cancelled'));
-      const timer = setTimeout(() => finish(new DocumentError('timeout')), documentLimits.timeoutMs);
+      // Compression verifies real batches of decoded streams. Allow slow devices
+      // to finish while they make measurable progress; a stalled worker still
+      // gets the original 45 s deadline, and no sequence of events runs forever.
+      const compression = job.operation==='pdf-compress'||job.operation==='pdf-compress-target';
+      const timeout = () => finish(new DocumentError('timeout'));
+      let timer = setTimeout(timeout, documentLimits.timeoutMs);
+      const hardTimer = compression ? setTimeout(timeout,3*documentLimits.timeoutMs) : undefined;
+      const checkpoints = new Map<string,number>();
       this.stop = cancel;
       signal?.addEventListener('abort', cancel, { once: true });
       worker.onmessage = ({ data }: MessageEvent<DocumentEvent>) => {
@@ -34,6 +41,10 @@ export class DocumentDispatcher {
           if (!data.progress) { finish(new DocumentError('worker-error')); return; }
           const { stage, completed, total } = data.progress;
           if (['read','engine','process','verify','export'].includes(stage) && Number.isFinite(completed) && completed >= 0 && (total === null || (Number.isFinite(total) && total > 0 && completed <= total))) {
+            // Changed totals, repeated messages or regressing counters are not progress.
+            if(compression&&completed>(checkpoints.get(stage)??-1)){
+              checkpoints.set(stage,completed);clearTimeout(timer);timer=setTimeout(timeout,documentLimits.timeoutMs);
+            }
             try { onProgress?.(data.progress); } catch { finish(new DocumentError('failed')); }
           }
         } else if (data.type === 'error') finish(new DocumentError(errorCodes.includes(data.code) ? data.code : 'failed'));

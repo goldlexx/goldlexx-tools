@@ -7,6 +7,11 @@ for(const engine of [chromium,webkit]){
  const name=engine.name(), browser=await engine.launch();
  try{
  const p=await browser.newPage({hasTouch:true,viewport:{width:390,height:844},serviceWorkers:'block'});
+ await p.addInitScript(()=>{
+  const close=ImageBitmap.prototype.close;
+  window.bitmapCloses=0;
+  ImageBitmap.prototype.close=function(){window.bitmapCloses++;return close.call(this);};
+ });
  p.setDefaultTimeout(4500);
  p.on('pageerror',console.error);
  for(const id of ['color-picker','blur','favicon']){
@@ -16,6 +21,7 @@ for(const engine of [chromium,webkit]){
   await p.setInputFiles('#tool-file-input',dir+'sample.png');
   const view=p.locator('#px-view');
   await view.waitFor();
+  assert.equal(await p.evaluate(()=>window.bitmapCloses),id==='blur'?0:1);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.equal(await p.evaluate(()=>document.activeElement?.id),'replace-photo');
   if(id!=='favicon')await p.fill('#px-0','3');
@@ -67,6 +73,7 @@ for(const engine of [chromium,webkit]){
    }
   }
   await p.click('#remove-photo');
+  assert.equal(await p.evaluate(()=>window.bitmapCloses),1);
   assert(await opener.evaluate(el=>document.activeElement===el));
   console.log(name,id,'rejected replacement, canvas, focus OK');
  }

@@ -46,7 +46,7 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
   let epoch=0, loadEpoch=0, source:ImageBitmap|undefined;
   const fail=()=>{status.textContent=ru?'Не удалось выполнить действие.':'Action failed.'};
   function render(){
-    if(!source || !(pick||blur))return;
+    if(bench.hidden || !(pick||blur))return;
     status.textContent='';
     const W=view.width,H=view.height;
     const valid=coords.every(el=>el.value!==''&&el.validity.valid);
@@ -64,6 +64,7 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
     mark.hidden=false;
     Object.assign(mark.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'});
     if(blur){
+      if(!source)return;
       ctx.clearRect(0,0,W,H);
       ctx.drawImage(source,0,0);
       const region=ctx.getImageData(x,y,w,h);
@@ -148,6 +149,8 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
     try{
       const result=await inspectFiles(files,standardImages.slice(0,3),1);
       if(!result.photos.length||result.issues.length)throw Error();
+      const header=result.photos[0].header;
+      if(blur&&header&&header.width*header.height>pixelLimit)throw Error();
       const next=await createImageBitmap(result.photos[0].original);
       if(loadEpoch!==token){next.close();return}
       const {width:w,height:h}=next;
@@ -155,11 +158,12 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
       committed=true;
       epoch++; // Only a valid replacement invalidates pending exports.
       source?.close();
-      source=next;
+      source=blur?next:undefined;
       drop.hidden=true;bench.hidden=false;
       required('px-size').textContent=w+' × '+h;
       view.width=pick||blur?w:512;view.height=pick||blur?h:512;
-      ctx.drawImage(pick||blur?next:fit(next,w,h,512),0,0);
+      try{ctx.drawImage(pick||blur?next:fit(next,w,h,512),0,0);}
+      finally{if(!blur)next.close();}
       wrap.style.width='100%';
       status.textContent='';
       if(pick||blur){
@@ -183,5 +187,5 @@ export function mountPixels(id:'blur'|'favicon'|'color-picker',lang:Lang,zone:HT
   required('replace-photo').onclick=zone.querySelector('button')!.onclick=()=>input.click();
   input.onchange=()=>{const files=Array.from(input.files??[]);input.value='';if(files.length)void add(files)};
   bindDrop(zone,add);bindDrop(bench,add);
-  return {add,dispose,get hasLocalWork(){return Boolean(source)}};
+  return {add,dispose,get hasLocalWork(){return !bench.hidden}};
 }

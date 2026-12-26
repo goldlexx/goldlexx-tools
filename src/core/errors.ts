@@ -3,6 +3,7 @@ import type { ErrorCode, FileIssue } from './types.ts';
 import { sourceLimit, sideLimit } from './headers.ts';
 
 const messagesRu: Record<ErrorCode, string> = {
+  'processing-timeout': 'Превышено время обработки. Попробуйте уменьшить размер изображения или число файлов.',
   'empty-file': 'Файл пуст.',
   'file-too-large': 'Файл больше 50 МиБ.',
   'file-limit': 'Достигнут лимит файлов для этого инструмента.',
@@ -60,6 +61,7 @@ const messagesRu: Record<ErrorCode, string> = {
 };
 
 const messagesEn: Record<ErrorCode, string> = {
+  'processing-timeout': 'Processing timed out. Try smaller images or fewer files.',
   'empty-file': 'File is empty.',
   'file-too-large': 'File exceeds 50 MiB.',
   'file-limit': 'Maximum file count reached for this tool.',

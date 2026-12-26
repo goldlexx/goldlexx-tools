@@ -78,6 +78,8 @@ export async function validatePdfInputs(files: readonly File[], maxBytes:number 
   }
 }
 export function safeArtifactName(name: string) {
-  const clean = name.replace(/[\\/\u0000-\u001f\u007f<>:"|?*]/g, '_').replace(/^\.+/, '_').trim().slice(0, 160);
-  return clean || 'document';
+  const clean = name.replace(/[\\/\u0000-\u001f\u007f<>:"|?*]/g, '_').trim().replace(/^\.+/, '_');
+  if (clean.length <= 160) return clean || 'document';
+  const extension = clean.match(/\.[a-z0-9]{1,8}$/i)?.[0] ?? '';
+  return clean.slice(0, 160 - extension.length) + extension;
 }

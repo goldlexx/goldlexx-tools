@@ -107,9 +107,12 @@ export class AudioDispatcher {
         signal?.removeEventListener('abort', cancel);
         worker.onmessage = null; worker.onerror = null; worker.onmessageerror = null;
         worker.terminate();
-        if(error){
-          void cleanupJobFiles(request.jobId).finally(()=>{this.stopActive=undefined;reject(error);});
-        }else{this.stopActive=undefined;resolve(result!);}
+        this.stopActive = undefined;
+        if (error) {
+          // A stalled storage request must not keep the worker's deadline from settling the job.
+          void cleanupJobFiles(request.jobId);
+          reject(error);
+        } else resolve(result!);
       };
       const cancel = () => {
         if (settled||cancelling) return;
@@ -146,12 +149,13 @@ export class AudioDispatcher {
             let rawBlob: Blob;
             if (data.output.kind === 'blob') rawBlob = data.output.blob;
             else { const stored = await readOpfsFile(data.output.key); rawBlob = stored.file; cleanup = stored.cleanup; }
-            if(settled||cancelling){await cleanup?.();finish(new AudioError('cancelled'));return;}
+            if(settled||cancelling){void cleanup?.();finish(new AudioError('cancelled'));return;}
             const expectedMime = (request.type === 'convert-mp3' || request.type === 'ringtone-mp3') ? 'audio/mpeg' : (request.type === 'convert-m4a' || request.type === 'ringtone-m4r') ? 'audio/mp4' : request.type === 'convert-flac' ? 'audio/flac' : request.type === 'convert-opus' ? 'audio/ogg' : 'audio/wav';
             const blob = rawBlob.type === expectedMime ? rawBlob : rawBlob.slice(0,rawBlob.size,expectedMime);
             if (!(blob instanceof Blob) || blob.size !== data.bytes || data.mime !== expectedMime ||
               !Number.isSafeInteger(data.bytes) || data.bytes <= 44) {
-              await cleanup?.();finish(new AudioError('worker-error')); return;
+              void cleanup?.();
+              finish(new AudioError('worker-error')); return;
             }
             finish(undefined, {
               blob, fileName: data.fileName, bytes: data.bytes, durationSeconds: data.durationSeconds,

@@ -27,6 +27,35 @@ import { verifyAnalytics } from './analytics.mjs';
 import { toggleTheme } from './theme.mjs';
 import { base } from '../scripts/base.mjs';
 import { inspectFiles, standardImages, heifImages, maxFileBytes } from '../src/core/files.ts';
+import { runFile } from '../src/core/engine.ts';
+import { AudioDispatcher } from '../src/audio/dispatcher.ts';
+import { mock } from 'node:test';
+
+const stalledWorker = { postMessage() {}, terminate() { this.terminated = true; } };
+mock.timers.enable({ apis: ['setTimeout'] });
+const storage = Object.getOwnPropertyDescriptor(navigator, 'storage');
+const WorkerClass = globalThis.Worker;
+try {
+  globalThis.Worker = class { constructor() { return stalledWorker; } };
+  const image = runFile({ id: 'timeout', tool: 'photo-to-pdf', files: [], options: {} }, new AbortController().signal, () => {});
+  const expiredImage = assert.rejects(image, { code: 'processing-timeout' });
+  mock.timers.tick(120_000);
+  await expiredImage;
+  assert.equal(stalledWorker.terminated, true);
+
+  Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: () => new Promise(() => {}) } });
+  const dispatcher = new AudioDispatcher(() => ({ ...stalledWorker, terminated: false }));
+  const audio = dispatcher.probe(new File(['fixture'], 'test.wav'));
+  const expiredAudio = assert.rejects(audio, { code: 'timeout' });
+  mock.timers.tick(180_000);
+  await expiredAudio;
+  assert.equal(dispatcher.busy, false);
+} finally {
+  globalThis.Worker = WorkerClass;
+  if (storage) Object.defineProperty(navigator, 'storage', storage);
+  else delete navigator.storage;
+  mock.timers.reset();
+}
 
 const resultDir = resolve(process.env.IMAGE_TOOLS_QA_DIR ?? 'qa-results');
 await mkdir(resultDir, { recursive: true });

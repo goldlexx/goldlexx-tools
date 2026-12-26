@@ -12,20 +12,25 @@ export async function runFile(job: WorkRequest, signal: AbortSignal, onEvent: (e
       try { worker = new Worker(new URL('./worker.ts', import.meta.url), {type: 'module'}); }
       catch { reject(new ImageError('browser-unsupported')); return; }
       function close() {
+        clearTimeout(timeout);
         signal.removeEventListener('abort', abort);
+        worker.onmessage = worker.onerror = worker.onmessageerror = null;
         worker.terminate();
       }
       // Do not retry a crashed PDF worker on the UI thread: the crash could
       // have been memory exhaustion. Capability detection still allows fallback.
       const runtimeError=()=>new ImageError(job.tool==='photo-to-pdf'?'pdf-failed':'browser-unsupported');
       function abort() { close(); reject(signal.reason); }
+      const timeout = setTimeout(() => { close(); reject(new ImageError('processing-timeout')); }, 120_000);
       signal.addEventListener('abort', abort, {once: true});
       worker.onmessage = ({data}: MessageEvent<WorkEvent>) => {
         if (data.id !== job.id || signal.aborted) {
           if (data.type === 'bitmap') data.decoded.bitmap.close();
           return;
         }
-        if (data.type === 'running') onEvent(data);
+        if (data.type === 'running') {
+          try { onEvent(data); } catch (error) { close(); reject(error); }
+        }
         if (data.type === 'complete') { close(); resolve(data.artifacts[0]); }
         if (data.type === 'bitmap') {
           close();

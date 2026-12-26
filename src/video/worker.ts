@@ -45,7 +45,8 @@ scope.onmessage = event => {
     void probeVideo(request.file, signal, progress => {
       if (!signal.aborted) scope.postMessage({ type: 'progress', jobId, progress });
     }).then(profile => {
-      if (!signal.aborted) scope.postMessage({ type: 'complete', jobId, profile });
+      if (signal.aborted) throw new VideoEngineError('cancelled');
+      scope.postMessage({ type: 'complete', jobId, profile });
     }).catch(error => {
       const code = error instanceof VideoEngineError ? error.code : signal.aborted ? 'cancelled' : 'input-invalid';
       scope.postMessage({ type: 'failed', jobId, code });

@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits, errorCodes, type DocumentCommand, type DocumentEvent, type DocumentProgress, type DocumentRequest, type DocumentResult } from './contracts.ts';
+import { DocumentError, documentResultLimit, documentTimeout, errorCodes, isConstrainedDevice, type DocumentCommand, type DocumentEvent, type DocumentProgress, type DocumentRequest, type DocumentResult } from './contracts.ts';
 export type WorkerFactory = () => Worker;
 export class DocumentDispatcher {
   private stop: (() => void) | undefined;
@@ -25,7 +25,7 @@ export class DocumentDispatcher {
         if (error) reject(error); else resolve(result!);
       };
       const cancel = () => finish(new DocumentError('cancelled'));
-      const timer = setTimeout(() => finish(new DocumentError('timeout')), documentLimits.timeoutMs);
+      const timer = setTimeout(() => finish(new DocumentError('timeout')), documentTimeout(job.operation));
       this.stop = cancel;
       signal?.addEventListener('abort', cancel, { once: true });
       worker.onmessage = ({ data }: MessageEvent<DocumentEvent>) => {
@@ -39,7 +39,7 @@ export class DocumentDispatcher {
         } else if (data.type === 'error') finish(new DocumentError(errorCodes.includes(data.code) ? data.code : 'failed'));
         else if (data.type === 'complete') {
           const result = data.result;
-          if (!result || !Array.isArray(result.artifacts) || result.artifacts.some(a => !a || !(a.blob instanceof Blob) || typeof a.name !== 'string') || result.artifacts.reduce((sum, a) => sum + a.blob.size, 0) > documentLimits.resultBytes) {
+          if (!result || !Array.isArray(result.artifacts) || result.artifacts.some(a => !a || !(a.blob instanceof Blob) || typeof a.name !== 'string') || result.artifacts.reduce((sum, a) => sum + a.blob.size, 0) > documentResultLimit(job.operation)) {
             finish(new DocumentError('result-limit')); return;
           }
           finish(undefined, result);
@@ -48,7 +48,7 @@ export class DocumentDispatcher {
       worker.onerror = event => { event.preventDefault(); finish(new DocumentError('worker-error')); };
       worker.onmessageerror = () => finish(new DocumentError('worker-error'));
       if (signal?.aborted) { cancel(); return; }
-      try { const message: DocumentCommand = { type: 'run', job }; worker.postMessage(message); }
+      try { const message: DocumentCommand = { type: 'run', job, constrained: isConstrainedDevice() }; worker.postMessage(message); }
       catch { finish(new DocumentError('worker-error')); }
     });
   }

@@ -4,7 +4,7 @@ import type { BasicDocumentId } from './registry.ts';
 import { basicCopy, toolWarning } from './basic-copy.ts';
 import { DocumentArtifacts } from './artifacts.ts';
 import { DocumentDispatcher } from './dispatcher.ts';
-import { DocumentError, documentError, documentLimits, validatePdfInputs, type DocumentProgress, type DocumentRequest, type DocumentResult, type PdfInputInfo } from './contracts.ts';
+import { DocumentError, documentError, documentLimits, documentResultLimit, validatePdfInputs, type DocumentProgress, type DocumentRequest, type DocumentResult, type PdfInputInfo } from './contracts.ts';
 import { splitGroups } from './page-selection.ts';
 import { beginDocumentCheck, documentErrors, renderDocumentResults, updateDocumentProgress } from './workspace.ts';
 import { renderPageThumbnails } from './preview.ts';
@@ -17,7 +17,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?
 // One stateful workspace per direct, private route. User file references are held only in RAM.
 export function mountBasicDocumentWorkspace(root: HTMLElement, lang: Lang, operation: BasicDocumentId, dispatcher = new DocumentDispatcher()) {
   const ru=lang==='ru', t=(r:string,e:string)=>ru?r:e, merge=operation==='pdf-merge', split=operation==='pdf-split', rotate=operation==='pdf-rotate';
-  const lifetime=new AbortController(), artifacts=new DocumentArtifacts(), thumbnails=new DocumentArtifacts();
+  const lifetime=new AbortController(), artifacts=new DocumentArtifacts(documentResultLimit(operation)), thumbnails=new DocumentArtifacts();
   let entries:Entry[]=[], thumbUrls:string[]=[], selection=new Set<number>(), degrees:90|180|270=90, busy=false, disposed=false, sequence=0;
   let current:AbortController|undefined, value:DocumentResult|undefined, previewReady=false;
   const copy=basicCopy[lang][operation];
@@ -110,9 +110,8 @@ export function mountBasicDocumentWorkspace(root: HTMLElement, lang: Lang, opera
     const timeout=setTimeout(()=>c.abort(new DocumentError('timeout')),documentLimits.timeoutMs);
     try{
       if(!merge&&picked.length!==1)throw new DocumentError('input-limit');
-      if(rotate&&picked[0].size>25*1024*1024)throw new DocumentError('input-limit');
-      await validatePdfInputs(merge?[...entries.map(e=>e.file),...picked]:picked);
-      const meta=await dispatcher.run({id:String(++sequence),operation:'pdf-info',files:picked,options:{}},signal,p=>updateDocumentProgress(p,lang,status,progress,true));
+      await validatePdfInputs(merge?[...entries.map(e=>e.file),...picked]:picked,operation);
+      const meta=await dispatcher.run({id:String(++sequence),operation:'pdf-info',files:picked,options:{forOperation:operation}},signal,p=>updateDocumentProgress(p,lang,status,progress,true));
       if(!meta.documents||meta.documents.length!==picked.length||meta.documents.some(x=>!x.pages.length))throw new DocumentError('verification-failed');
       const next=picked.map((file,i)=>({file,info:meta.documents![i]}));
       if(merge&&pageCount()+next.reduce((n,e)=>n+e.info.pages.length,0)>documentLimits.pages)throw new DocumentError('page-limit');

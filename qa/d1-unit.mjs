@@ -56,8 +56,8 @@ await test('input preflight reads a versioned PDF header near the start independ
 });
 await test('input preflight limits empty/oversize/count', async () => {
   await assert.rejects(validatePdfInputs([]),{code:'input-limit'});
-  await assert.rejects(validatePdfInputs(Array(9).fill(valid)),{code:'input-limit'});
-  const large = new File([new Uint8Array(documentLimits.totalBytes + 1)], 'big.pdf');
+  await assert.rejects(validatePdfInputs(Array(documentLimits.files + 1).fill(valid)),{code:'input-limit'});
+  const large = Object.defineProperty(new File(['%PDF-1.7\n'], 'big.pdf'), 'size', { value: documentLimits.totalBytes + 1 });
   await assert.rejects(validatePdfInputs([large]),{code:'input-limit'});
 });
 // Mock Worker is used ONLY to test transport/lifecycle, not PDF processing.

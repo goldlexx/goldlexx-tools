@@ -1,10 +1,11 @@
 import { triggerDownload } from '../core/download.ts';
 import { buildZipBlob } from '../core/zip.ts';
-import { safeArtifactName, type DocumentArtifact } from './contracts.ts';
+import { documentResultLimit, safeArtifactName, type DocumentArtifact } from './contracts.ts';
 export class DocumentArtifacts {
   private readonly urls = new Map<Blob, string>();
   private zipController?: AbortController;
   private disposed = false;
+  constructor(private readonly zipLimit = documentResultLimit()) {}
   url(blob: Blob) {
     if (this.disposed) throw new Error('disposed');
     const existing = this.urls.get(blob);
@@ -20,7 +21,7 @@ export class DocumentArtifacts {
     this.zipController = controller;
     let zip: Blob;
     try {
-      zip = await buildZipBlob(artifacts.map(a => ({ name: safeArtifactName(a.name), blob: a.blob })), controller.signal);
+      zip = await buildZipBlob(artifacts.map(a => ({ name: safeArtifactName(a.name), blob: a.blob })), controller.signal, this.zipLimit);
     } catch (error) {
       if (controller.signal.aborted) return;
       throw error;

@@ -81,7 +81,7 @@ export function mountExtendedWorkspace(root:HTMLElement,lang:Lang,operation:Exte
   grid.append(card);if(!text)putThumb(p.source,card);
  }sync();scheduleVisible();}
  async function add(picked:File[]){if(!picked.length)return;const c=begin();if(!c)return;beginDocumentCheck(lang,status,progress);const timer=setTimeout(()=>c.abort(new DocumentError('timeout')),documentLimits.timeoutMs);
-  try{await stopThumbs();if(picked.length!==1||picked[0].size>readLimits.inputBytes)throw new DocumentError('input-limit');await validatePdfInputs(picked);let meta:PdfInputInfo;
+  try{await stopThumbs();if(picked.length!==1)throw new DocumentError('input-limit');await validatePdfInputs(picked,operation);let meta:PdfInputInfo;
    const checkProgress=(p:DocumentProgress)=>updateDocumentProgress(p,lang,status,progress,true);
    if(organize){const result=await dispatcher.run({id:String(++sequence),operation:'pdf-info',files:picked,options:{}},c.signal,checkProgress);if(!result.documents?.[0]?.pages.length)throw new DocumentError('verification-failed');meta=result.documents[0];}else meta=await inspectReadablePdf(picked[0],c.signal,checkProgress);
    c.signal.throwIfAborted();if(disposed)return;resetFile();file=picked[0];info=meta;plan=initialPagePlan(meta.pages.length);key=plan.length;selected=new Set(plan.map(p=>p.key));renderFiles();renderPages();status.textContent=t('Готово к настройке','Ready to configure');

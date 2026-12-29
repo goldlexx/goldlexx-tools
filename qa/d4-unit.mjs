@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {validPassword,validateProtection,generateOwnerPassword,targetBytes} from '../src/documents/security-settings.ts';
 import {compressionSummary} from '../src/documents/compression-copy.ts';
-import {jpegMarkerGuard,jpegHeader} from '../src/documents/compression-guards.ts';
+import {jpegMarkerGuard,stripCanvasIcc,unwrapJpeg} from '../src/documents/compression-guards.ts';
 import {securityDocumentIds,activeDocumentIds,plannedDocumentTools,documentToolPath} from '../src/documents/registry.ts';
 import {renderDocumentHtml} from '../src/documents/catalog.ts';
 let n=0;const test=(name,fn)=>{fn();console.log('PASS',name);n++;};
@@ -13,8 +13,22 @@ test('empty opening password supported only for explicit unlock',()=>assert.equa
 test('same or missing owner password rejected',()=>{assert.throws(()=>validateProtection('x','x'),{code:'password-invalid'});assert.throws(()=>validateProtection('x',''),{code:'password-invalid'});});
 test('owner password 192 random bits encoded as hex',()=>{const a=generateOwnerPassword(),b=generateOwnerPassword();assert.match(a,/^[0-9a-f]{48}$/);assert.notEqual(a,b);});
 for(const [v,u,expected] of [['1.25','KiB',1280],['0.5','MiB',524288],['0,5','MiB',524288],['0.0009765625','KiB',1],['64','MiB',67108864],['1.0009765625','KiB',1025],['34.501953125','KiB',35330],['.5','KiB',512],['0.999999999999','KiB',1023]])test('exact target '+v+' '+u,()=>assert.equal(targetBytes(v,u),expected));
-for(const [v,u] of [['','KiB'],['0','KiB'],['-1','KiB'],['NaN','MiB'],['1e2','KiB'],['0.0001','KiB'],['64.000001','MiB'],['1','MB'],['1.2.3','KiB'],['1e9999','MiB']])test('invalid target '+v+' '+u,()=>assert.throws(()=>targetBytes(v,u),{code:'invalid-target'}));
-test('P2 JPEG header guards unknown and ICC APP2',()=>{assert.equal(jpegMarkerGuard(Uint8Array.from([0,0])),'JPEG_STREAM_UNKNOWN');assert.equal(jpegMarkerGuard(Uint8Array.from([255,216,255,218])),null);const icc=Uint8Array.from([255,216,255,226,0,14,...Buffer.from('ICC_PROFILE\0'),255,218]);assert.equal(jpegMarkerGuard(icc),'JPEG_EMBEDDED_ICC');assert.equal(jpegHeader(Uint8Array.from([1,2]),['/FlateDecode','/DCTDecode']).length,0);});
+test('256 MiB target accepted',()=>assert.equal(targetBytes('256','MiB'),256*1024*1024));
+for(const [v,u] of [['','KiB'],['0','KiB'],['-1','KiB'],['NaN','MiB'],['1e2','KiB'],['0.0001','KiB'],['256.000001','MiB'],['1','MB'],['1.2.3','KiB'],['1e9999','MiB']])test('invalid target '+v+' '+u,()=>assert.throws(()=>targetBytes(v,u),{code:'invalid-target'}));
+test('JPEG header guards unknown and ICC APP2',()=>{assert.equal(jpegMarkerGuard(Uint8Array.from([0,0])),'JPEG_STREAM_UNKNOWN');assert.equal(jpegMarkerGuard(Uint8Array.from([255,216,255,218])),null);const icc=Uint8Array.from([255,216,255,226,0,14,...Buffer.from('ICC_PROFILE\0'),255,218]);assert.equal(jpegMarkerGuard(icc),'JPEG_EMBEDDED_ICC');});
+test('JPEG wrappers decode ASCIIHex, ASCII85 partial groups and zero groups',()=>{
+ const jpeg=Buffer.from([255,216,255,218]);
+ assert.deepEqual(Buffer.from(unwrapJpeg(Buffer.from('ff d8 fF DA>'),'/ASCIIHexDecode')),jpeg);
+ assert.deepEqual(Buffer.from(unwrapJpeg(Buffer.from('87cURD]j7BEbo80~>'),'/ASCII85Decode')).toString(),'Hello world!');
+ assert.deepEqual(Buffer.from(unwrapJpeg(Buffer.from('z!!~>'),'/ASCII85Decode')),Buffer.alloc(5));
+ assert.equal(unwrapJpeg(Buffer.from('!z~>'),'/ASCII85Decode'),undefined);
+});
+test('only Canvas-generated ICC is stripped, preserving the JPEG payload',()=>{
+ const scan=Buffer.from([255,218,0,8,1,2,3,4,5,6,255,217]);
+ const input=Buffer.concat([Buffer.from([255,216,255,226,0,14]),Buffer.from('ICC_PROFILE\0'),scan]);
+ assert.equal(jpegMarkerGuard(input),'JPEG_EMBEDDED_ICC');
+ assert.deepEqual(Buffer.from(stripCanvasIcc(input)),Buffer.concat([Buffer.from([255,216]),scan]));
+});
 for(const lang of ['ru','en'])test('truthful unmet summary '+lang,()=>{const summary=compressionSummary({originalBytes:1000,resultBytes:600,profile:'structural',status:'unreachable',targetBytes:500,imageGuards:['COLORSPACE'],attempts:[]},lang);assert.match(summary.status,lang==='ru'?/недостижима/:/cannot be reached/);assert(summary.details.some(x=>x.includes('600')));assert(summary.details.some(x=>x.includes('400')));assert(summary.details.some(x=>x.includes('ICC')));});
 const template=await readFile('documents.html','utf8');for(const lang of ['ru','en'])for(const base of ['/','/image-tools/'])test(`private D4 SSR ${lang} ${base}`,()=>{assert.equal(activeDocumentIds.length,13);assert.equal(plannedDocumentTools.length,0);for(const id of securityDocumentIds){const html=renderDocumentHtml(template,lang,base,'https://tools.goldlexx.ru',id);assert(html.includes('Content-Security-Policy'));assert(html.includes('no-referrer'));assert(html.includes(`data-document-tool="${id}"`));assert(html.includes('https://tools.goldlexx.ru'+base.slice(0,-1)+documentToolPath(id,lang)));}});
 const hashes=JSON.parse(await readFile('qa/fixtures/d4/SHA256.json','utf8'));for(const [file,hash] of Object.entries(hashes)){const actual=createHash('sha256').update(await readFile('qa/fixtures/d4/'+file)).digest('hex');test('fixture SHA256 '+file,()=>assert.equal(actual,hash));}

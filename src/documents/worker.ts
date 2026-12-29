@@ -1,4 +1,4 @@
-import { DocumentError, documentError, documentLimits, validatePdfInputs, type DocumentCommand, type DocumentEvent } from './contracts.ts';
+import { constrainDocumentWorker, DocumentError, documentError, documentLimits, validatePdfInputs, type DocumentCommand, type DocumentEvent } from './contracts.ts';
 import { loadPdfLib, loadQpdfFactory } from './engines.ts';
 import { isSecurityDocumentId, isOverlayDocumentId } from './registry.ts';
 import { executeBasicPdf } from './qpdf-operations.ts';
@@ -8,6 +8,7 @@ let started = false;
 self.addEventListener('message', async (event: MessageEvent<DocumentCommand>) => {
   if (started || event.data?.type !== 'run') return;
   started = true;
+  if (event.data.constrained === true) constrainDocumentWorker();
   const job = event.data.job;
   const emit = (message: DocumentEvent) => self.postMessage(message);
   try {

@@ -10,14 +10,37 @@ import {parseRanges,splitGroups,selectedPages} from '../src/documents/page-selec
 import {basicDocumentIds,activeDocumentIds,documentToolPath,documentsPath,plannedDocumentTools} from '../src/documents/registry.ts';
 import {renderDocumentHtml} from '../src/documents/catalog.ts';
 import {allTools,tools} from '../src/tools.ts';
-import {documentLimits} from '../src/documents/contracts.ts';
+import {documentLimits,documentResultLimit,documentTimeout,isConstrainedDevice,MiB,validatePdfInputs} from '../src/documents/contracts.ts';
 import {approvedPdfAssets,sha256,verifiedPdfAssets} from '../scripts/pdf-assets.mjs';
 let passed=0;
 async function test(name,fn){await fn();passed++;console.log('PASS',name);}
-await test('D1 limits unchanged and fourteen available document tools',()=>{
-  assert.deepEqual(documentLimits,{files:8,totalBytes:32*1024*1024,pages:100,resultBytes:64*1024*1024,timeoutMs:45000});
+await test('desktop limits and fourteen available document tools',()=>{
+  assert.deepEqual(documentLimits,{files:50,totalBytes:128*MiB,pages:2000,resultBytes:128*MiB,timeoutMs:120_000});
+  for(const op of ['pdf-merge','pdf-split','pdf-rotate','pdf-compress','pdf-compress-target'])assert.equal(documentResultLimit(op),256*MiB);
+  assert.equal(documentResultLimit('pdf-protect'),128*MiB);
+  assert.equal(documentTimeout('pdf-merge'),120_000);
+  assert.equal(documentTimeout('pdf-compress'),360_000);
+  assert.equal(documentTimeout('pdf-compress-target'),360_000);
   assert.equal(tools.length,12);assert.equal(allTools.length,25);assert.equal(plannedDocumentTools.length,0);
   assert.deepEqual(allTools.filter(x=>x.state==='available'&&x.sections.includes('documents')).map(x=>x.id),['photo-to-pdf',...activeDocumentIds]);
+});
+await test('constrained profiles, including iPadOS desktop mode',async()=>{
+  assert(isConstrainedDevice({userAgent:'Mozilla/5.0 (Linux; Android)'}));
+  assert(isConstrainedDevice({userAgent:'Macintosh',maxTouchPoints:5}));
+  assert(isConstrainedDevice({userAgent:'Desktop',deviceMemory:4}));
+  assert(!isConstrainedDevice({userAgent:'Macintosh',maxTouchPoints:0,deviceMemory:8}));
+  const workerContracts=await import('../src/documents/contracts.ts?constrained-worker');
+  workerContracts.constrainDocumentWorker();
+  assert.deepEqual(workerContracts.documentLimits,{files:20,totalBytes:100*MiB,pages:300,resultBytes:100*MiB,timeoutMs:120_000});
+  assert.equal(workerContracts.documentResultLimit('pdf-merge'),100*MiB);
+  const file=new File(['%PDF-1.7\n'],'test.pdf');
+  await workerContracts.validatePdfInputs(Array(20).fill(file),'pdf-merge');
+  await assert.rejects(workerContracts.validatePdfInputs(Array(21).fill(file),'pdf-merge'),{code:'input-limit'});
+  const sized=bytes=>Object.defineProperty(new File(['%PDF-1.7\n'],'test.pdf'),'size',{value:bytes});
+  await validatePdfInputs([sized(256*MiB)],'pdf-compress');
+  await assert.rejects(validatePdfInputs([sized(256*MiB+1)],'pdf-compress'),{code:'input-limit'});
+  await assert.rejects(validatePdfInputs([sized(128*MiB+1)],'pdf-protect'),{code:'input-limit'});
+  await assert.rejects(workerContracts.validatePdfInputs([sized(100*MiB+1)],'pdf-merge'),{code:'input-limit'});
 });
 for(const [input,groups] of [['1–3, 5, 8–10',[[1,2,3],[5],[8,9,10]]],[' 3, 1 ',[[3],[1]]],['100',[[100]]],['1 - 2, 4',[[1,2],[4]]]])await test('valid range '+input,()=>assert.deepEqual(parseRanges(input,100),groups));
 for(const input of ['', '0','-1','1,','1.5','2-1','101','1-3,3','1--3','1, 1','1;2','abc','1 2','1e2','1'.repeat(801)])await test('invalid range '+input.slice(0,20),()=>assert.throws(()=>parseRanges(input,100),{code:'invalid-range'}));

@@ -34,15 +34,15 @@ function deduplicateName(name: string, used: Set<string>): string {
  * Builds an uncompressed (STORE) ZIP archive from processed Blobs without
  * loading all archives into a single contiguous array in memory.
  */
-export async function buildZipBlob(entries: readonly { name: string; blob: Blob }[], signal?: AbortSignal): Promise<Blob> {
+export async function buildZipBlob(entries: readonly { name: string; blob: Blob }[], signal?: AbortSignal, maxBytes = 128 * 1024 * 1024): Promise<Blob> {
   const encoder = new TextEncoder();
   const usedNames = new Set<string>();
   const parts: BlobPart[] = [];
   const centralRecords: Uint8Array[] = [];
   let offset = 0;
   if (entries.length > 65535) throw new Error('ZIP entry count exceeds ZIP32 limit');
-  if (entries.reduce((bytes, entry) => bytes + entry.blob.size, 0) > 128 * 1024 * 1024) {
-    throw new Error('ZIP size exceeds 128 MiB limit');
+  if (entries.reduce((bytes, entry) => bytes + entry.blob.size, 0) > maxBytes) {
+    throw new Error(`ZIP size exceeds ${maxBytes / (1024 * 1024)} MiB limit`);
   }
 
   const now = new Date();

@@ -1,7 +1,31 @@
 import type { PlannedDocumentId } from './registry.ts';
 export const MiB = 1024 * 1024;
-// Conservative P1 envelope; individual operations may choose lower limits.
-export const documentLimits = { files: 8, totalBytes: 32 * MiB, pages: 100, resultBytes: 64 * MiB, timeoutMs: 45000 } as const;
+export function isConstrainedDevice(device = globalThis.navigator): boolean {
+  const memory = (device as (Navigator & { deviceMemory?: number }) | undefined)?.deviceMemory;
+  const agent = device?.userAgent ?? '';
+  return (memory !== undefined && memory <= 4) ||
+    /Android|iPhone|iPad|iPod|Mobile/i.test(agent) ||
+    (/Macintosh/i.test(agent) && device.maxTouchPoints > 1);
+}
+const constrainedLimits = { files: 20, pages: 300, totalBytes: 100 * MiB, resultBytes: 100 * MiB };
+let constrained = isConstrainedDevice();
+export const documentLimits = {
+  ...(constrained ? constrainedLimits : { files: 50, pages: 2000, totalBytes: 128 * MiB, resultBytes: 128 * MiB }),
+  timeoutMs: 120_000,
+} as const;
+export function constrainDocumentWorker() {
+  // iPadOS desktop mode may only be detectable in the window.
+  constrained = true;
+  Object.assign(documentLimits, constrainedLimits);
+}
+export function documentResultLimit(operation?: DocumentOperation): number {
+  return !constrained && (operation === 'pdf-merge' || operation === 'pdf-split' || operation === 'pdf-rotate' ||
+    operation === 'pdf-compress' || operation === 'pdf-compress-target') ? 256 * MiB : documentLimits.resultBytes;
+}
+export function documentTimeout(operation: DocumentOperation): number {
+  return operation === 'pdf-compress' || operation === 'pdf-compress-target' ? 360_000 : documentLimits.timeoutMs;
+}
+export const useFullPdfVerification = (bytes: number, pages: number) => bytes <= 10 * MiB && pages <= 50;
 export const errorCodes = ['invalid-pdf','input-limit','page-limit','result-limit','password-required','signed-pdf','unsupported','engine-unavailable','worker-error','timeout','cancelled','busy','failed','invalid-range','acknowledgement-required','unsafe-structure','verification-failed','recovery-required','render-limit','no-text','copy-failed','password-invalid','password-mismatch','not-encrypted','invalid-target','overlay-invalid','overlay-image','overlay-fit'] as const;
 export type DocumentErrorCode = typeof errorCodes[number];
 export class DocumentError extends Error {
@@ -19,7 +43,7 @@ export interface OverlayStamp { image:Blob; mode:'points'|'percent'; width:numbe
 export interface OverlayOptions { pages:readonly {page:number;stamp:number}[]; stamps:readonly OverlayStamp[]; angle:number;opacity:number;x:number;y:number;acknowledge:boolean }
 export interface DocumentOptionsMap {
   inspect: Record<string, never>;
-  'pdf-info': Record<string, never>;
+  'pdf-info': { forOperation?: 'pdf-merge' | 'pdf-split' | 'pdf-rotate' };
   'pdf-compress': { profile: 'structural' | 'jpeg90' | 'jpeg75' | 'jpeg55' };
   'pdf-compress-target': { targetBytes: number; allowLossy: boolean };
   'pdf-merge': { acknowledge: boolean };
@@ -41,13 +65,13 @@ export interface PdfInputInfo { pages: readonly PdfPageInfo[] }
 export type CompressionProfile = 'original' | 'structural' | 'jpeg90' | 'jpeg75' | 'jpeg55';
 export interface CompressionResult { originalBytes: number; resultBytes: number; profile: CompressionProfile; status: 'smaller' | 'original' | 'already-fits' | 'met' | 'unreachable'; targetBytes?: number; imageGuards: readonly string[]; attempts: readonly {profile: CompressionProfile; size: number; accepted: boolean}[] }
 export interface DocumentResult { compression?: CompressionResult; artifacts: readonly DocumentArtifact[]; pageCount?: number; documents?: readonly PdfInputInfo[]; text?: string; emptyPages?: readonly number[] }
-export type DocumentCommand = { type: 'run'; job: DocumentRequest };
+export type DocumentCommand = { type: 'run'; job: DocumentRequest; constrained?: boolean };
 export type DocumentEvent = { id: string } & (
   { type: 'progress'; progress: DocumentProgress } | { type: 'complete'; result: DocumentResult } | { type: 'error'; code: DocumentErrorCode }
 );
-export async function validatePdfInputs(files: readonly File[]) {
+export async function validatePdfInputs(files: readonly File[], operation?: DocumentOperation) {
   if (!Array.isArray(files) || !files.length || files.length > documentLimits.files ||
-    files.some(file => !(file instanceof File) || !file.size) || files.reduce((total, file) => total + file.size, 0) > documentLimits.totalBytes) {
+    files.some(file => !(file instanceof File) || !file.size) || files.reduce((total, file) => total + file.size, 0) > documentResultLimit(operation)) {
     throw new DocumentError('input-limit');
   }
   for (const file of files) {

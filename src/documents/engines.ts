@@ -1,4 +1,4 @@
-import { DocumentError } from './contracts.ts';
+import { DocumentError, type DocumentOperation } from './contracts.ts';
 // These loaders are NOT imported by either public catalog or legacy image workspace.
 // D2 verifies and stages the approved pack during the standard build. Runtime access is lazy.
 const root = () => new URL((import.meta.env?.BASE_URL ?? '/') + 'pdf-engines/', globalThis.location.origin);
@@ -62,10 +62,9 @@ export interface LocalPdf {numPages:number;getPage(index:number):Promise<LocalPd
 // Read-only session adapter for document previews. This mirrors
 // P0's real-worker checks. Caller releases render tasks/canvases before close().
 // No PDF.js loaded merely by importing this file.
-export async function openLocalPdf(file: File, password?: string, signal?: AbortSignal) {
-  const { validatePdfInputs, documentLimits, MiB } = await import('./contracts.ts');
-  await validatePdfInputs([file]);
-  if (file.size > 25 * MiB) throw new DocumentError('input-limit');
+export async function openLocalPdf(file: File, password?: string, signal?: AbortSignal, operation?: DocumentOperation) {
+  const { validatePdfInputs, documentLimits } = await import('./contracts.ts');
+  await validatePdfInputs([file],operation);
   if (signal?.aborted) throw new DocumentError('cancelled');
   const pdfjs = await awaitPdf(loadPdfJs(),signal);
   if (signal?.aborted) throw new DocumentError('cancelled');

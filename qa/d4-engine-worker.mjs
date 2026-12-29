@@ -9,7 +9,7 @@ const originalFetch=globalThis.fetch;let networkCalls=0;globalThis.fetch=()=>{ne
 let q, result, code, errorText;const start=performance.now();
 const factory=async options=>{
  q=await makeQpdf({...options,wasmBinary:wasm});
- if(workerData.fault){const original=q.callMain.bind(q);q.callMain=args=>{const rc=original(args);if(args.at(-1)==='/job/output.pdf'&&(!workerData.faultJpegOnly||args.includes('--optimize-images')))q.FS.writeFile('/job/output.pdf',new Uint8Array(workerData.fault));return rc;};}
+ if(workerData.fault){const original=q.callMain.bind(q);q.callMain=args=>{const rc=original(args);if(args.at(-1)==='/job/output.pdf'&&(!workerData.faultJpegOnly||args.some(arg=>arg.startsWith('--update-from-json='))))q.FS.writeFile('/job/output.pdf',new Uint8Array(workerData.fault));return rc;};}
  return q;
 };
 try{

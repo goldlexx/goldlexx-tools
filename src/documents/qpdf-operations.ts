@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult, type PdfPageInfo, type DocumentArtifact } from './contracts.ts';
+import { DocumentError, documentLimits, documentResultLimit, safeArtifactName, useFullPdfVerification, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult, type PdfPageInfo, type DocumentArtifact } from './contracts.ts';
 import { splitGroups, selectedPages } from './page-selection.ts';
 
 import { validatePagePlan } from './page-plan.ts';
@@ -20,11 +20,13 @@ interface Probe { pages: Page[]; objects: Dict; file: string; version:string }
 // Never accept paths, commands or passwords from the UI; MEMFS uses synthetic names.
 export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory, wasmUrl: string, progress: (p: DocumentProgress) => void, overlay?: {pages:readonly number[];name:string;create:(file:File)=>Promise<Uint8Array>}): Promise<DocumentResult> {
   const op = job.operation;
-  if(overlay&&(op!=='pdf-info'||job.files.length!==1||job.files[0].size>25*1024*1024))return fail('input-limit');
+  if(overlay&&(op!=='pdf-info'||job.files.length!==1))return fail('input-limit');
   if (op !== 'pdf-info' && op !== 'pdf-merge' && op !== 'pdf-split' && op !== 'pdf-rotate' && op !== 'pdf-organize') return fail('unsupported');
-  await validatePdfInputs(job.files);
+  const forOperation = op === 'pdf-info' ? job.options.forOperation : op;
+  if (op === 'pdf-info' && forOperation !== undefined && forOperation !== 'pdf-merge' && forOperation !== 'pdf-split' && forOperation !== 'pdf-rotate') return fail('unsupported');
+  await validatePdfInputs(job.files, forOperation);
+  const resultLimit = documentResultLimit(op);
   if ((op === 'pdf-merge' && job.files.length < 2) || ((op === 'pdf-split' || op === 'pdf-rotate' || op === 'pdf-organize') && job.files.length !== 1)) return fail('input-limit');
-  if ((op === 'pdf-rotate'||op === 'pdf-organize') && job.files[0].size > 25 * 1024 * 1024) return fail('input-limit');
   if (op !== 'pdf-info' && job.options.acknowledge !== true) return fail('acknowledgement-required');
   progress({ stage: 'engine', completed: 0, total: null });
   let logs: string[] = [], chars = 0;
@@ -51,24 +53,23 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
     const raw = json(['--json', '--json-key=pages', '--json-key=acroform', '--json-key=encrypt', '--json-key=qpdf', '--decode-level=none', file], input);
     if (dict(raw.encrypt).encrypted !== false) return fail('password-required');
     const objects = dict(arr(raw.qpdf)[1]);
-    if (!Object.keys(objects).length || Object.keys(objects).length > 50000) return fail('unsafe-structure');
+    const objectCount = Object.keys(objects).length;
+    if (!objectCount || objectCount > 500_000) return fail('unsafe-structure');
     const fields = arr(dict(raw.acroform).fields).map(dict);
     // Fail closed on signature fields, dictionaries, ByteRange, and document certification.
     let signed = fields.some(f => f.fieldtype === '/Sig');
-    let complex = false, tagged = false;
+    let complex = false;
     function examine(v: Json | undefined, depth = 0) {
       if (depth > 64) return fail('unsafe-structure');
       if (Array.isArray(v)) { for (const x of v) examine(x, depth + 1); return; }
       if (v === null || typeof v !== 'object') return;
       if (v['/Type'] === '/Sig' || v['/Type'] === '/DocTimeStamp' || v['/FT'] === '/Sig' || '/ByteRange' in v || '/DocMDP' in v || '/UR3' in v) signed = true;
-      if (['/XFA','/Collection','/EmbeddedFiles','/AF','/OCProperties','/NeedsRendering','/JS','/JavaScript','/RichMedia','/3D','/FileAttachment'].some(k => k in v) || ['/Launch','/RichMedia','/Movie','/Sound','/FileAttachment','/3D'].includes(String(v['/Subtype']??v['/S']))) complex = true;
-      if ('/StructTreeRoot' in v) tagged = true;
+      if (['/XFA','/Collection','/EmbeddedFiles','/AF','/OCProperties','/NeedsRendering','/JS','/JavaScript','/RichMedia','/3D','/FileAttachment'].some(k => k in v) || v['/S'] === '/Launch' || ['/Launch','/RichMedia','/Movie','/Sound','/FileAttachment','/3D'].includes(String(v['/Subtype']??v['/S']))) complex = true;
       for (const x of Object.values(v)) examine(x, depth + 1);
     }
     for (const item of Object.values(objects)) examine(item);
     if (signed) return fail('signed-pdf');
-    // P1 did not establish preservation for these document-level structures.
-    if (complex || (tagged && op !== 'pdf-rotate' && op !== 'pdf-info')) return fail('unsafe-structure');
+    if (complex) return fail('unsafe-structure');
     cli(['--check', file], input);
     const records = arr(raw.pages).map(dict);
     if (!records.length || records.length > documentLimits.pages) return fail('page-limit');
@@ -81,6 +82,12 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       if (depth > 40) return fail('unsafe-structure');
       if (Object.hasOwn(page, key)) return page[key];
       return typeof page['/Parent'] === 'string' ? inherited(dict(resolve(page['/Parent'])), key, depth + 1) : undefined;
+    }
+    const fieldsByPage = new Map<Json | undefined, string[]>();
+    for (const f of fields) {
+      const strings = fieldsByPage.get(f.pageposfrom1) ?? [];
+      strings.push(JSON.stringify([f.fieldtype, f.value, f.defaultvalue, f.fieldflags, f.choices]));
+      fieldsByPage.set(f.pageposfrom1, strings);
     }
     const pages = records.map((r, i): Page => {
       const p = dict(resolve(r.object));
@@ -115,7 +122,7 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
         }
         return copy;
       });
-      const pageFields = fields.filter(f => f.pageposfrom1 === i + 1).map(f => JSON.stringify([f.fieldtype, f.value, f.defaultvalue,f.fieldflags,f.choices])).sort();
+      const pageFields = fieldsByPage.get(i + 1)?.sort() ?? [];
       return { rotation: normalize(rotation), width: (Number(crop[2])-Number(crop[0]))*unit, height: (Number(crop[3])-Number(crop[1]))*unit,
         box: JSON.stringify(boxes), content: r.contents ?? [], resources: inherited(p, '/Resources') ?? {}, annots: JSON.stringify(annots), annotationGraph, fields: JSON.stringify(pageFields) };
     });
@@ -150,7 +157,7 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       // QPDF JSON omits /Length for streams; in that case use one stream per command.
       const length = dict(dict(lookup(r).stream).dict)['/Length'];
       const size = typeof length === 'number' ? length : 8 * 1024 * 1024;
-      if (size > documentLimits.resultBytes) return fail('result-limit');
+      if (size > resultLimit) return fail('result-limit');
       if (batch.length && (bytes + size > 8 * 1024 * 1024 || batch.length >= 100)) { groups.push(batch); batch = []; bytes = 0; }
       batch.push(r); bytes += size;
     }
@@ -186,21 +193,31 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
   q.FS.mkdir('/job');
   try {
     const inputs: Probe[] = [];
+    const inputBytes = job.files.reduce((sum, file) => sum + file.size, 0);
+    let pageCount = 0;
+    let retainObjects = (Boolean(overlay) || op !== 'pdf-info') && useFullPdfVerification(inputBytes, 0);
     for (let i = 0; i < job.files.length; i++) {
       progress({ stage:'read', completed:i, total:job.files.length });
       const path = `/job/input-${i+1}.pdf`;
       q.FS.writeFile(path, new Uint8Array(await job.files[i].arrayBuffer()));
-      inputs.push(probe(path, true));
-      if (inputs.reduce((n,x)=>n+x.pages.length,0)>documentLimits.pages) return fail('page-limit');
+      const doc = probe(path, true);
+      pageCount += doc.pages.length;
+      if (pageCount > documentLimits.pages) return fail('page-limit');
+      if (retainObjects && !useFullPdfVerification(inputBytes, pageCount)) {
+        retainObjects = false;
+        for (const previous of inputs) previous.objects = {};
+      }
+      if (!retainObjects) doc.objects = {};
+      inputs.push(doc);
     }
     const allPages = inputs.flatMap(x => x.pages);
     if (op === 'pdf-info' && overlay) {
       const first=inputs[0], selected=new Set(selectedPages(overlay.pages,first.pages.length));
       if(!/^1\.[0-7]$/.test(first.version))return fail('unsupported');
       progress({stage:'verify',completed:0,total:null});
-      await fingerprints(first);
+      if(retainObjects)await fingerprints(first);
       const bytes=await overlay.create(job.files[0]);
-      if(bytes.length<5||bytes.length>25*1024*1024)return fail('result-limit');
+      if(bytes.length<5||bytes.length>resultLimit)return fail('result-limit');
       const path='/job/overlay-result.pdf';q.FS.writeFile(path,bytes);
       progress({stage:'verify',completed:0,total:null});
       const result=probe(path,false);
@@ -212,9 +229,11 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
         if(p.box!==old.box||p.rotation!==old.rotation||p.annots!==old.annots||p.fields!==old.fields||
           contents.length!==prior.length+(changed?3:0)||JSON.stringify(changed?contents.slice(1,1+prior.length):contents)!==JSON.stringify(prior))return fail('verification-failed');
       }
-      const projected:Probe={...result,pages:result.pages.map((p,i)=>({...p,content:first.pages[i].content,resources:first.pages[i].resources}))};
-      await fingerprints(projected);
-      if(projected.pages.some((p,i)=>p.fingerprint!==first.pages[i].fingerprint))return fail('verification-failed');
+      if(retainObjects&&useFullPdfVerification(bytes.length,result.pages.length)){
+        const projected:Probe={...result,pages:result.pages.map((p,i)=>({...p,content:first.pages[i].content,resources:first.pages[i].resources}))};
+        await fingerprints(projected);
+        if(projected.pages.some((p,i)=>p.fingerprint!==first.pages[i].fingerprint))return fail('verification-failed');
+      }
       progress({stage:'export',completed:1,total:1});
       return {pageCount:result.pages.length,artifacts:[{name:safeArtifactName(overlay.name),blob:new Blob([new Uint8Array(bytes)],{type:'application/pdf'})}]};
     }
@@ -254,7 +273,8 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       jobs.push({args:[...args,out],expected:plan.map(p=>({...first.pages[p.source-1],rotation:normalize(first.pages[p.source-1].rotation+p.rotation)})),name:`${stem}-organized.pdf`});
     }
     progress({stage:'verify',completed:0,total:null});
-    for (const input of inputs) await fingerprints(input);
+    const fullVerification = retainObjects && jobs.every(task => useFullPdfVerification(inputBytes, task.expected.length));
+    if (fullVerification) for (const input of inputs) await fingerprints(input);
     // Rotation expected objects copied before digests were calculated; bind by page index.
     if (op==='pdf-rotate') jobs[0].expected.forEach((p,i)=>{p.fingerprint=first.pages[i].fingerprint;});
     if (organizationSources) jobs[0].expected.forEach((p,i)=>{p.fingerprint=first.pages[organizationSources![i]-1].fingerprint;});
@@ -264,16 +284,18 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       const task=jobs[i]; progress({stage:'process',completed:i,total:jobs.length});
       if(organizationSelectionArgs){
         cli(organizationSelectionArgs);
-        if(q.FS.stat('/job/selected.pdf').size>documentLimits.resultBytes)return fail('result-limit');
+        if(q.FS.stat('/job/selected.pdf').size>resultLimit)return fail('result-limit');
       }
       cli(task.args);
       if(organizationSelectionArgs)q.FS.unlink('/job/selected.pdf');
       const size=q.FS.stat(out).size;
-      totalBytes+=size; if (size<5 || totalBytes>documentLimits.resultBytes) return fail('result-limit');
+      totalBytes+=size; if (size<5 || totalBytes>resultLimit) return fail('result-limit');
       progress({stage:'verify',completed:i,total:jobs.length});
-      const result=probe(out,false); await fingerprints(result);
+      const result=probe(out,false);
+      const compareFingerprints = fullVerification && useFullPdfVerification(size, result.pages.length);
+      if (compareFingerprints) await fingerprints(result);
       if (result.pages.length!==task.expected.length || result.pages.some((p,j)=>{
-        const e=task.expected[j]; return !e.fingerprint || p.fingerprint!==e.fingerprint || p.rotation!==e.rotation || p.box!==e.box || p.annots!==e.annots || p.fields!==e.fields;
+        const e=task.expected[j]; return (compareFingerprints && (!e.fingerprint || p.fingerprint!==e.fingerprint)) || p.rotation!==e.rotation || p.box!==e.box || p.annots!==e.annots || p.fields!==e.fields;
       })) return fail('verification-failed');
       const bytes=q.FS.readFile(out);
       artifacts.push({name:safeArtifactName(task.name),blob:new Blob([new Uint8Array(bytes)],{type:'application/pdf'})});

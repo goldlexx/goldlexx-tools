@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits } from './contracts.ts';
+import { DocumentError, documentResultLimit } from './contracts.ts';
 // P1: QPDF accepts at most 127 UTF-8 bytes for AES-256. Never trim, truncate or normalize.
 export function validPassword(value: unknown, allowEmpty = false): string {
   if (typeof value !== 'string' || (!allowEmpty && !value.length) || /[\u0000\r\n\uD800-\uDFFF]/u.test(value) || new TextEncoder().encode(value).length > 127) throw new DocumentError('password-invalid');
@@ -21,6 +21,6 @@ export function targetBytes(value: string, unit: string): number {
   const denominator=10n**BigInt(fraction.length);
   const numerator=BigInt(whole||'0')*denominator+BigInt(fraction||'0');
   const bytes=numerator*(unit==='KiB'?1024n:1048576n)/denominator;
-  if(bytes<1n||bytes>BigInt(documentLimits.resultBytes))throw new DocumentError('invalid-target');
+  if(bytes<1n||bytes>BigInt(documentResultLimit('pdf-compress-target')))throw new DocumentError('invalid-target');
   return Number(bytes);
 }

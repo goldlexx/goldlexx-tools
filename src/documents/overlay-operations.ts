@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
+import { DocumentError, documentLimits, documentResultLimit, safeArtifactName, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
 import { overlayLimits, overlayMatrix, validateOverlayOptions } from './overlay-layout.ts';
 import { executeBasicPdf, type QpdfFactory } from './qpdf-operations.ts';
 import { loadPdfLib } from './engines.ts';
@@ -69,7 +69,7 @@ function pdfNumber(n:number){return n.toFixed(8).replace(/\.?0+$/,'')||'0';}
 export async function executeOverlayPdf(job:DocumentRequest,factory:QpdfFactory,wasmUrl:string,progress:(p:DocumentProgress)=>void):Promise<DocumentResult>{
  if(job.operation!=='pdf-watermark'&&job.operation!=='pdf-signature'&&job.operation!=='pdf-number')throw new DocumentError('unsupported');
  await validatePdfInputs(job.files);
- if(job.files.length!==1||job.files[0].size>overlayLimits.inputBytes)throw new DocumentError('input-limit');
+ if(job.files.length!==1)throw new DocumentError('input-limit');
  const options=job.options,pages=validateOverlayOptions(options,documentLimits.pages);
  const suffix=job.operation==='pdf-watermark'?'watermarked':job.operation==='pdf-signature'?'visual-signature':'numbered';
  const stem=safeArtifactName(job.files[0].name.replace(/\.pdf$/i,'')).slice(0,110);
@@ -124,7 +124,7 @@ export async function executeOverlayPdf(job:DocumentRequest,factory:QpdfFactory,
   compare(before,await snapshot(doc,lib,edited));
   const expected=await snapshot(doc,lib);
   const result=await doc.save({useObjectStreams:false,addDefaultPage:false,updateFieldAppearances:false});
-  if(result.length>overlayLimits.outputBytes)throw new DocumentError('result-limit');
+  if(result.length>documentResultLimit(job.operation))throw new DocumentError('result-limit');
   const reopened=await load(result);
   compare(expected,await snapshot(reopened,lib),true);
   if(reopened.getPageCount()!==all.length)return fail();

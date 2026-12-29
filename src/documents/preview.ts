@@ -2,7 +2,7 @@ import { DocumentError, documentLimits, type PdfPageInfo } from './contracts.ts'
 import { awaitPdf,openLocalPdf } from './engines.ts';
 // PDF.js retains a single real parser Worker per preview session. One tiny canvas at a time.
 export async function renderPageThumbnails(file:File, pages:readonly PdfPageInfo[], signal:AbortSignal, onPage:(index:number,blob:Blob)=>void) {
-  const session=await openLocalPdf(file,undefined,signal);
+  const session=await openLocalPdf(file,undefined,signal,'pdf-rotate');
   let retained=0;
   try {
     if(session.pdf.numPages!==pages.length) throw new DocumentError('verification-failed');

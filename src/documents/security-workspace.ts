@@ -4,7 +4,7 @@ import type { SecurityDocumentId } from './registry.ts';
 import { basicCopy, toolWarning } from './basic-copy.ts';
 import { DocumentArtifacts } from './artifacts.ts';
 import { DocumentDispatcher } from './dispatcher.ts';
-import { DocumentError, documentError, documentLimits, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
+import { DocumentError, documentError, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
 import { beginDocumentCheck, documentErrors, renderDocumentResults, updateDocumentProgress } from './workspace.ts';
 import { generateOwnerPassword, targetBytes, validPassword, validateProtection } from './security-settings.ts';
 import { compressionProfileLabel, compressionSummary } from './compression-copy.ts';
@@ -48,7 +48,7 @@ export function mountSecurityWorkspace(root:HTMLElement,lang:Lang,operation:Secu
   async function add(picked:File[]){
     if(!picked.length||busy||disposed)return;const token=++version;const c=begin();if(!c)return;
     beginDocumentCheck(lang,status,progress);
-    try{if(picked.length!==1)throw new DocumentError('input-limit');await validatePdfInputs(picked);c.signal.throwIfAborted();if(disposed||token!==version)return;file=picked[0];resetResults();resetSecrets();if(protect)owner().value=generateOwnerPassword();sel('files').textContent=`${file.name} · ${file.size.toLocaleString(lang)} ${t('Б','B')}`;status.textContent=t('Готово к настройке','Ready to configure');}
+    try{if(picked.length!==1)throw new DocumentError('input-limit');await validatePdfInputs(picked,operation);c.signal.throwIfAborted();if(disposed||token!==version)return;file=picked[0];resetResults();resetSecrets();if(protect)owner().value=generateOwnerPassword();sel('files').textContent=`${file.name} · ${file.size.toLocaleString(lang)} ${t('Б','B')}`;status.textContent=t('Готово к настройке','Ready to configure');}
     catch(e){if(!disposed){issue.textContent=documentErrors[lang][c.signal.aborted?'cancelled':documentError(e)];status.textContent='';}}finally{finish();}
   }
   input.addEventListener('change',()=>{const picked=Array.from(input.files??[]);input.value='';void add(picked);},listen);bindDrop(sel('drop'),picked=>void add(picked));

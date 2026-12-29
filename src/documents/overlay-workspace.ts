@@ -82,7 +82,7 @@ export function mountOverlayWorkspace(root:HTMLElement,lang:Lang,operation:Overl
  async function add(picked:File[]){
   if(!picked.length)return;
   await task(async signal=>{
-   resetFile();sync();beginDocumentCheck(lang,status,progress);if(picked.length!==1||picked[0].size>overlayLimits.inputBytes)throw new DocumentError('input-limit');
+   resetFile();sync();beginDocumentCheck(lang,status,progress);if(picked.length!==1)throw new DocumentError('input-limit');
    await validatePdfInputs(picked);
    const meta=await dispatcher.run({id:String(++sequence),operation:'pdf-info',files:picked,options:{}},signal,p=>updateDocumentProgress(p,lang,status,progress,true));
    if(!meta.pageCount||!meta.documents?.[0]?.pages.length)throw new DocumentError('verification-failed');

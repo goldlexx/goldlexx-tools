@@ -13,7 +13,7 @@ const factory=async options=>{
    if(args.includes('--json-stream-prefix=/job/snapshot'))snapshotGroups.push(args.filter(a=>a.startsWith('--json-object=')).length);
    return run(args);
  };}
- if(workerData.fault){const original=q.callMain.bind(q);q.callMain=args=>{const rc=original(args);if(args.at(-1)==='/job/output.pdf'&&(!workerData.faultJpegOnly||args.includes('--optimize-images')))q.FS.writeFile('/job/output.pdf',new Uint8Array(workerData.fault));return rc;};}
+ if(workerData.fault){const original=q.callMain.bind(q);q.callMain=args=>{const rc=original(args);if(args.at(-1)==='/job/output.pdf'&&(!workerData.faultJpegOnly||args.some(arg=>arg.startsWith('--update-from-json='))))q.FS.writeFile('/job/output.pdf',new Uint8Array(workerData.fault));return rc;};}
  return q;
 };
 try{

@@ -8,7 +8,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium,firefox,webkit} from 'playwright';
 import axe from 'axe-core';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import {base} from '../scripts/base.mjs';
 import {ensureDirectionDist} from './direction-dist.mjs';
 import {activeDocumentIds,securityDocumentIds,plannedDocumentTools,documentToolPath} from '../src/documents/registry.ts';
@@ -17,7 +17,9 @@ const out=resolve(process.env.D4_BROWSER_RESULTS??'qa-results/d4-browser');await
 const dist=ensureDirectionDist('documents',base),fixture=name=>resolve('qa/fixtures',name),checks=[],requests=[],serverRequests=[],external=[],versions={};let release=1,phase="setup";
 const updates=swUpdateProbe(base,"d4");
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.wasm':'application/wasm','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8','.xml':'application/xml','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.bcmap':'application/octet-stream'};
-const server=createServer(async(req,res)=>{serverRequests.push({phase,method:req.method,url:req.url,body:!!req.headers['content-length']});try{const url=new URL(req.url,'http://127.0.0.1'),path=url.pathname;if(req.method!=='GET'||!path.startsWith(base))return res.writeHead(404).end();if(updates.respond(url,res))return;const target=resolve(dist,'./'+decodeURIComponent(path.slice(base.length))+(path.endsWith('/')?'index.html':''));if(!target.startsWith(dist+sep))return res.writeHead(404).end();let data=await readFile(target);if(path===base+"sw.js")data=updates.decorate(data,release);res.writeHead(200,{'Content-Type':mime[extname(target)]??'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-QA-Release':String(release)}).end(data);}catch{res.writeHead(404).end();}});
+const server=createServer(async(req,res)=>{serverRequests.push({phase,method:req.method,url:req.url,body:!!req.headers['content-length']});try{const url=new URL(req.url,'http://127.0.0.1'),path=url.pathname;if(req.method!=='GET'||!path.startsWith(base))return res.writeHead(404).end();if(updates.respond(url,res))return;
+ if(path===base+'qa-image-capabilities.js')return res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end("postMessage(typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function' && typeof OffscreenCanvas.prototype.convertToBlob === 'function');");
+ const target=resolve(dist,'./'+decodeURIComponent(path.slice(base.length))+(path.endsWith('/')?'index.html':''));if(!target.startsWith(dist+sep))return res.writeHead(404).end();let data=await readFile(target);if(path===base+"sw.js")data=updates.decorate(data,release);res.writeHead(200,{'Content-Type':mime[extname(target)]??'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-QA-Release':String(release)}).end(data);}catch{res.writeHead(404).end();}});
 const proxy=createServer((req,res)=>{external.push([req.method,req.url]);res.writeHead(502).end();});proxy.on('connect',(req,socket)=>{external.push(['CONNECT',req.url]);socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');});
 await Promise.all([new Promise(r=>server.listen(0,'127.0.0.1',r)),new Promise(r=>proxy.listen(0,'127.0.0.1',r))]);
 const port=server.address().port,origin='http://127.0.0.1:'+port,root=origin+base,route=(id,lang='en')=>origin+base.slice(0,-1)+documentToolPath(id,lang);
@@ -34,6 +36,57 @@ async function run(page){await page.waitForFunction(()=>!document.querySelector(
 async function error(page,pattern){await sel(page,'run').click();await page.waitForFunction(()=>document.querySelector('[data-doc-cancel]').disabled&&document.querySelector('[data-doc-error]').textContent,null,{timeout:55000});assert.match(await sel(page,'error').innerText(),pattern);assert.equal(await sel(page,'results').locator('button').count(),0);}
 async function download(page,button){const [d]=await Promise.all([page.waitForEvent('download'),button.click()]);assert.equal(await d.failure(),null);return {name:d.suggestedFilename(),bytes:await readFile(await d.path())};}
 const result=page=>sel(page,'results').locator('button').first();
+async function jpeg55(page, name, bytes) {
+ await open(page,'pdf-compress');
+ if(bytes)await sel(page,'input').setInputFiles({name,mimeType:'application/pdf',buffer:bytes});
+ else await pick(page,name);
+ await page.locator('input[value="jpeg55"]').check();
+ await run(page);
+ return (await download(page,result(page))).bytes;
+}
+async function inspectImages(bytes){
+ const pdf=await PDFDocument.load(bytes);
+ return pdf.context.enumerateIndirectObjects().flatMap(([,object])=>{
+  if(!(object instanceof PDFRawStream)||object.dict.get(PDFName.of('Subtype'))?.toString()!=='/Image')return [];
+  return [Object.fromEntries(['Width','Height','Filter','ColorSpace'].map(key=>[key,object.dict.get(PDFName.of(key))?.toString()]))];
+ });
+}
+async function nativeImageEncoder(page){
+ return page.evaluate(async path=>{
+  const worker=new Worker(path);
+  try{return await new Promise((resolve,reject)=>{worker.onmessage=event=>resolve(event.data);worker.onerror=reject;});}
+  finally{worker.terminate();}
+ },base+'qa-image-capabilities.js');
+}
+async function inspectPdf(page,bytes,renderPages=[]){
+ return page.evaluate(async({base,encoded,renderPages})=>{
+  const dir=new URL(base+'pdf-engines/pdfjs/',location.origin);
+  const pdfjs=await import(new URL('build/pdf.mjs',dir).href);
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL('build/pdf.worker.mjs',dir).href;
+  const task=pdfjs.getDocument({data:Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0)),isEvalSupported:false,enableXfa:false,
+   cMapUrl:new URL('cmaps/',dir).href,cMapPacked:true,wasmUrl:new URL('wasm/',dir).href,iccUrl:new URL('iccs/',dir).href,
+   standardFontDataUrl:new URL('standard_fonts/',dir).href,useSystemFonts:false,stopAtErrors:true});
+  try{
+   const pdf=await task.promise,text=[],pixels=[];
+   for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i);
+    const content=await page.getTextContent();
+    text.push(content.items.map(({str,transform,width,height,dir,hasEOL})=>({str,transform,width,height,dir,hasEOL})));
+    if(renderPages.includes(i)){
+     const canvas=document.createElement('canvas'),viewport=page.getViewport({scale:.5});
+     canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+     const context=canvas.getContext('2d');
+     await page.render({canvas,canvasContext:context,viewport}).promise;
+     const rgba=context.getImageData(0,0,canvas.width,canvas.height).data;
+     pixels.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',rgba))));
+     canvas.width=canvas.height=0;
+    }
+    page.cleanup();
+   }
+   return {text,pixels};
+  } finally {await task.destroy();}
+ },{base,encoded:bytes.toString('base64'),renderPages});
+}
 const password='QA-Привет-🔐-12345';
 try{
  await record('static','34 documents sitemap URLs, active and planned routes, engine hashes',async()=>{const sitemap=await(await fetch(root+'sitemap.xml')).text();assert.equal((sitemap.match(/<loc>/g)??[]).length,30+2*formats.documents['documents/pdf-to-images'].length);for(const lang of ['ru','en']){for(const id of activeDocumentIds){const r=await fetch(route(id,lang));assert.equal(r.status,200);assert((await r.text()).includes('Content-Security-Policy'));assert(sitemap.includes(documentToolPath(id,lang)));}for(const t of plannedDocumentTools){assert.equal((await fetch(route(t.id,lang))).status,404);assert(!sitemap.includes(documentToolPath(t.id,lang)));}}for(const [f,h] of Object.entries(approvedPdfAssets))assert.equal(sha256(await readFile(resolve(dist,'pdf-engines',f))),h);});
@@ -62,14 +115,79 @@ try{
    assert.deepEqual(await sizes(byOwner.bytes),await sizes(plain.bytes));
    assert.deepEqual(await sizes(plain.bytes),await sizes(await readFile(corpus['small.pdf'])));
    await open(page,'pdf-unlock');await pick(page,'small.pdf');await error(page,/encrypt|protect|password/i);});
-   await record(name,'compression default and explicit lossy; actual bytes',async()=>{await open(page,'pdf-compress');await pick(page,'photo-flate.pdf');assert(await page.locator('input[value="structural"]').isChecked());await run(page);const a=await download(page,result(page));assert(a.bytes.length<= (await readFile(corpus['photo-flate.pdf'])).length);for(const [quality,expected] of [[90,35330],[75,22968],[55,18834]]){
+   if(name==='chromium')await record(name,'compress a PDF above 32 MiB through the file picker',async()=>{
+    const pdf=await PDFDocument.create(),sheet=pdf.addPage([200,300]),mib=1024*1024;
+    sheet.node.set(PDFName.of('Contents'),pdf.context.register(pdf.context.stream(Buffer.alloc(33*mib,32))));
+    await open(page,'pdf-compress');
+    await sel(page,'input').setInputFiles({name:'large.pdf',mimeType:'application/pdf',buffer:Buffer.from(await pdf.save())});
+    await run(page);
+    const compressed=await download(page,result(page));
+    assert(compressed.bytes.length<mib);assert.equal((await PDFDocument.load(compressed.bytes)).getPageCount(),1);
+   });
+   const profileSizes={};
+   await record(name,'compression default and explicit lossy; actual bytes',async()=>{await open(page,'pdf-compress');await pick(page,'photo-flate.pdf');assert(await page.locator('input[value="structural"]').isChecked());await run(page);const a=await download(page,result(page));assert(a.bytes.length<= (await readFile(corpus['photo-flate.pdf'])).length);let previous=a.bytes.length;for(const quality of [90,75,55]){
     await page.locator(`input[value="jpeg${quality}"]`).check();await run(page);
     const resultDownload=await download(page,result(page));
-    assert.equal(resultDownload.bytes.length,expected);
+    assert(resultDownload.bytes.length<previous);
+    previous=profileSizes[quality]=resultDownload.bytes.length;
     const summary=await sel(page,'summary').innerText();
-    assert(summary.includes('JPEG '+quality)&&summary.includes(expected.toLocaleString('en')));
-   }});
-   await record(name,'exact target and unreachable alternative',async()=>{await open(page,'pdf-compress-target');await pick(page,'photo-flate.pdf');await sel(page,'unit').selectOption('KiB');await sel(page,'lossy').check();await sel(page,'target').fill(String(35330/1024));await run(page);assert.match(await sel(page,'summary').innerText(),/Target size reached/);assert.equal((await download(page,result(page))).bytes.length,35330);await sel(page,'target').fill(String(18833/1024));await run(page);assert.match(await sel(page,'summary').innerText(),/cannot be reached/);assert.match(await result(page).innerText(),/alternative/);assert.equal((await download(page,result(page))).bytes.length,18834);});
+    assert(summary.includes('JPEG '+quality)&&summary.includes(previous.toLocaleString('en')));
+   }return profileSizes;});
+   await record(name,'exact target and unreachable alternative',async()=>{
+    for(const quality of [90,55])if(!profileSizes[quality]){
+     await open(page,'pdf-compress');await pick(page,'photo-flate.pdf');
+     await page.locator(`input[value="jpeg${quality}"]`).check();await run(page);
+     profileSizes[quality]=(await download(page,result(page))).bytes.length;
+    }
+    await open(page,'pdf-compress-target');await pick(page,'photo-flate.pdf');await sel(page,'unit').selectOption('KiB');await sel(page,'lossy').check();
+    await sel(page,'target').fill(String(profileSizes[90]/1024));await run(page);assert.match(await sel(page,'summary').innerText(),/Target size reached/);
+    assert.equal((await download(page,result(page))).bytes.length,profileSizes[90]);
+    await sel(page,'target').fill('0.0009765625');await run(page);
+    assert.match(await sel(page,'summary').innerText(),/cannot be reached/);assert.match(await result(page).innerText(),/alternative/);
+    assert((await download(page,result(page))).bytes.length<profileSizes[55]);
+   });
+   await record(name,'scan and shared XObjects compressed once with browser or QPDF JPEG',async()=>{
+    const scan=await jpeg55(page,'scan.pdf'),scanSummary=await sel(page,'summary').innerText();
+    const native=await nativeImageEncoder(page);
+    const shared=await jpeg55(page,'shared.pdf');
+    assert(scan.length<=3298037,`scan.pdf JPEG55 was ${scan.length} bytes. ${scanSummary}`);
+    assert(shared.length<692968/2,`shared.pdf JPEG55 was ${shared.length} bytes. ${await sel(page,'summary').innerText()}`);
+    const sharedImages=await inspectImages(shared);
+    assert.equal(sharedImages.length,1);assert.equal(sharedImages[0].Filter,'/DCTDecode');
+    await open(page,'pdf-compress-target');await pick(page,'scan.pdf');await sel(page,'unit').selectOption('MiB');
+    await sel(page,'target').fill('1');await sel(page,'lossy').check();await run(page);
+    const target=await download(page,result(page));
+    assert(target.bytes.length<(native?3298037*.8:scan.length),`scan.pdf target pass was ${target.bytes.length} bytes`);
+    if(target.bytes.length>1024*1024)assert.match(await sel(page,'summary').innerText(),/cannot be reached/);
+    return {native,scanBytes:scan.length,scanTargetBytes:target.bytes.length,sharedBytes:shared.length};
+   });
+   await record(name,'eligible images compress alongside intact alpha, CMYK and ICC',async()=>{
+    const mixed=await PDFDocument.create();
+    for(const fixtureName of ['photo-flate.pdf','alpha.pdf','photo-cmyk.pdf','photo-icc.pdf']){
+     const source=await PDFDocument.load(await readFile(corpus[fixtureName]));
+     mixed.addPage((await mixed.copyPages(source,[0]))[0]);
+    }
+    const source=Buffer.from(await mixed.save()),compressed=await jpeg55(page,'mixed.pdf',source);
+    assert(compressed.length<source.length*.8);
+    const original=await inspectPdf(page,source,[1,2,3,4]),optimized=await inspectPdf(page,compressed,[1,2,3,4]);
+    assert.notDeepEqual(optimized.pixels[0],original.pixels[0]);
+    assert.deepEqual(optimized.pixels.slice(1),original.pixels.slice(1));
+   });
+   await record(name,'downsampling preserves hidden and dense text',async()=>{
+    for(const fixtureName of ['hidden-text.pdf','text-dense.pdf']){
+     const source=await readFile(corpus[fixtureName]),compressed=await jpeg55(page,fixtureName);
+     const original=await inspectPdf(page,source), optimized=await inspectPdf(page,compressed);
+     assert(original.text.some(page=>page.some(item=>item.str.trim())));
+     assert.deepEqual(optimized.text,original.text);
+     if(fixtureName==='hidden-text.pdf'){
+      const [image]=await inspectImages(compressed);
+      const native=await nativeImageEncoder(page);
+      assert.equal(image.Height,native?'1200':'1600');assert.equal(image.Width,native?'900':'1200');assert.equal(image.Filter,'/DCTDecode');
+     }
+    }
+    const [gray]=await inspectImages(await jpeg55(page,'photo-gray.pdf'));
+    assert.equal(gray.ColorSpace,'/DeviceGray');assert.equal(gray.Filter,'/DCTDecode');
+   });
    await record(name,'signed and damaged files blocked',async()=>{for(const id of ['pdf-protect','pdf-compress','pdf-compress-target']){await open(page,id);await pick(page,'signed.pdf');if(id==='pdf-protect'){await sel(page,'password').fill(password);await sel(page,'confirmation').fill(password);}await error(page,/signature|signed/i);}await open(page,'pdf-compress');await pick(page,'recoverable.pdf');await error(page,/PDF|damaged|read/i);});
    await record(name,'cancel, repeat, offline prep and same-pack SW update',async()=>{await open(page,'pdf-compress');await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await sel(page,'offline').click();await page.waitForFunction(()=>document.querySelector('[data-doc-offline-status]').textContent.includes('cached for offline use'),null,{timeout:50000});await pick(page,'photo-flate.pdf');await page.evaluate(()=>window.d4Hold=true);await sel(page,'run').click();await page.waitForFunction(()=>window.d4Held.length===1);await sel(page,'cancel').click();await page.waitForFunction(()=>document.querySelector('[data-doc-cancel]').disabled);await page.evaluate(()=>{window.d4Held=[];window.d4Hold=false;});await run(page);const before=await download(page,result(page));const previous=await updates.capture(page);assert(previous.packPaths.includes(base+'pdf-engines/engine/qpdf.wasm'));await page.evaluate(()=>{window.d4Hold=true;window.d4Marker=true;});await sel(page,'run').click();await page.waitForFunction(()=>window.d4Held.length===1);release=2;
     await page.evaluate(async()=> (await navigator.serviceWorker.getRegistration()).update());

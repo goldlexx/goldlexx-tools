@@ -3,7 +3,8 @@ import {Worker} from 'node:worker_threads';
 import {readFile,mkdir,writeFile,access} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
-import {documentLimits} from '../src/documents/contracts.ts';
+import {PDFDocument,PDFName} from 'pdf-lib';
+import {documentLimits,documentResultLimit,MiB} from '../src/documents/contracts.ts';
 import {buildZipBlob} from '../src/core/zip.ts';
 const fixtures=resolve(process.env.D2_P1_FIXTURES??'qa/fixtures/d2-p1');
 const expected=JSON.parse(await readFile('qa/fixtures/d2-p1/SHA256.json','utf8'));
@@ -39,6 +40,8 @@ await record('info-rich',async()=>{const r=await job('pdf-info',['rich.pdf'],{})
 await success('merge-small-rich','pdf-merge',['small.pdf','rich.pdf'],ack,[[...all('small.pdf',1),...all('rich.pdf',3)]]);
 await success('merge-rich-small','pdf-merge',['rich.pdf','small.pdf'],ack,[[...all('rich.pdf',3),...all('small.pdf',1)]]);
 await success('merge-eight','pdf-merge',Array(8).fill('small.pdf'),ack,[Array(8).fill(['small.pdf',1])]);
+await success('merge-over-100-pages','pdf-merge',['pages.pdf','small.pdf'],ack,[[...all('pages.pdf',100),...all('small.pdf',1)]]);
+await success('merge-50-files','pdf-merge',Array(documentLimits.files).fill('small.pdf'),ack,[Array(documentLimits.files).fill(['small.pdf',1])]);
 await success('split-extract-order','pdf-split',['rich.pdf'],{...ack,mode:'extract',ranges:'3, 1'},[p('rich.pdf',3,1)]);
 await success('split-all','pdf-split',['rich.pdf'],{...ack,mode:'pages',ranges:''},[p('rich.pdf',1),p('rich.pdf',2),p('rich.pdf',3)]);
 await success('split-ranges','pdf-split',['rich.pdf'],{...ack,mode:'ranges',ranges:'1–2, 3'},[p('rich.pdf',1,2),p('rich.pdf',3)]);
@@ -56,8 +59,39 @@ for(const operation of ['pdf-merge','pdf-split','pdf-rotate']){
 }
 for(const range of ['0','1-4','2-1','1,1','a',''])await record('split rejects '+JSON.stringify(range),async()=>{const r=await job('pdf-split',['rich.pdf'],{...ack,mode:'extract',ranges:range});assert.equal(r.code,'invalid-range');return metrics(r);});
 for(const [name,op,files,opts,code] of [
- ['merge single','pdf-merge',['small.pdf'],ack,'input-limit'],['too many files','pdf-merge',Array(9).fill('small.pdf'),ack,'input-limit'],['aggregate pages limit','pdf-merge',['pages.pdf','small.pdf'],ack,'page-limit'],['document pages limit','pdf-rotate',['over-pages.pdf'],{...ack,pages:[1],degrees:90},'page-limit'],['signature in second input','pdf-merge',['small.pdf','signed.pdf'],ack,'signed-pdf'],['unsupported signature','pdf-info',['unsupported.bin'],{},'invalid-pdf'],['requires acknowledgment','pdf-merge',['small.pdf','rich.pdf'],{acknowledge:false},'acknowledgement-required'],['invalid angle','pdf-rotate',['rich.pdf'],{...ack,pages:[1],degrees:45},'invalid-range'],['duplicate selection','pdf-rotate',['rich.pdf'],{...ack,pages:[1,1],degrees:90},'invalid-range']
+ ['merge single','pdf-merge',['small.pdf'],ack,'input-limit'],['too many files','pdf-merge',Array(documentLimits.files+1).fill('small.pdf'),ack,'input-limit'],['aggregate pages limit','pdf-merge',Array(Math.floor(documentLimits.pages/100)+1).fill('pages.pdf'),ack,'page-limit'],['signature in second input','pdf-merge',['small.pdf','signed.pdf'],ack,'signed-pdf'],['unsupported signature','pdf-info',['unsupported.bin'],{},'invalid-pdf'],['requires acknowledgment','pdf-merge',['small.pdf','rich.pdf'],{acknowledge:false},'acknowledgement-required'],['invalid angle','pdf-rotate',['rich.pdf'],{...ack,pages:[1],degrees:45},'invalid-range'],['duplicate selection','pdf-rotate',['rich.pdf'],{...ack,pages:[1,1],degrees:90},'invalid-range']
 ])await record(name,async()=>{const r=await job(op,files,opts);assert.equal(r.code,code);assert.equal(r.artifacts.length,0);return metrics(r);});
+await record('document page limit',async()=>{
+ const pdf=await PDFDocument.create();for(let i=0;i<=documentLimits.pages;i++)pdf.addPage();
+ const r=await launch({id:'qa',operation:'pdf-rotate',files:[{name:'over-limit.pdf',bytes:await pdf.save()}],options:{...ack,pages:[1],degrees:90}});
+ assert.equal(r.code,'page-limit');assert.equal(r.artifacts.length,0);return metrics(r);
+});
+await record('tagged PDF can be merged, split and organized',async()=>{
+ const pdf=await PDFDocument.create();pdf.addPage([200,300]);
+ pdf.catalog.set(PDFName.of('StructTreeRoot'),pdf.context.register(pdf.context.obj({Type:'StructTreeRoot',K:[]})));
+ pdf.catalog.set(PDFName.of('MarkInfo'),pdf.context.obj({Marked:true}));
+ const tagged={name:'tagged.pdf',bytes:await pdf.save()};
+ const second={name:'small.pdf',bytes:await fixture('small.pdf')};
+ for(const [operation,files,options,pages] of [
+   ['pdf-merge',[tagged,second],ack,2],
+   ['pdf-split',[tagged],{...ack,mode:'extract',ranges:'1'},1],
+   ['pdf-organize',[tagged],{...ack,pages:[{source:1,rotation:90}]},1],
+ ]){
+   const r=await launch({id:'qa',operation,files,options});
+   assert(r.ok,r.errorText??r.code);assert.equal(r.pageCount,pages);assert.equal(r.artifacts.length,1);metrics(r);
+ }
+ for(const key of ['JS','JavaScript','XFA','Launch']){
+   const name=PDFName.of(key==='Launch'?'OpenAction':key);
+   pdf.catalog.set(name,key==='Launch'?pdf.context.obj({S:'Launch',Subtype:'URI'}):pdf.context.obj([]));
+   const r=await launch({id:'qa',operation:'pdf-split',files:[{...tagged,bytes:await pdf.save()}],options:{...ack,mode:'extract',ranges:'1'}});
+   assert.equal(r.code,'unsafe-structure');assert.equal(r.artifacts.length,0);
+   pdf.catalog.delete(name);
+ }
+});
+await record('fast verification rejects a valid page of the wrong geometry',async()=>{
+ const r=await job('pdf-split',['pages.pdf'],{...ack,mode:'extract',ranges:'1'},{fault:await fixture('small.pdf')});
+ assert.equal(r.code,'verification-failed');assert.equal(r.artifacts.length,0);return metrics(r);
+});
 await record('valid-but-wrong output rejected (fault injection, real QPDF)',async()=>{const r=await job('pdf-split',['rich.pdf'],{...ack,mode:'extract',ranges:'1'},{fault:await fixture('small.pdf')});assert.equal(r.code,'verification-failed');assert.equal(r.artifacts.length,0);return metrics(r);});
 await record('reject changed stream bytes in an otherwise valid rotated PDF',async()=>{
  const marker='content-verification-marker-A';
@@ -92,5 +126,12 @@ await record('reject changed stream bytes in an otherwise valid rotated PDF',asy
 });
 await record('cancel live Node worker during verification and retry',async()=>{const r=await job('pdf-split',['pages.pdf'],{...ack,mode:'pages',ranges:''},{cancel:true});assert.equal(r.code,'cancelled');assert(r.terminated);const retry=await job('pdf-split',['rich.pdf'],{...ack,mode:'extract',ranges:'1'});assert(retry.ok);return {cancelStage:r.cancelStage,retry:metrics(retry)};});
 await record('real split outputs in shared STORE ZIP',async()=>{const r=await job('pdf-split',['rich.pdf'],{...ack,mode:'pages',ranges:''});assert(r.ok);const zip=await buildZipBlob(r.artifacts.map(a=>({name:a.name,blob:new Blob([a.bytes])})));const data=Buffer.from(await zip.arrayBuffer());assert.equal(data.readUInt32LE(0),0x04034b50);await writeFile(resolve(out,'outputs','split.zip'),data);return {...metrics(r),zipBytes:data.length};});
+await record('split ZIP uses the operation limit',async()=>{
+ const chunk=new Blob([new Uint8Array(MiB)]);
+ const entries=[{name:'part-1.pdf',blob:new Blob(Array(65).fill(chunk))},{name:'part-2.pdf',blob:new Blob(Array(64).fill(chunk))}];
+ await assert.rejects(buildZipBlob(entries),/128 MiB limit/);
+ const zip=await buildZipBlob(entries,undefined,documentResultLimit('pdf-split'));
+ assert(zip.size>129*MiB);
+});
 await writeFile(resolve(out,'oracle.json'),JSON.stringify({fixtures,outputs:oracle},null,2));await writeFile(resolve(out,'results.json'),JSON.stringify({runtime:process.version,checks},null,2));
 console.log(`D2 real QPDF WASM / Node worker: ${checks.filter(x=>x.status==='PASS').length} PASS, ${checks.filter(x=>x.status==='FAIL').length} FAIL, ${checks.filter(x=>x.status==='NOT RUN').length} NOT RUN`);if(checks.some(x=>x.status==='FAIL'))process.exitCode=1;

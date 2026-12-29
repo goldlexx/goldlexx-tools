@@ -157,6 +157,11 @@ try{
     const rich=await inspect(page,await readFile(fixture('rich.pdf'))),small=await inspect(page,await readFile(fixture('small.pdf')));await run(page);const result=await download(page,sel(page,'results').locator('.doc-result'));assert.equal(result.name,'merged.pdf');assert.deepEqual(await inspect(page,result.bytes),[...rich,...small]);
     if(name==='chromium')await page.screenshot({path:resolve(dir,'merge-result.png'),fullPage:true});
    },page);
+   await record('merge 101 pages through the file picker',async()=>{
+    await open(page,'pdf-merge');await pick(page,['pages.pdf','small.pdf']);await run(page);
+    const merged=await download(page,sel(page,'results').locator('.doc-result'));
+    assert.equal((await inspect(page,merged.bytes)).length,101);
+   });
    if(name==='chromium')await record('merge reorder with Chromium touch emulation',async()=>{
     const touchContext=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:900}});
     try{

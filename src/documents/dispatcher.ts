@@ -1,4 +1,4 @@
-import { documentResultLimit, DocumentError, documentLimits, errorCodes, type DocumentCommand, type DocumentEvent, type DocumentProgress, type DocumentRequest, type DocumentResult } from './contracts.ts';
+import { DocumentError, documentLimits, documentResultLimit, documentTimeout, errorCodes, isConstrainedDevice, type DocumentCommand, type DocumentEvent, type DocumentProgress, type DocumentRequest, type DocumentResult } from './contracts.ts';
 export type WorkerFactory = () => Worker;
 export class DocumentDispatcher {
   private stop: (() => void) | undefined;
@@ -25,13 +25,10 @@ export class DocumentDispatcher {
         if (error) reject(error); else resolve(result!);
       };
       const cancel = () => finish(new DocumentError('cancelled'));
-      // Compression verifies real batches of decoded streams. Allow slow devices
-      // to finish while they make measurable progress; a stalled worker still
-      // gets the original 45 s deadline, and no sequence of events runs forever.
       const compression = job.operation==='pdf-compress'||job.operation==='pdf-compress-target';
       const timeout = () => finish(new DocumentError('timeout'));
       let timer = setTimeout(timeout, documentLimits.timeoutMs);
-      const hardTimer = compression ? setTimeout(timeout,3*documentLimits.timeoutMs) : undefined;
+      const hardTimer = compression ? setTimeout(timeout,documentTimeout(job.operation)) : undefined;
       const checkpoints = new Map<string,number>();
       this.stop = cancel;
       signal?.addEventListener('abort', cancel, { once: true });
@@ -59,7 +56,7 @@ export class DocumentDispatcher {
       worker.onerror = event => { event.preventDefault(); finish(new DocumentError('worker-error')); };
       worker.onmessageerror = () => finish(new DocumentError('worker-error'));
       if (signal?.aborted) { cancel(); return; }
-      try { const message: DocumentCommand = { type: 'run', job }; worker.postMessage(message); }
+      try { const message: DocumentCommand = { type: 'run', job, constrained: isConstrainedDevice() }; worker.postMessage(message); }
       catch { finish(new DocumentError('worker-error')); }
     });
   }

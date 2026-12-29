@@ -1,35 +1,31 @@
 import { compressionStreams } from './compression-streams.ts';
-import { documentInputLimit, documentResultLimit, DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type CompressionProfile, type CompressionResult, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
+import { DocumentError, documentLimits, documentResultLimit, MiB, safeArtifactName, useFullPdfVerification, validatePdfInputs, type CompressionProfile, type CompressionResult, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
 import type { Qpdf, QpdfFactory } from './qpdf-operations.ts';
 import { validPassword, validateProtection } from './security-settings.ts';
-import { imageFilters, imageFeatures, jpegHeader, jpegMarkerGuard } from './compression-guards.ts';
-
-type Json = null | boolean | number | string | Json[] | {[key:string]:Json};
-type Dict = {[key:string]:Json};
+import { imageCandidates, jpegDigest, jpegProfiles, recompressImages, type Dict, type Json, type Replacement } from './image-recompress.ts';
 const dict=(v:Json|undefined):Dict=>v!==null&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const arr=(v:Json|undefined):Json[]=>Array.isArray(v)?v:[];
 const refPattern=/^\d+ \d+ R$/;
 const fail=(code:ConstructorParameters<typeof DocumentError>[0]):never=>{throw new DocumentError(code);};
 const sha=async(value:string|Uint8Array<ArrayBuffer>)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof value==='string'?new TextEncoder().encode(value):value)),n=>n.toString(16).padStart(2,'0')).join('');
 const structural=['--object-streams=generate','--compress-streams=y','--decode-level=generalized','--recompress-flate','--compression-level=9'];
-const qualities=[90,75,55] as const;
 interface Probe { file:string; password:string; objects:Dict; pages:Json[]; encrypt:Dict; fields:Json[]; }
-interface Snapshot { graph:string; images:readonly {raw:string; filters:Json; dict:string}[] }
 export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory,wasmUrl:string,progress:(p:DocumentProgress)=>void):Promise<DocumentResult>{
   if(job.operation!=='pdf-protect'&&job.operation!=='pdf-unlock'&&job.operation!=='pdf-compress'&&job.operation!=='pdf-compress-target')return fail('unsupported');
-  await validatePdfInputs(job.files,documentInputLimit(job.operation));if(job.files.length!==1)return fail('input-limit');
+  await validatePdfInputs(job.files,job.operation);if(job.files.length!==1)return fail('input-limit');
   const op=job.operation, file=job.files[0], protect=op==='pdf-protect', unlock=op==='pdf-unlock', target=op==='pdf-compress-target';
+  const resultLimit=documentResultLimit(op);
   const passwords=protect?validateProtection(job.options.userPassword,job.options.ownerPassword):undefined;
   const password=unlock?validPassword(job.options.password,true):'';
   const requested=op==='pdf-compress'?job.options.profile:'structural';
   if(!['structural','jpeg90','jpeg75','jpeg55'].includes(requested))return fail('unsupported');
   const goal=target?job.options.targetBytes:undefined;
-  if(target&&(!Number.isSafeInteger(goal)||goal!<1||goal!>documentLimits.resultBytes||typeof job.options.allowLossy!=='boolean'))return fail('invalid-target');
+  if(target&&(!Number.isSafeInteger(goal)||goal!<1||goal!>resultLimit||typeof job.options.allowLossy!=='boolean'))return fail('invalid-target');
   const allowImages=target?job.options.allowLossy:requested!=='structural';
   const input='/job/input.pdf', output='/job/output.pdf';
   const stem=safeArtifactName(file.name.replace(/\.pdf$/i,'')).slice(0,120);
   let lines:string[]=[], chars=0, capture=true;
-  const print=(line:string)=>{if(!capture)return;chars+=line.length;if(chars>24*1024*1024)return fail('result-limit');lines.push(line);};
+  const print=(line:string)=>{if(!capture)return;chars+=line.length+1;if(chars>128*MiB)return fail('result-limit');lines.push(line);};
   progress({stage:'engine',completed:0,total:null});
   let q:Qpdf;
   try {q=await factory({noInitialRun:true,thisProgram:'qpdf',print,printErr:print,locateFile:()=>wasmUrl});}catch(e){if(e instanceof DocumentError)throw e;return fail('engine-unavailable');}
@@ -52,13 +48,14 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
     const raw=json(['--password='+pw,'--json','--json-key=pages','--json-key=acroform','--json-key=encrypt','--json-key=qpdf','--decode-level=none',path],inputCheck);
     const objects=dict(arr(raw.qpdf)[1]),pages=arr(raw.pages),encrypt=dict(raw.encrypt),fields=arr(dict(raw.acroform).fields);
     if(!pages.length||pages.length>documentLimits.pages)return fail('page-limit');
-    if(!Object.keys(objects).length||Object.keys(objects).length>50000)return fail('unsafe-structure');
+    const objectCount=Object.keys(objects).length;
+    if(!objectCount||objectCount>500_000)return fail('unsafe-structure');
     let signed=fields.some(f=>dict(f).fieldtype==='/Sig'),complex=false;
     function examine(v:Json|undefined,depth=0){
       if(depth>64)return fail('unsafe-structure');if(Array.isArray(v)){for(const x of v)examine(x,depth+1);return;}
       if(v===null||typeof v!=='object')return;
       if(v['/Type']==='/Sig'||v['/Type']==='/DocTimeStamp'||v['/FT']==='/Sig'||'/ByteRange' in v||'/DocMDP' in v||'/UR3' in v)signed=true;
-      if(['/XFA','/Collection','/EmbeddedFiles','/AF','/OCProperties','/NeedsRendering','/JS','/JavaScript','/RichMedia','/3D','/FileAttachment'].some(k=>k in v)||['/Launch','/RichMedia','/Movie','/Sound','/FileAttachment','/3D'].includes(String(v['/Subtype']??v['/S'])))complex=true;
+      if(['/XFA','/Collection','/EmbeddedFiles','/AF','/OCProperties','/NeedsRendering','/JS','/JavaScript','/RichMedia','/3D','/FileAttachment'].some(k=>k in v)||v['/S']==='/Launch'||['/Launch','/RichMedia','/Movie','/Sound','/FileAttachment','/3D'].includes(String(v['/Subtype']??v['/S'])))complex=true;
       for(const x of Object.values(v))examine(x,depth+1);
     }
     for(const obj of Object.values(objects))examine(obj);
@@ -66,84 +63,30 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
     checked(['--password='+pw,'--check',path],inputCheck);
     return {file:path,password:pw,objects,pages,encrypt,fields};
   }
-  // P2's document-wide image guards. No JPEG conversion if any image is ambiguous.
-  function imageGuards(doc:Probe):string[]{
-    const objects=Object.entries(doc.objects).flatMap(([key,x])=>{const obj=dict(x);const value=obj.stream?dict(dict(obj.stream).dict):dict(obj.value);return [[key,value] as const];});
-    const images=objects.filter(([,x])=>x['/Subtype']==='/Image');
-    const reasons=new Set<string>(),jpegRefs:{number:string;generation:string;filters:string[]}[]=[];
-    for(const [key,img] of images){
-      if(!['/DeviceRGB','/DeviceGray'].includes(String(img['/ColorSpace'])))reasons.add('COLORSPACE');
-      if(img['/BitsPerComponent']!==8||img['/ImageMask'])reasons.add('IMAGE_DEPTH_OR_STENCIL');
-      if(imageFeatures.some(k=>k in img))reasons.add('MASK_OR_IMAGE_ATTRIBUTES');
-      const filter=img['/Filter'],filters=(Array.isArray(filter)?filter:filter?[filter]:[]).map(String);
-      if(!filters.every(f=>imageFilters.has(f))||filters.length>2||filters.length===2&&!['/ASCIIHexDecode','/ASCII85Decode'].includes(filters[0])||filters.length===2&&!['/DCTDecode','/FlateDecode'].includes(filters[1]))reasons.add('FILTER');
-      if(filters.includes('/DCTDecode')){
-        if(img['/DecodeParms'])reasons.add('JPEG_DECODE_PARAMETERS');
-        const ref=/^obj:(\d+) (\d+) R$/.exec(key);if(!ref)reasons.add('JPEG_STREAM_UNKNOWN');else jpegRefs.push({number:ref[1],generation:ref[2],filters});
-      }
-      if(!Number.isSafeInteger(img['/Width'])||!Number.isSafeInteger(img['/Height'])||Number(img['/Width'])<1||Number(img['/Height'])<1||Number(img['/Width'])*Number(img['/Height'])>12_000_000)reasons.add('IMAGE_PIXELS');
-    }
-    if(!images.length)reasons.add('NO_ELIGIBLE_XOBJECT');
-    const painted=new Set<string>();
-    const refObject=(ref:Json|undefined)=>typeof ref==='string'&&refPattern.test(ref)?dict(doc.objects['obj:'+ref]):{};
-    function resources(ref:Json|undefined,depth=0):Json|undefined {
-      if(depth>40){reasons.add('RESOURCE_GRAPH');return undefined;}
-      const page=dict(refObject(ref).value);return page['/Resources']??(page['/Parent']?resources(page['/Parent'],depth+1):undefined);
-    }
-    for(const page of doc.pages){
-      const refs=new Set(arr(dict(page).images).map(img=>dict(img).object).filter((ref):ref is string=>typeof ref==='string'));
-      // P2's painted-image references plus the inherited and nested resource graph;
-      // deliberately conservative for images shared through Form XObjects or patterns.
-      const visited=new Set<string>();
-      function visit(value:Json|undefined,depth=0){
-        if(depth>64||visited.size>10000){reasons.add('RESOURCE_GRAPH');return;}
-        if(typeof value==='string'&&refPattern.test(value)){
-          if(visited.has(value))return;visited.add(value);
-          const obj=refObject(value),d=obj.stream?dict(dict(obj.stream).dict):dict(obj.value);
-          if(!Object.keys(obj).length){reasons.add('RESOURCE_GRAPH');return;}
-          if(d['/Subtype']==='/Image')refs.add(value);
-          visit(obj.stream?dict(obj.stream).dict:obj.value,depth+1);return;
-        }
-        if(Array.isArray(value))for(const x of value)visit(x,depth+1);
-        else if(value&&typeof value==='object')for(const [k,x] of Object.entries(value))if(!['/Parent','/P','/Dest','/A','/Length'].includes(k))visit(x,depth+1);
-      }
-      if(allowImages&&!reasons.size)visit(resources(dict(page).object));
-      if([...refs].some(ref=>painted.has(ref)))reasons.add('SHARED_ACROSS_PAGES');for(const ref of refs)painted.add(ref);
-    }
-    if(!reasons.size&&allowImages){
-      if(jpegRefs.length>256)reasons.add('JPEG_INSPECTION_LIMIT');
-      for(const {number,generation,filters} of jpegRefs){
-        if(reasons.size)break;const path='/job/jpeg-'+number;
-        const res=cli(['--json','--json-key=qpdf','--json-object='+number+','+generation,'--decode-level=none','--json-stream-data=file','--json-stream-prefix=/job/jpeg',doc.file],false);
-        if(res.rc!==0||!q.FS.analyzePath(path).exists){reasons.add('JPEG_STREAM_UNKNOWN');break;}
-        const guard=jpegMarkerGuard(jpegHeader(q.FS.readFile(path),filters));q.FS.unlink(path);if(guard)reasons.add(guard);
-      }
-    }
-    return [...reasons];
-  }
   // Object-number-independent reachable graph, including pages, annotations, outlines, forms,
   // fonts and content streams. Generalized filters are decoded by QPDF, so structural
   // recompression is compared by decoded bytes, not compressed representation.
   // Cycles are represented by deterministic traversal IDs; non-reachable objects may disappear.
-  // Share only digests and small dictionaries between exact and JPEG views of
-  // the same input. A rewritten output always gets its own Probe/cache.
   const compressionReaders=new WeakMap<Probe,ReturnType<typeof compressionStreams>>();
   let verifiedStreams=0;
-  async function snapshot(doc:Probe,lossy:boolean,security:boolean):Promise<Snapshot>{
-    const visited=new Map<string,number>(),images:{raw:string;filters:Json;dict:string}[]=[];
-    let streamBytes=0;
-    const trailer=dict(dict(doc.objects.trailer).value);
-    if(!trailer['/Root'])return fail('verification-failed');
-    let reader=security?undefined:compressionReaders.get(doc);
-    if(!security&&!reader){
+  function streamReader(doc:Probe,phase:'verify'|'process'='verify'){
+    let reader=compressionReaders.get(doc);
+    if(!reader){
       let last=0;
-      reader=compressionStreams(q,doc.objects,doc.file,a=>json(a),sha,n=>{
-        verifiedStreams+=n-last;last=n;
-        progress({stage:'verify',completed:verifiedStreams,total:null});
+      reader=compressionStreams(q,doc.objects,doc.file,args=>json(['--password='+doc.password,...args]),sha,n=>{
+        if(phase==='verify')progress({stage:'verify',completed:verifiedStreams+=n-last,total:null});
+        last=n;
       });
       compressionReaders.set(doc,reader);
-      await reader.prefetch([trailer['/Root'],trailer['/Info']??null]);
     }
+    return reader;
+  }
+  async function snapshot(doc:Probe,security:boolean,select?:(ref:string,position:number)=>Replacement|undefined,verifyPatch=false){
+    const visited=new Map<string,number>();
+    const trailer=dict(dict(doc.objects.trailer).value);
+    if(!trailer['/Root'])return fail('verification-failed');
+    const reader=streamReader(doc);
+    await reader.prefetch([trailer['/Root'],trailer['/Info']??null]);
     async function walk(v:Json|undefined,depth=0):Promise<string>{
       if(depth>96)return fail('unsafe-structure');
       if(typeof v==='string'&&refPattern.test(v)){
@@ -152,35 +95,25 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
         const index=visited.size;visited.set(v,index);
         const obj=dict(doc.objects['obj:'+v]);if(!Object.keys(obj).length)return fail('verification-failed');
         if(obj.stream){
-          let sd:Dict,digest:string;
-          if(reader){
-            const entry=reader.get(v);sd={...entry.dict};digest=entry.digest;
-          }else{
-            const [number,generation]=v.split(' ',2), prefix='/job/snapshot';
-            const parsed=json(['--password='+doc.password,'--json','--json-key=qpdf','--json-object='+number+','+generation,
-              '--decode-level=generalized','--json-stream-data=file','--json-stream-prefix='+prefix,doc.file]);
-            const stream=dict(dict(dict(arr(parsed.qpdf)[1])['obj:'+v]).stream);sd=dict(stream.dict);
-            const path=prefix+'-'+number;
-            if(stream.datafile!==path)return fail('verification-failed');
-            // Preserve the per-stream and cumulative verification budgets, including
-            // base64 padding, while hashing decoded bytes directly from MEMFS.
-            const encodedSize=Math.ceil(q.FS.stat(path).size/3)*4;
-            streamBytes+=encodedSize;
-            if(encodedSize>24*1024*1024||streamBytes>96*1024*1024)return fail('result-limit');
-            const bytes=q.FS.readFile(path);
-            q.FS.unlink(path);
-            digest=await sha(bytes);
+          const replacement=select?.(v,index);
+          const sd={...dict(dict(obj.stream).dict)};
+          if(replacement&&sd['/Subtype']!=='/Image')return fail('verification-failed');
+          if(replacement&&!verifyPatch){
+            const properties=imageProperties(sd);
+            await reader.prefetch([properties]);
+            return '@'+index+':image:'+await walk(properties,depth+1);
           }
-          const isImage=sd['/Subtype']==='/Image';
-          delete sd['/Length'];
-          if(reader){
-            // Exact snapshots include filters; lossy image identity omits only
-            // the same two representation keys as the existing canonicalizer.
-            const discover=lossy&&isImage?Object.fromEntries(Object.entries(sd).filter(([k])=>k!=='/Filter'&&k!=='/DecodeParms')):sd;
-            await reader.prefetch([discover]);
+          const entry=reader.get(v), decoded={...entry.dict};
+          if(replacement){
+            if(decoded['/Filter']!=='/DCTDecode'||decoded['/Width']!==replacement.width||decoded['/Height']!==replacement.height||
+              decoded['/BitsPerComponent']!==8||'/DecodeParms' in decoded||entry.digest!==replacement.digest)return fail('verification-failed');
+            const properties=imageProperties(sd);
+            await reader.prefetch([properties]);
+            return '@'+index+':image:'+await walk(properties,depth+1);
           }
-          if(lossy&&isImage){const filter=sd['/Filter']??null;delete sd['/Filter'];delete sd['/DecodeParms'];const key=await walk(sd,depth+1);images.push({raw:digest,filters:filter,dict:key});return '@'+index+':image:'+key;}
-          return '@'+index+':stream:'+digest+':'+await walk(sd,depth+1);
+          delete decoded['/Length'];
+          await reader.prefetch([decoded]);
+          return '@'+index+':stream:'+entry.digest+':'+await walk(decoded,depth+1);
         }
         return '@'+index+':'+await walk(obj.value,depth+1);
       }
@@ -200,20 +133,21 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
       }
       return JSON.stringify(v??null);
     }
-    const graph=await sha(await walk(trailer['/Root'])+'\n'+await walk(trailer['/Info']));
-    return {graph,images};
+    return sha(await walk(trailer['/Root'])+'\n'+await walk(trailer['/Info']));
   }
-  async function verify(before:Snapshot,after:Probe,lossy:boolean,security:boolean){
-    const actual=await snapshot(after,lossy,security);
-    if(before.graph!==actual.graph||before.images.length!==actual.images.length)return fail('verification-failed');
-    let changes=0;
-    for(let i=0;i<before.images.length;i++){
-      const a=before.images[i],b=actual.images[i];
-      if(a.dict!==b.dict)return fail('verification-failed');
-      if(a.raw!==b.raw||JSON.stringify(a.filters)!==JSON.stringify(b.filters)){
-        if(b.filters!=='/DCTDecode'&&JSON.stringify(b.filters)!=='["/DCTDecode"]')return fail('verification-failed');changes++;
-      }
-    }return changes;
+  function imageProperties(image:Dict) {
+    for(const key of ['/Length','/Width','/Height','/Filter','/DecodeParms','/BitsPerComponent'])delete image[key];
+    return image;
+  }
+  async function verifyPatch(doc:Probe,after:Probe,replacements:Map<string,Replacement>){
+    const positions=new Map<number,Replacement>();
+    const before=await snapshot(doc,false,(ref,index)=>{
+      const replacement=replacements.get(ref);
+      if(replacement)positions.set(index,replacement);
+      return replacement;
+    });
+    const actual=await snapshot(after,false,(_,index)=>positions.get(index),true);
+    if(actual!==before||!positions.size)return fail('verification-failed');
   }
   q.FS.mkdir('/job');
   try{
@@ -221,60 +155,98 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
     const doc=probe(input,password,true);
     if(unlock&&doc.encrypt.encrypted!==true)return fail('not-encrypted');
     if(!unlock&&doc.encrypt.encrypted!==false)return fail('password-required');
+    const fullVerification=useFullPdfVerification(file.size,doc.pages.length);
+    const alreadyFits=target&&file.size<=goal!&&file.size<=resultLimit;
+    const candidates=allowImages&&!alreadyFits?imageCandidates(doc.objects):undefined;
+    const reasons:string[]=[];
+    if(!fullVerification&&!candidates?.images.some(image=>image.iccProfile))doc.objects={};
     if(protect||unlock){
-      progress({stage:'verify',completed:0,total:null});const before=await snapshot(doc,false,true);
+      progress({stage:'verify',completed:0,total:null});const before=fullVerification?await snapshot(doc,true):undefined;
       progress({stage:'process',completed:0,total:1});
       checked(protect?[input,'--stream-data=preserve','--password-mode=unicode','--encrypt','--user-password='+passwords!.user,'--owner-password='+passwords!.owner,'--bits=256','--',output]:['--password='+password,input,'--stream-data=preserve','--decrypt',output]);
-      const size=q.FS.stat(output).size;if(size<5||size>documentResultLimit(job.operation))return fail('result-limit');
+      const size=q.FS.stat(output).size;if(size<5||size>resultLimit)return fail('result-limit');
       progress({stage:'verify',completed:0,total:1});
       const after=probe(output,protect?passwords!.user:'',false);
       if(after.pages.length!==doc.pages.length)return fail('verification-failed');
       if(protect){
         const params=dict(after.encrypt.parameters);
         if(after.encrypt.encrypted!==true||after.encrypt.userpasswordmatched!==true||after.encrypt.ownerpasswordmatched===true||params.bits!==256||params.R!==6||params.method!=='AESv3')return fail('verification-failed');
-        const owner=probe(output,passwords!.owner,false);if(owner.encrypt.ownerpasswordmatched!==true||owner.encrypt.userpasswordmatched===true)return fail('verification-failed');
+        const owner=dict(json(['--password='+passwords!.owner,'--json','--json-key=encrypt',output]).encrypt);
+        if(owner.ownerpasswordmatched!==true||owner.userpasswordmatched===true)return fail('verification-failed');
         for(const wrong of ['', 'invalid-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')]){
           const invalid=cli(['--password='+wrong,'--check',output]);if(invalid.rc!==2||!/invalid password/i.test(invalid.text))return fail('verification-failed');
         }
       }else if(after.encrypt.encrypted!==false)return fail('verification-failed');
-      await verify(before,after,false,true);
+      if(before&&useFullPdfVerification(size,after.pages.length)&&before!==await snapshot(after,true))return fail('verification-failed');
       progress({stage:'export',completed:1,total:1});
       return {pageCount:doc.pages.length,artifacts:[{name:`${stem}-${protect?'protected':'unlocked'}.pdf`,blob:new Blob([new Uint8Array(q.FS.readFile(output))],{type:'application/pdf'})}]};
     }
-    const reasons=!allowImages||(target&&file.size<=goal!)?[]:imageGuards(doc);
     let bestProfile:CompressionProfile='original', bestSize=file.size,bestBlob:Blob=file;
     const attempts:CompressionResult['attempts'][number][]=[];
-    const done=(status:CompressionResult['status']):DocumentResult=>({pageCount:doc.pages.length,artifacts:[{name:bestProfile==='original'?safeArtifactName(file.name):`${stem}-compressed.pdf`,blob:bestBlob}],compression:{originalBytes:file.size,resultBytes:bestSize,profile:bestProfile,status,targetBytes:goal,imageGuards:allowImages?reasons:[],attempts}});
-    if(target&&file.size<=goal!)return done('already-fits');
+    const done=(status:CompressionResult['status']):DocumentResult=>{
+      if(bestSize<5||bestSize>resultLimit)return fail('result-limit');
+      return {pageCount:doc.pages.length,artifacts:[{name:bestProfile==='original'?safeArtifactName(file.name):`${stem}-compressed.pdf`,blob:bestBlob}],compression:{originalBytes:file.size,resultBytes:bestSize,profile:bestProfile,status,targetBytes:goal,imageGuards:reasons,attempts}};
+    };
+    if(alreadyFits)return done('already-fits');
     progress({stage:'verify',completed:0,total:null});
-    const exact=await snapshot(doc,false,false);
-    const profiles:CompressionProfile[]=['structural',...(allowImages&&!reasons.length?(target?qualities.map(n=>`jpeg${n}` as CompressionProfile):[requested]):[])];
-    let lossySnapshot:Snapshot|undefined;
-    let structuralBest:{profile:CompressionProfile;size:number;blob:Blob}={profile:bestProfile,size:bestSize,blob:bestBlob};
+    const exact=fullVerification?await snapshot(doc,false):undefined;
+    const profiles: { profile: Exclude<CompressionProfile,'original'>; settings?: {quality:number;maxSide:number} }[] =
+      [{profile:'structural'}];
+    if(candidates?.images.length){
+      const jpeg=target?(['jpeg90','jpeg75','jpeg55'] as const):[requested as keyof typeof jpegProfiles];
+      for(const profile of jpeg)profiles.push({profile,settings:jpegProfiles[profile]});
+      if(target)profiles.push({profile:'jpeg55',settings:{quality:0.45,maxSide:960}});
+    }
+    const skipped=new Set(candidates?.reasons);
+    const profileSteps=(candidates?.images.length??0)+1;
+    const checkedProfiles=new Map<string,boolean>();
+    async function isStandardRgb(ref:string){
+      const known=checkedProfiles.get(ref);
+      if(known!==undefined)return known;
+      const reader=streamReader(doc,'process');
+      await reader.prefetch([ref]);
+      const {digest,dict:profile}=reader.get(ref);
+      // Windows sRGB Color Space Profile. The digest covers decoded ICC data.
+      const standard=profile['/Filter']===undefined&&digest==='2b3aa1645779a9e634744faf9b01e9102b0c9b88fd6deced7934df86b949af7e';
+      checkedProfiles.set(ref,standard);
+      return standard;
+    }
+    let eligible=false;
     for(let i=0;i<profiles.length;i++){
-      const profile=profiles[i],lossy=profile!=='structural';
-      progress({stage:'process',completed:i,total:profiles.length});
-      let size=0,accepted=false,applied=profile;
+      const {profile,settings}=profiles[i];
+      progress({stage:'process',completed:i*profileSteps,total:profiles.length*profileSteps});
+      let size=0,accepted=false;
       try {
-        checked([input,...structural,...(lossy?['--optimize-images','--jpeg-quality='+profile.slice(4),'--keep-inline-images']:[]),output]);
+        let replacements:Map<string,Replacement>|undefined;
+        if(settings&&candidates){
+          const result=await recompressImages(q,json,checked,input,output,structural,candidates.images,settings,
+            (completed)=>progress({stage:'process',completed:i*profileSteps+completed+1,total:profiles.length*profileSteps}),isStandardRgb);
+          for(const reason of result.reasons)skipped.add(reason);
+          if(!result.replacements.size)continue;
+          replacements=result.replacements;
+          eligible=true;
+        }else checked([input,...structural,output]);
         size=q.FS.stat(output).size;
-        if(size>=5&&size<=documentLimits.resultBytes&&size<bestSize){
-          progress({stage:'verify',completed:i,total:profiles.length});const after=probe(output,'',false);
+        if(size>=5&&size<=resultLimit&&size<bestSize){
+          progress({stage:'verify',completed:verifiedStreams,total:null});const after=probe(output,'',false);
           if(after.encrypt.encrypted!==false||after.pages.length!==doc.pages.length)return fail('verification-failed');
-          if(lossy){lossySnapshot??=await snapshot(doc,true,false);const changes=await verify(lossySnapshot,after,true,false);if(!changes)applied='structural';}
-          else await verify(exact,after,false,false);
-          bestBlob=new Blob([q.FS.readFile(output)],{type:'application/pdf'});bestSize=size;bestProfile=applied;accepted=true;
+          if(exact){
+            if(replacements)await verifyPatch(doc,after,replacements);
+            else if(exact!==await snapshot(after,false))return fail('verification-failed');
+          }
+          bestBlob=new Blob([new Uint8Array(q.FS.readFile(output))],{type:'application/pdf'});bestSize=size;bestProfile=profile;accepted=true;
         }
-        if(!lossy)structuralBest={profile:bestProfile,size:bestSize,blob:bestBlob};
       } catch(error) {
-        // A failed JPEG candidate is never returned, even if its byte count meets the target.
-        // Fall back to the independently verified structural result or original.
-        if(!lossy||!(error instanceof DocumentError))throw error;
-        reasons.push('JPEG_VERIFICATION_FAILED');bestProfile=structuralBest.profile;bestSize=structuralBest.size;bestBlob=structuralBest.blob;
-        attempts.push({profile,size,accepted:false});break;
+        if(!settings||!(error instanceof DocumentError))throw error;
+        if(bestProfile==='original'||bestProfile==='structural')reasons.push('JPEG_VERIFICATION_FAILED');
+        attempts.push({profile,size,accepted:false});
+        break;
       } finally { if(q.FS.analyzePath(output).exists)q.FS.unlink(output); }
       attempts.push({profile,size,accepted});
       if(target&&bestSize<=goal!)break;
+    }
+    if(candidates&&!eligible&&!reasons.length&&attempts.length===1&&!(target&&bestSize<=goal!)){
+      reasons.push(...(skipped.size?skipped:['NO_ELIGIBLE_XOBJECT']));
     }
     progress({stage:'export',completed:1,total:1});
     return done(target?(bestSize<=goal!?'met':'unreachable'):bestProfile==='original'?'original':'smaller');

@@ -1,4 +1,4 @@
-import { DocumentError, documentLimits, safeArtifactName, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
+import { DocumentError, documentLimits, documentResultLimit, safeArtifactName, validatePdfInputs, type DocumentRequest, type DocumentProgress, type DocumentResult } from './contracts.ts';
 import { overlayLimits, overlayMatrix, validateOverlayOptions } from './overlay-layout.ts';
 import { executeBasicPdf, type QpdfFactory } from './qpdf-operations.ts';
 import { loadPdfLib } from './engines.ts';
@@ -73,7 +73,7 @@ export async function executeOverlayPdf(job:DocumentRequest,factory:QpdfFactory,
   if(acknowledge!==true)throw new DocumentError('acknowledgement-required');
   if(!validMargins(margins))throw new DocumentError('invalid-range');
   const name=safeArtifactName(job.files[0]?.name.replace(/\.pdf$/i,'')??'document').slice(0,110)+'-cropped.pdf';
-  return executeBasicPdf({id:job.id,operation:'pdf-info',files:job.files,options:{}},factory,wasmUrl,progress,{
+  return executeBasicPdf({id:job.id,operation:'pdf-info',files:job.files,options:{forOperation:'pdf-crop'}},factory,wasmUrl,progress,{
    pages,name,margins,create:async file=>{
     const lib=await loadPdfLib();
     const load=(bytes:ArrayBuffer|Uint8Array)=>lib.PDFDocument.load(bytes,{updateMetadata:false,throwOnInvalidObject:true});
@@ -149,7 +149,7 @@ export async function executeOverlayPdf(job:DocumentRequest,factory:QpdfFactory,
   compare(before,await snapshot(doc,lib,edited));
   const expected=await snapshot(doc,lib);
   const result=await doc.save({useObjectStreams:false,addDefaultPage:false,updateFieldAppearances:false});
-  if(result.length>overlayLimits.outputBytes)throw new DocumentError('result-limit');
+  if(result.length>documentResultLimit(job.operation))throw new DocumentError('result-limit');
   const reopened=await load(result);
   compare(expected,await snapshot(reopened,lib),true);
   if(reopened.getPageCount()!==all.length)return fail();

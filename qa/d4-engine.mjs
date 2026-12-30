@@ -30,7 +30,21 @@ await record('not encrypted',async()=>{const r=await launch('small.pdf','pdf-unl
 const tooManyPages=await PDFDocument.create();for(let i=0;i<=documentLimits.pages;i++)tooManyPages.addPage();
 const overPageLimit=Buffer.from(await tooManyPages.save());
 for(const op of ['pdf-protect','pdf-compress','pdf-compress-target'])for(const [f,code] of [['signed.pdf','signed-pdf'],['input-encrypted.pdf','password-required'],['damaged.pdf','invalid-pdf'],['recoverable.pdf','recovery-required'],[overPageLimit,'page-limit']])await record(op+' rejects '+(typeof f==='string'?f:'over page limit'),async()=>{const options=op==='pdf-protect'?{userPassword:user,ownerPassword:owner}:op==='pdf-compress'?{profile:'structural'}:{targetBytes:1,allowLossy:true};const r=await launch(f,op,options);assert.equal(r.code,code,r.errorText);assert.equal(r.artifacts.length,0);assert(r.metrics.clean);return r.metrics;});
-await record('complex attachment rejected',async()=>{const r=await launch('qa/fixtures/d3/attachment.pdf','pdf-compress',{profile:'jpeg55'});assert.equal(r.code,'unsafe-structure');});
+await record('compression preserves embedded and associated files',async()=>{
+ const source=await PDFDocument.load(await get('qa/fixtures/d3/attachment.pdf'));
+ const embeddedFiles=pdf=>pdf.catalog.lookup(PDFName.of('Names')).lookup(PDFName.of('EmbeddedFiles')).lookup(PDFName.of('Names'));
+ const names=embeddedFiles(source),fileSpec=source.context.register(names.get(1));
+ names.set(1,fileSpec);
+ source.catalog.set(PDFName.of('AF'),source.context.obj([fileSpec]));
+ source.getPage(0).node.set(PDFName.of('Contents'),source.context.register(source.context.stream('q\n'+' '.repeat(4096)+'\nQ')));
+ const result=await launch(Buffer.from(await source.save()),'pdf-compress',{profile:'jpeg55'});
+ const output=await PDFDocument.load(good(result));
+ assert.equal(result.compression.profile,'structural');
+ const attachment=pdf=>Buffer.from(decodePDFRawStream(embeddedFiles(pdf).lookup(1).lookup(PDFName.of('EF')).lookup(PDFName.of('F'),PDFRawStream)).decode());
+ assert.equal(output.getPageCount(),source.getPageCount());
+ assert.equal(output.catalog.lookup(PDFName.of('AF')).lookup(0),embeddedFiles(output).lookup(1));
+ assert.deepEqual(attachment(output),attachment(source));
+});
 const negatives=new Set(['signed.pdf','input-encrypted.pdf','damaged.pdf','recoverable.pdf']);
 for(const f of Object.keys(corpus).filter(f=>!negatives.has(f))){
  await record('structural '+f,async()=>{const r=await launch(f,'pdf-compress',{profile:'structural'}),b=await save('structural-'+f.replace('.pdf',''),r,f);assert(b.length<=(await get(f)).length);assert(['original','structural'].includes(r.compression.profile));if(r.compression.profile==='original')assert.equal(sha(b),sha(await get(f)));return {...r.compression,metrics:r.metrics};});

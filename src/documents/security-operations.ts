@@ -55,7 +55,8 @@ export async function executeSecurityPdf(job:DocumentRequest,factory:QpdfFactory
       if(depth>64)return fail('unsafe-structure');if(Array.isArray(v)){for(const x of v)examine(x,depth+1);return;}
       if(v===null||typeof v!=='object')return;
       if(v['/Type']==='/Sig'||v['/Type']==='/DocTimeStamp'||v['/FT']==='/Sig'||'/ByteRange' in v||'/DocMDP' in v||'/UR3' in v)signed=true;
-      if(['/XFA','/Collection','/EmbeddedFiles','/AF','/OCProperties','/NeedsRendering','/JS','/JavaScript','/RichMedia','/3D','/FileAttachment'].some(k=>k in v)||v['/S']==='/Launch'||['/Launch','/RichMedia','/Movie','/Sound','/FileAttachment','/3D'].includes(String(v['/Subtype']??v['/S'])))complex=true;
+      if((protect||unlock)&&('/EmbeddedFiles' in v||'/AF' in v))complex=true;
+      if(['/XFA','/Collection','/OCProperties','/NeedsRendering','/JS','/JavaScript','/RichMedia','/3D','/FileAttachment'].some(k=>k in v)||v['/S']==='/Launch'||['/Launch','/RichMedia','/Movie','/Sound','/FileAttachment','/3D'].includes(String(v['/Subtype']??v['/S'])))complex=true;
       for(const x of Object.values(v))examine(x,depth+1);
     }
     for(const obj of Object.values(objects))examine(obj);

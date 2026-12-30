@@ -67,7 +67,8 @@ export async function executeBasicPdf(job: DocumentRequest, factory: QpdfFactory
       if (v === null || typeof v !== 'object') return;
       if (v['/Type'] === '/Sig' || v['/Type'] === '/DocTimeStamp' || v['/FT'] === '/Sig' || '/ByteRange' in v || '/DocMDP' in v || '/UR3' in v) signed = true;
       if ('/StructTreeRoot' in v || v['/Type'] === '/StructTreeRoot' || dict(v['/MarkInfo']).Marked === true) tagged = true;
-      if (['/XFA','/Collection','/EmbeddedFiles','/AF','/OCProperties','/NeedsRendering','/JS','/JavaScript','/RichMedia','/3D','/FileAttachment'].some(k => k in v) || v['/S'] === '/Launch' || ['/Launch','/RichMedia','/Movie','/Sound','/FileAttachment','/3D'].includes(String(v['/Subtype']??v['/S']))) complex = true;
+      if (forOperation !== 'pdf-merge' && ('/EmbeddedFiles' in v || '/AF' in v)) complex = true;
+      if (['/XFA','/Collection','/OCProperties','/NeedsRendering','/JS','/JavaScript','/RichMedia','/3D','/FileAttachment'].some(k => k in v) || v['/S'] === '/Launch' || ['/Launch','/RichMedia','/Movie','/Sound','/FileAttachment','/3D'].includes(String(v['/Subtype']??v['/S']))) complex = true;
       for (const x of Object.values(v)) examine(x, depth + 1);
     }
     for (const item of Object.values(objects)) examine(item);

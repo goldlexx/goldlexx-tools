@@ -39,6 +39,21 @@ const p=(name,...indices)=>indices.map(n=>[name,n]);const all=(name,count)=>p(na
 await record('info-rich',async()=>{const r=await job('pdf-info',['rich.pdf'],{});assert(r.ok);assert.equal(r.pageCount,3);assert.deepEqual(r.documents[0].pages.map(p=>p.rotation),[0,90,0]);assert.equal(r.artifacts.length,0);return {...metrics(r),documents:r.documents};});
 await success('merge-small-rich','pdf-merge',['small.pdf','rich.pdf'],ack,[[...all('small.pdf',1),...all('rich.pdf',3)]]);
 await success('merge-rich-small','pdf-merge',['rich.pdf','small.pdf'],ack,[[...all('rich.pdf',3),...all('small.pdf',1)]]);
+await record('merge and merge preflight accept catalog attachments',async()=>{
+ const pdf=await PDFDocument.load(await readFile('qa/fixtures/d3/attachment.pdf'));
+ const names=pdf.catalog.lookup(PDFName.of('Names')).lookup(PDFName.of('EmbeddedFiles')).lookup(PDFName.of('Names'));
+ const fileSpec=pdf.context.register(names.get(1));
+ names.set(1,fileSpec);
+ pdf.catalog.set(PDFName.of('AF'),pdf.context.obj([fileSpec]));
+ const attached={name:'attachment.pdf',bytes:await pdf.save()};
+ const second={name:'small.pdf',bytes:await fixture('small.pdf')};
+ const info=await launch({id:'qa',operation:'pdf-info',files:[attached,second],options:{forOperation:'pdf-merge'}});
+ assert(info.ok,info.errorText??info.code);assert.equal(info.pageCount,2);metrics(info);
+ for(const files of [[attached,second],[second,attached]]){
+   const result=await launch({id:'qa',operation:'pdf-merge',files,options:ack});
+   assert(result.ok,result.errorText??result.code);assert.equal(result.pageCount,2);assert.equal(result.artifacts.length,1);metrics(result);
+ }
+});
 await success('merge-eight','pdf-merge',Array(8).fill('small.pdf'),ack,[Array(8).fill(['small.pdf',1])]);
 await success('merge-over-100-pages','pdf-merge',['pages.pdf','small.pdf'],ack,[[...all('pages.pdf',100),...all('small.pdf',1)]]);
 await success('merge-50-files','pdf-merge',Array(documentLimits.files).fill('small.pdf'),ack,[Array(documentLimits.files).fill(['small.pdf',1])]);
